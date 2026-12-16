@@ -1142,7 +1142,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
         /// </summary>
         public static void ApplyCrewImpactShock(VehiclePawn vehicle, float deltaVCellsPerSec, float hullSelfDmg, Thing obstacle)
         {
-            if (vehicle == null || !vehicle.Spawned || vehicle.Destroyed)
+            if (!SmoothVehicleMod.Settings.enableCrewCollisionDamage || vehicle == null || !vehicle.Spawned || vehicle.Destroyed)
             {
                 return;
             }

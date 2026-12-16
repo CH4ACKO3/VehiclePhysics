@@ -16,6 +16,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
         public bool enableArrivalHandbrakeDrift = false;
         public bool enableSuspensionRecoil = true;
         public bool enableRamDamage = true;
+        public bool enableCrewCollisionDamage = true;
         public bool enableRoofCollapsePhysics = true;
         public bool enableTerrainGripPhysics = true;
         public bool enablePlantTreePhysics = true;
@@ -43,6 +44,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             Scribe_Values.Look(ref enableArrivalHandbrakeDrift, "enableArrivalHandbrakeDrift", false);
             Scribe_Values.Look(ref enableSuspensionRecoil, "enableSuspensionRecoil", true);
             Scribe_Values.Look(ref enableRamDamage, "enableRamDamage", true);
+            Scribe_Values.Look(ref enableCrewCollisionDamage, "enableCrewCollisionDamage", true);
             Scribe_Values.Look(ref enableRoofCollapsePhysics, "enableRoofCollapsePhysics", true);
             Scribe_Values.Look(ref enableTerrainGripPhysics, "enableTerrainGripPhysics", true);
             Scribe_Values.Look(ref enablePlantTreePhysics, "enablePlantTreePhysics", true);
@@ -172,6 +174,10 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                 "启用物理碰撞与高速撞击动能伤害",
                 ref Settings.enableRamDamage,
                 "按动能与装甲厚度结算撞墙、撞车、撞建筑的反冲伤害与镜头震动。");
+            listing.CheckboxLabeled(
+                "乘员碰撞伤害",
+                ref Settings.enableCrewCollisionDamage,
+                "关闭后，碰撞不会再使车内乘员眩晕或受伤。载具和车外目标仍按原设置结算伤害。");
             listing.CheckboxLabeled(
                 "启用载具屋顶坍塌物理减伤与防卡模",
                 ref Settings.enableRoofCollapsePhysics,
