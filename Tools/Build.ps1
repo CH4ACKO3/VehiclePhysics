@@ -23,7 +23,7 @@ dotnet publish Tools/Publisher -c Release -o artifacts/publisher
 if ($LASTEXITCODE) { throw 'Publisher build failed' }
 New-Item "$dest/Assemblies" -ItemType Directory -Force | Out-Null
 Copy-Item Source/bin/Release/net10.0/VehicleTurretStabilizer.dll "$dest/Assemblies"
-Copy-Item About,Defs,FxPacks,Languages,Native,Shaders,Sounds $dest -Recurse
+Copy-Item About,Defs,FxPacks,Languages,Native,Shaders,Sounds,Textures $dest -Recurse
 Copy-Item Workshop artifacts -Recurse
 Get-ChildItem $dest -Filter *.xml -Recurse | ForEach-Object { [void][xml](Get-Content $_ -Raw) }
 if ((Get-Item Workshop/Preview.gif).Length -ge 1MB) { throw 'Preview too large' }

@@ -23,6 +23,15 @@ namespace CH4AcKO3.VehicleTurretStabilizer
     /// </summary>
     internal static class VehicleOrderUI
     {
+        [StaticConstructorOnStartup]
+        private static class Icons
+        {
+            public static readonly Texture2D Collision = ContentFinder<Texture2D>.Get("UI/VehiclePhysics/Collision");
+            public static readonly Texture2D FullSpeed = ContentFinder<Texture2D>.Get("UI/VehiclePhysics/FullSpeed");
+            public static readonly Texture2D Reverse = ContentFinder<Texture2D>.Get("UI/VehiclePhysics/Reverse");
+            public static readonly Texture2D ClearQueue = ContentFinder<Texture2D>.Get("UI/VehiclePhysics/ClearQueue");
+        }
+
         private static readonly AccessTools.FieldRef<BaseTargeter, VehiclePawn> RefTargeterVehicle =
             AccessTools.FieldRefAccess<BaseTargeter, VehiclePawn>("vehicle");
         private static readonly AccessTools.FieldRef<VehicleOrientationController, List<VehiclePawn>> RefOrientationVehicles =
@@ -1341,7 +1350,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             {
                 defaultLabel = "VehiclePhysics_Collision".TranslateSimple(),
                 defaultDesc = string.Format("VehiclePhysics_CollisionHint".TranslateSimple(), colKey, qKey),
-                icon = TexCommand.Attack,
+                icon = Icons.Collision,
                 isActive = () => body.ToggleCollisionMode,
                 toggleAction = () => body.ToggleCollisionMode = !body.ToggleCollisionMode
             };
@@ -1350,7 +1359,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             {
                 defaultLabel = "VehiclePhysics_Full".TranslateSimple(),
                 defaultDesc = "VehiclePhysics_FullHint".TranslateSimple(),
-                icon = TexCommand.Draft,
+                icon = Icons.FullSpeed,
                 isActive = () => body.ToggleFullSpeedMode,
                 toggleAction = () => body.ToggleFullSpeedMode = !body.ToggleFullSpeedMode
             };
@@ -1359,7 +1368,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             {
                 defaultLabel = "VehiclePhysics_Reverse".TranslateSimple(),
                 defaultDesc = "VehiclePhysics_ReverseHint".TranslateSimple(),
-                icon = TexCommand.ForbidOff,
+                icon = Icons.Reverse,
                 isActive = () => body.ToggleReverseMode,
                 toggleAction = () => body.ToggleReverseMode = !body.ToggleReverseMode
             };
@@ -1370,7 +1379,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                 {
                     defaultLabel = "VehiclePhysics_ClearQueue".TranslateSimple(),
                     defaultDesc = "VehiclePhysics_ClearHint".TranslateSimple(),
-                    icon = TexCommand.CannotShoot,
+                    icon = Icons.ClearQueue,
                     action = () =>
                     {
                         VehicleAreaDestruction.ClearAllQueues(vehicle);

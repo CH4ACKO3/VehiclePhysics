@@ -53,6 +53,19 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             rl = center - rx - fz;
         }
 
+        internal static bool BlocksDrive(Thing t, VehicleDriveType drive)
+        {
+            if (t is Building b && b is not Building_Door)
+                return IsPhysicalObstacle(b) &&
+                    VehicleCollisionPhysics.IsWallLikeHeight(VehicleCollisionPhysics.GetPhysicalHeightMeters(b), drive);
+            return drive == VehicleDriveType.Wheeled && t.def.category == ThingCategory.Item &&
+                VehicleEnvironmentPhysics.IsStoneOrSlagChunk(t) &&
+                VehicleCollisionPhysics.IsWallLikeHeight(VehicleCollisionPhysics.GetPhysicalHeightMeters(t), drive);
+        }
+
+        private static bool IsPhysicalObstacle(Building b) =>
+            b.def.passability != Traversability.Standable || b is Building_Turret || b.def.fillPercent > 0.15f;
+
         /// <summary>
         /// Exact 2D Separating Axis Theorem (SAT) OBB-vs-OBB intersection test between two rotated rectangles.
         /// Zero heap allocations. Returns true if overlapping, along with pushNormalA (pointing from B -> A) and penetration depth.
@@ -161,9 +174,8 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             // Slight cell-radius inflation so OBB corner touches count cleanly
             float testW = halfW + 0.28f;
             float testL = halfL + 0.28f;
-            bool wheeledAvoidBoulders = !allowRamDestructibles &&
-                                        self != null &&
-                                        VehicleStatConverter.ClassifyDriveType(self.VehicleDef) == VehicleDriveType.Wheeled;
+            var drive = allowRamDestructibles || self == null
+                ? VehicleDriveType.Unsupported : VehicleStatConverter.ClassifyDriveType(self.VehicleDef);
             int lastSatSkippedVehId = -1;
 
             for (int z = minZ; z <= maxZ; z++)
@@ -214,7 +226,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                         }
                     }
 
-                    // Check other vehicles (and boulders/stone chunks for wheeled vehicles in Avoid Mode)
+                    // Check vehicles and obstacles that this drive cannot cross.
                     var things = map.thingGrid.ThingsListAtFast(cell);
                     for (int i = 0; i < things.Count; i++)
                     {
@@ -247,9 +259,8 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                             }
                             lastSatSkippedVehId = other.thingIDNumber;
                         }
-                        if (wheeledAvoidBoulders && t != null && !t.Destroyed && t.def != null &&
-                            t.def.category == ThingCategory.Item &&
-                            VehicleEnvironmentPhysics.IsStoneOrSlagChunk(t) &&
+                        if (drive != VehicleDriveType.Unsupported && t != null && !t.Destroyed && t.def != null &&
+                            BlocksDrive(t, drive) &&
                             (overrideCrushIds == null || !overrideCrushIds.Contains(t.thingIDNumber)))
                         {
                             res.Kind = ObbHitKind.IndestructibleWall;
@@ -319,9 +330,8 @@ namespace CH4AcKO3.VehicleTurretStabilizer
 
             float testW = halfW + 0.28f;
             float testL = halfL + 0.28f;
-            bool wheeledAvoidBoulders = !allowRamDestructibles &&
-                                        self != null &&
-                                        VehicleStatConverter.ClassifyDriveType(self.VehicleDef) == VehicleDriveType.Wheeled;
+            var drive = allowRamDestructibles || self == null
+                ? VehicleDriveType.Unsupported : VehicleStatConverter.ClassifyDriveType(self.VehicleDef);
             int seenVeh0 = -1;
             int seenVeh1 = -1;
 
@@ -372,14 +382,13 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                     }
 
                     var things = map.thingGrid.ThingsListAtFast(cell);
-                    if (!cellBlocked && wheeledAvoidBoulders)
+                    if (!cellBlocked && drive != VehicleDriveType.Unsupported)
                     {
                         for (int i = 0; i < things.Count; i++)
                         {
                             Thing t = things[i];
                             if (t != null && !t.Destroyed && t.def != null &&
-                                t.def.category == ThingCategory.Item &&
-                                VehicleEnvironmentPhysics.IsStoneOrSlagChunk(t) &&
+                                BlocksDrive(t, drive) &&
                                 (overrideCrushIds == null || !overrideCrushIds.Contains(t.thingIDNumber)))
                             {
                                 cellBlocked = true;
@@ -558,7 +567,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                         }
                         if (t is Building b)
                         {
-                            bool isObstacle = b.def.passability != Traversability.Standable || b is Building_Turret || b.def.fillPercent > 0.15f;
+                            bool isObstacle = IsPhysicalObstacle(b);
                             if (isObstacle && b.def.useHitPoints && b.def.destroyable)
                             {
                                 if (!outTargets.Contains(b))
