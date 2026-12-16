@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<LanguageData>
+  <ImmersionCore_SafeBypassOn>Modo seguro activado. Se han pausado el humo y los efectos visuales.</ImmersionCore_SafeBypassOn>
+  <ImmersionCore_SafeBypassOff>Modo seguro desactivado. El humo y los efectos visuales siguen tus ajustes.</ImmersionCore_SafeBypassOff>
+  <ImmersionCore_FaultsReset>Se han restablecido los errores y reanudado los módulos suspendidos.</ImmersionCore_FaultsReset>
+</LanguageData>

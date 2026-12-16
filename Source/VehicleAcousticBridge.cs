@@ -84,7 +84,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
 
             ImmersionModuleRegistry.Register(new SimpleImmersionModule(
                 "vehicles.acoustic_pack",
-                "载具引擎、炮击与炮弹呼啸声场",
+                "VehiclePhysics_VehicleAudio",
                 ImmersionModuleCategory.Audio,
                 defaultEnabled: true));
             SoundfieldApi.RegisterFrameListener(TickFrame);

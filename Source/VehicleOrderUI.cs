@@ -1339,8 +1339,8 @@ namespace CH4AcKO3.VehicleTurretStabilizer
 
             yield return new Command_Toggle
             {
-                defaultLabel = "碰撞碾压",
-                defaultDesc = $"开启后允许碾压低矮掩体并撞击/推倒建筑与山岩（按住 {colKey} + 右键可临时生效；{qKey} + 右键追加路径点）。",
+                defaultLabel = "VehiclePhysics_Collision".TranslateSimple(),
+                defaultDesc = string.Format("VehiclePhysics_CollisionHint".TranslateSimple(), colKey, qKey),
                 icon = TexCommand.Attack,
                 isActive = () => body.ToggleCollisionMode,
                 toggleAction = () => body.ToggleCollisionMode = !body.ToggleCollisionMode
@@ -1348,8 +1348,8 @@ namespace CH4AcKO3.VehicleTurretStabilizer
 
             yield return new Command_Toggle
             {
-                defaultLabel = "全速模式",
-                defaultDesc = "开启后到达目标点时不提前减速，以全油门冲过目标点后惯性滑停，并自动包含碰撞碾压（按住 Alt + 右键可临时生效）。",
+                defaultLabel = "VehiclePhysics_Full".TranslateSimple(),
+                defaultDesc = "VehiclePhysics_FullHint".TranslateSimple(),
                 icon = TexCommand.Draft,
                 isActive = () => body.ToggleFullSpeedMode,
                 toggleAction = () => body.ToggleFullSpeedMode = !body.ToggleFullSpeedMode
@@ -1357,8 +1357,8 @@ namespace CH4AcKO3.VehicleTurretStabilizer
 
             yield return new Command_Toggle
             {
-                defaultLabel = "倒车移动",
-                defaultDesc = "强制使用倒挡移动以保持正面装甲朝向（点击车尾后方或拖动保持车头朝向时也会自动触发倒车）。",
+                defaultLabel = "VehiclePhysics_Reverse".TranslateSimple(),
+                defaultDesc = "VehiclePhysics_ReverseHint".TranslateSimple(),
                 icon = TexCommand.ForbidOff,
                 isActive = () => body.ToggleReverseMode,
                 toggleAction = () => body.ToggleReverseMode = !body.ToggleReverseMode
@@ -1368,8 +1368,8 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             {
                 yield return new Command_Action
                 {
-                    defaultLabel = "清空摧毁队列",
-                    defaultDesc = "清空当前载具所有武器炮塔的区域摧毁目标队列。",
+                    defaultLabel = "VehiclePhysics_ClearQueue".TranslateSimple(),
+                    defaultDesc = "VehiclePhysics_ClearHint".TranslateSimple(),
                     icon = TexCommand.CannotShoot,
                     action = () =>
                     {
@@ -1465,10 +1465,10 @@ namespace CH4AcKO3.VehicleTurretStabilizer
 
                 ReadActiveModifiers(readyVehicles[0], out bool mCol, out bool mFull, out bool mQueue, out _);
                 string mLabel = "GoHere".Translate();
-                if (mCol && mFull) mLabel += " (碰撞+全速)";
-                else if (mCol) mLabel += " (碰撞)";
-                else if (mFull) mLabel += " (全速)";
-                if (mQueue) mLabel += " [追加路径]";
+                if (mCol && mFull) mLabel += " " + "VehiclePhysics_BothSuffix".TranslateSimple();
+                else if (mCol) mLabel += " " + "VehiclePhysics_ColSuffix".TranslateSimple();
+                else if (mFull) mLabel += " " + "VehiclePhysics_SpeedSuffix".TranslateSimple();
+                if (mQueue) mLabel += " " + "VehiclePhysics_QueueSuffix".TranslateSimple();
 
                 List<VehiclePawn> capturedList = new List<VehiclePawn>(readyVehicles);
                 __result = new FloatMenuOption(
@@ -1537,10 +1537,10 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             }
 
             string label = "GoHere".Translate();
-            if (allowCollision && fullSpeed) label += " (碰撞+全速)";
-            else if (allowCollision) label += " (碰撞)";
-            else if (fullSpeed) label += " (全速)";
-            if (appendQueue) label += " [追加路径]";
+            if (allowCollision && fullSpeed) label += " " + "VehiclePhysics_BothSuffix".TranslateSimple();
+            else if (allowCollision) label += " " + "VehiclePhysics_ColSuffix".TranslateSimple();
+            else if (fullSpeed) label += " " + "VehiclePhysics_SpeedSuffix".TranslateSimple();
+            if (appendQueue) label += " " + "VehiclePhysics_QueueSuffix".TranslateSimple();
 
             // Set isGoto + autoTakeable + StartOrienting identically to VF so right-click anywhere (ground, buildings,
             // walls, pawns) immediately enters smooth continuous click+drag orientation with zero popup menus!

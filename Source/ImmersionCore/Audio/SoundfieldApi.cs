@@ -33,7 +33,7 @@ namespace CH4AcKO3.ImmersionCore.Audio
         private static int lastUpdateFrame = -1;
         private static float lastUpdateRealTime;
         private static readonly int ScopeSoundfield =
-            ImmersionProfiler.RegisterScope("core.soundfield", "空间声场模拟与音频混合", ProfileDomain.MainThread);
+            ImmersionProfiler.RegisterScope("core.soundfield", "VehiclePhysics_Mixer", ProfileDomain.MainThread);
 
         private static IntVec3 cachedPillCell = IntVec3.Invalid;
         private static string cachedPillText = string.Empty;

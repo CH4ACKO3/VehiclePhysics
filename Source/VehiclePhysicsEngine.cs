@@ -203,6 +203,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
         // Cached stat profile (refreshed periodically)
         public VehiclePhysicsProfile Profile;
         public int ProfileCacheTick = -9999;
+        public (int id, int tick, float mass)[] CargoWeights = Array.Empty<(int, int, float)>();
         public int LastTickSimulated = -1;
         public int LastCollisionCheckTick = -9999;
         public int LastDustTick = -9999;
@@ -284,8 +285,29 @@ namespace CH4AcKO3.VehicleTurretStabilizer
 
         public static bool Enabled => SmoothVehicleMod.Settings.enablePhysicsEngine;
 
+        private static readonly List<VehiclePawn> mapVehicles = new();
+        private static Map vehicleMap;
+        private static int pawnRevision;
+
+        internal static List<VehiclePawn> VehiclesOn(Map map)
+        {
+            int revision = map.listerThings.StateHashOfGroup(ThingRequestGroup.Pawn);
+            if (map != vehicleMap || revision != pawnRevision)
+            {
+                mapVehicles.Clear();
+                var pawns = map.mapPawns.AllPawnsSpawned;
+                for (int i = 0; i < pawns.Count; i++)
+                    if (pawns[i] is VehiclePawn vehicle) mapVehicles.Add(vehicle);
+                vehicleMap = map;
+                pawnRevision = revision;
+            }
+            return mapVehicles;
+        }
+
         internal static void ClearSessionState()
         {
+            vehicleMap = null;
+            mapVehicles.Clear();
             cachedFootprintCount = 0;
             cachedFootprintFrame = -1;
             cachedFootprintMapId = -1;
@@ -821,7 +843,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             VehiclePhysicsBody body = EnsureInitialized(vehicle);
             if (body.BoggedInDeepWater)
             {
-                Messages.Message($"{vehicle.LabelShort} 已陷入深水熄火，无法自行移动（需推拉或救援脱困）。", vehicle, MessageTypeDefOf.RejectInput, false);
+                Messages.Message(string.Format("VehiclePhysics_Stuck".TranslateSimple(), vehicle.LabelShort), vehicle, MessageTypeDefOf.RejectInput, false);
                 return false;
             }
             if (body.MoveOwner == VehicleMoveOwner.VanillaVf)
@@ -1231,7 +1253,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             int tick = Find.TickManager?.TicksGame ?? 0;
             if (body.Profile.DriveType == VehicleDriveType.Unsupported || tick - body.ProfileCacheTick >= 10)
             {
-                body.Profile = VehicleStatConverter.ComputeLiveProfile(vehicle);
+                body.Profile = VehicleStatConverter.ComputeLiveProfile(vehicle, body);
                 body.ProfileCacheTick = tick;
             }
         }
@@ -1336,11 +1358,12 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                             while (anchor < ScratchRawNodes.Count - 1)
                             {
                                 int farthest = anchor + 1;
+                                int blockedStep = 0;
                                 for (int probe = ScratchRawNodes.Count - 1; probe > anchor + 1; probe--)
                                 {
                                     bool clear = leg.AllowCollision
                                         ? IsCorridorFreeOfImpassableTerrain(map, ScratchRawNodes[anchor], ScratchRawNodes[probe])
-                                        : VehicleOBBCollision.IsCorridorClear(map, vehicle, ScratchRawNodes[anchor], ScratchRawNodes[probe], hw, hl, 0.48f, overrideIds);
+                                        : VehicleOBBCollision.IsCorridorClear(map, vehicle, ScratchRawNodes[anchor], ScratchRawNodes[probe], hw, hl, 0.48f, overrideIds, ref blockedStep);
                                     if (clear)
                                     {
                                         farthest = probe;
@@ -1764,7 +1787,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             VehiclePhysicsBody body = EnsureInitialized(vehicle);
             if (body.BoggedInDeepWater)
             {
-                Messages.Message($"{vehicle.LabelShort} 已陷入深水熄火，无法自行移动（需推拉或救援脱困）。", vehicle, MessageTypeDefOf.RejectInput, false);
+                Messages.Message(string.Format("VehiclePhysics_Stuck".TranslateSimple(), vehicle.LabelShort), vehicle, MessageTypeDefOf.RejectInput, false);
                 body.MoveOwner = VehicleMoveOwner.None;
                 if (vehicle.jobs?.curDriver is JobDriver_IdleVehicle || vehicle.CurJobDef?.defName == "IdleVehicle")
                 {
@@ -1913,7 +1936,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             }
 
             // Even when parked/stationary, keep any prone pawn pinned under the hull from standing up & apply static weight pressure!
-            if ((curTick & 7) == 0 && SmoothVehicleMod.Settings.enableEntityCollisionPhysics && VehicleMod.settings.main.runOverPawns)
+            if (VehicleEntityCollision.DueForIdleCheck(vehicle, curTick) && SmoothVehicleMod.Settings.enableEntityCollisionPhysics && VehicleMod.settings.main.runOverPawns)
             {
                 RefreshProfileIfNeeded(vehicle, body);
                 VehicleOBBCollision.ComputeObbAxes(body.HeadingDeg, out Vector2 sRight, out Vector2 sFwd);
@@ -4307,12 +4330,13 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                 cachedFootprintCount = 0;
                 float uMinX = float.MaxValue, uMaxX = float.MinValue, uMinZ = float.MaxValue, uMaxZ = float.MinValue;
 
-                IReadOnlyList<Pawn> pawns = map.mapPawns?.AllPawnsSpawned;
+                var pawns = map.mapPawns == null ? null : VehiclesOn(map);
                 if (pawns != null)
                 {
                     for (int i = 0; i < pawns.Count && cachedFootprintCount < CachedFootprints.Length; i++)
                     {
-                        if (pawns[i] is not VehiclePawn vp || vp.Destroyed || !vp.Spawned || vp.Flying) continue;
+                        var vp = pawns[i];
+                        if (vp.Destroyed || !vp.Spawned || vp.Flying) continue;
                         VehiclePhysicsBody body = GetBody(vp);
                         float halfW, halfL;
                         if (body.Profile.DriveType != VehicleDriveType.Unsupported)
@@ -4418,72 +4442,72 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             {
                 string surfLabel = liveTerrain.SurfaceKind switch
                 {
-                    TerrainSurfaceKind.Water => "涉水",
-                    TerrainSurfaceKind.Ice => "冰面",
-                    TerrainSurfaceKind.Snow => "积雪",
-                    TerrainSurfaceKind.Mud => "泥泞",
-                    TerrainSurfaceKind.Sand => "沙地",
-                    _ => "崎岖"
+                    TerrainSurfaceKind.Water => "VehiclePhysics_Water".TranslateSimple(),
+                    TerrainSurfaceKind.Ice => "VehiclePhysics_Ice".TranslateSimple(),
+                    TerrainSurfaceKind.Snow => "VehiclePhysics_Snow".TranslateSimple(),
+                    TerrainSurfaceKind.Mud => "VehiclePhysics_Mud".TranslateSimple(),
+                    TerrainSurfaceKind.Sand => "VehiclePhysics_Sand".TranslateSimple(),
+                    _ => "VehiclePhysics_Rough".TranslateSimple()
                 };
-                terrainSlowLabel = $" ({surfLabel}地形降速)";
+                terrainSlowLabel = " " + string.Format("VehiclePhysics_Slow".TranslateSimple(), surfLabel);
             }
 
             string stateLabel;
             if (hasBody && body.BoggedInDeepWater)
             {
-                stateLabel = "深水陷车熄火";
+                stateLabel = "VehiclePhysics_Bogged".TranslateSimple();
             }
             else if (!vehicle.CanMoveFinal || (vehicle.CompFueledTravel != null && vehicle.CompFueledTravel.EmptyTank))
             {
-                stateLabel = "熄火";
+                stateLabel = "VehiclePhysics_Off".TranslateSimple();
             }
             else if (!hasBody)
             {
-                stateLabel = "待命";
+                stateLabel = "VehiclePhysics_Standby".TranslateSimple();
             }
             else if (body.ActivePushingTicks > 0)
             {
-                stateLabel = "高负荷推挤";
+                stateLabel = "VehiclePhysics_Push".TranslateSimple();
             }
             else if (pwrPct <= 16)
             {
-                stateLabel = "怠速";
+                stateLabel = "VehiclePhysics_Idle".TranslateSimple();
             }
             else if (pwrPct >= 115)
             {
-                stateLabel = "全功率";
+                stateLabel = "VehiclePhysics_Power".TranslateSimple();
             }
             else if (pwrPct >= 82)
             {
-                stateLabel = "加速/高负荷";
+                stateLabel = "VehiclePhysics_Accelerating".TranslateSimple();
             }
             else
             {
-                stateLabel = "巡航";
+                stateLabel = "VehiclePhysics_Cruise".TranslateSimple();
             }
 
-            string fuelPart = (hasBody && vehicle.CompFueledTravel != null) ? $" 油耗{fuelMult:F2}x" : "";
+            string fuelPart = (hasBody && vehicle.CompFueledTravel != null) ? " " + string.Format("VehiclePhysics_Fuel".TranslateSimple(), fuelMult.ToString("F2")) : "";
             float invMass = MassUtility.InventoryMass(vehicle);
             float cargoCap = vehicle.GetStatValue(VehicleStatDefOf.CargoCapacity);
             float cargoRatio = cargoCap > 0.1f ? invMass / cargoCap : 0f;
             float effTop = prof.MaxSpeed * terrainMult;
-            string slowReason = cargoRatio > 0.85f ? " (超重降速)" : terrainSlowLabel;
-            string line = $"引擎 {pwrPct}%({stateLabel}){fuelPart} | 速度 {fwdSpeed:F1}/{effTop:F1} c/s | 载重 {invMass:F0}/{cargoCap:F0}kg{slowReason}";
+            string slowReason = cargoRatio > 0.85f ? " " + "VehiclePhysics_Overload".TranslateSimple() : terrainSlowLabel;
+            string line = string.Format("VehiclePhysics_Status".TranslateSimple(), pwrPct, stateLabel, fuelPart, fwdSpeed.ToString("F1"), effTop.ToString("F1"), invMass.ToString("F0"), cargoCap.ToString("F0"), slowReason);
 
             if (prof.DriveType != VehicleDriveType.Unsupported)
             {
-                string mobName = prof.DriveType == VehicleDriveType.Tracked ? "履带" : "车轮";
+                string mobName = prof.DriveType == VehicleDriveType.Tracked ? "VehiclePhysics_Tracks".TranslateSimple() : "VehiclePhysics_Wheels".TranslateSimple();
                 int engPct = Mathf.RoundToInt(prof.RawEngineHealth * 100f);
                 int drvPct = Mathf.RoundToInt(prof.DrivetrainHealth * 100f);
                 int suspPct = Mathf.RoundToInt(prof.SuspensionHealth * 100f);
                 int lPct = Mathf.RoundToInt(prof.LeftMobilityHealth * 100f);
                 int rPct = Mathf.RoundToInt(prof.RightMobilityHealth * 100f);
                 string pullHint = Mathf.Abs(prof.MobilityAsymmetry) > 0.15f
-                    ? (prof.MobilityAsymmetry > 0f ? " (向左跑偏)" : " (向右跑偏)")
+                    ? (prof.MobilityAsymmetry > 0f ? " " + "VehiclePhysics_Left".TranslateSimple() : " " + "VehiclePhysics_Right".TranslateSimple())
                     : "";
-                string drvText = drvPct < 99 ? $" | 传动 {drvPct}%" : "";
-                string suspText = suspPct < 99 ? $" | 悬挂 {suspPct}%" : "";
-                line += $"\n机械状态: 引擎 {engPct}%{drvText}{suspText} | {mobName} 左{lPct}%/右{rPct}%{pullHint}";
+                string drvText = drvPct < 99 ? " · " + string.Format("VehiclePhysics_Drive".TranslateSimple(), drvPct) : "";
+                string suspText = suspPct < 99 ? " · " + string.Format("VehiclePhysics_Springs".TranslateSimple(), suspPct) : "";
+                line += "\n" + string.Format("VehiclePhysics_Condition".TranslateSimple(), engPct, drvText, suspText, mobName, lPct, rPct, pullHint);
             }
             __result = __result.NullOrEmpty() ? line : (__result + "\n" + line);
         }

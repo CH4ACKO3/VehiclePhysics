@@ -185,7 +185,7 @@ namespace CH4AcKO3.ImmersionCore.Audio
 
             ImmersionModuleRegistry.Register(new SimpleImmersionModule(
                 ModuleId,
-                "弹道、枪炮远近尾音与洞穴声场",
+                "VehiclePhysics_Echoes",
                 ImmersionModuleCategory.Audio,
                 defaultEnabled: true));
 

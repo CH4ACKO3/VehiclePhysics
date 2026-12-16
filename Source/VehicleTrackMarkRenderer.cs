@@ -999,6 +999,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             float y = Altitudes.AltitudeFor(AltitudeLayer.Filth) - 0.006f;
             float now = Time.realtimeSinceStartup;
             int uploadsLeft = MaxUploadsPerFrame;
+            int newTexturesLeft = 4;
 
             for (int i = 0; i < ChunkList.Count; i++)
             {
@@ -1018,6 +1019,8 @@ namespace CH4AcKO3.VehicleTurretStabilizer
 
                 if (chunk.Tex == null)
                 {
+                    if (newTexturesLeft == 0) continue;
+                    newTexturesLeft--;
                     chunk.Tex = new Texture2D(TexSize, TexSize, TextureFormat.RGBA32, false)
                     {
                         name = $"SmoothVehicle_TrackChunk_{chunk.ChunkX}_{chunk.ChunkZ}",

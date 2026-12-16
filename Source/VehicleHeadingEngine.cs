@@ -434,14 +434,9 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                 return;
             }
 
-            IReadOnlyList<Pawn> pawns = map.mapPawns.AllPawnsSpawned;
-            for (int i = 0; i < pawns.Count; i++)
-            {
-                if (pawns[i] is VehiclePawn vehicle)
-                {
-                    VehicleHeadingEngine.StepVehicleMainThread(vehicle);
-                }
-            }
+            var vehicles = VehiclePhysicsEngine.VehiclesOn(map);
+            for (int i = 0; i < vehicles.Count; i++)
+                VehicleHeadingEngine.StepVehicleMainThread(vehicles[i]);
         }
     }
 }

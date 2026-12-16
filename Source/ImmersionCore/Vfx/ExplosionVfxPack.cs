@@ -47,12 +47,12 @@ namespace CH4AcKO3.ImmersionCore.Vfx
 
         public static SimpleImmersionModule CreateModule() => new(
             ModuleId,
-            "爆炸冲击波与翻涌烟云",
+            "VehiclePhysics_Blast",
             ImmersionModuleCategory.SmokeAndWeather,
             defaultEnabled: true,
             onClear: Reset)
         {
-            Description = "为手雷、迫击炮、高爆炮弹与殉爆生成折射冲击波、瞬时火光碎屑以及可随风漂移的爆炸烟云（支持原版与 CE）。"
+            Description = "VehiclePhysics_BlastHint"
         };
 
         private static bool IsActive() =>

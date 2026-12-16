@@ -211,7 +211,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
         /// <summary>
         /// Converts live VF vehicle stats (including engine/track damage and cargo mass) into calibrated 2D physics values.
         /// </summary>
-        public static VehiclePhysicsProfile ComputeLiveProfile(VehiclePawn vehicle)
+        public static VehiclePhysicsProfile ComputeLiveProfile(VehiclePawn vehicle, VehiclePhysicsBody body = null)
         {
             VehicleDef def = vehicle.VehicleDef;
             VehicleDriveType driveType = ClassifyDriveType(def);
@@ -223,14 +223,24 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             float baseMass = Mathf.Max(120f, vehicle.GetStatValue(VehicleStatDefOf.Mass));
             float cargoMass = 0f;
             var inv = vehicle.inventory?.innerContainer;
-            if (inv != null)
+            if (inv != null && inv.Count > 0)
             {
+                // Stacks can merge in place. Always use live counts and periodically renew dynamic unit masses.
+                int tick = Find.TickManager.TicksGame;
+                if (body != null && body.CargoWeights.Length < inv.Count)
+                    Array.Resize(ref body.CargoWeights, Mathf.NextPowerOfTwo(inv.Count));
                 for (int i = 0; i < inv.Count; i++)
                 {
                     Thing t = inv[i];
                     if (t != null)
                     {
-                        cargoMass += t.GetStatValue(RimWorld.StatDefOf.Mass) * t.stackCount;
+                        var cached = body != null ? body.CargoWeights[i] : default;
+                        if (t.thingIDNumber <= 0 || cached.id != t.thingIDNumber || (uint)(tick - cached.tick) >= 60)
+                        {
+                            cached = (t.thingIDNumber, tick, t.GetStatValue(RimWorld.StatDefOf.Mass));
+                            if (body != null) body.CargoWeights[i] = cached;
+                        }
+                        cargoMass += cached.mass * t.stackCount;
                     }
                 }
             }

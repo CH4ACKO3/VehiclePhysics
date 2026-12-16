@@ -40,19 +40,19 @@ namespace CH4AcKO3.ImmersionCore.Vfx
         {
             new SmokeBackendInfo(
                 LegacyParticlesId,
-                "2.5D 粒子云团（默认）",
-                "使用多线程双缓冲粒子图元渲染排烟、扬尘与蒸汽云团，兼容所有硬件且开销极低。",
-                "原版风格 · 低开销"),
+                "VehiclePhysics_Cloud",
+                "VehiclePhysics_CloudHint",
+                "VehiclePhysics_Light"),
             new SmokeBackendInfo(
                 GasFieldOpticalId,
-                "体积光学烟场",
-                "128x128 滑窗双层流场 + Beer-Lambert 光学深度 + Hoskins FBM 连续烟雾着色，平滑无贴图接缝。",
-                "连续烟场"),
+                "VehiclePhysics_Volume",
+                "VehiclePhysics_VolumeHint",
+                "VehiclePhysics_Continuous"),
             new SmokeBackendInfo(
                 NavierStokesFluidId,
-                "2D 流体涡街",
-                "不可压缩 Navier-Stokes 稳定流体 + 涡量约束 + 6轮 Jacobi 压力投影，车辆穿烟呈现真实 Kármán 涡街与门洞绕流。",
-                "流体求解器")
+                "VehiclePhysics_Fluid",
+                "VehiclePhysics_FluidHint",
+                "VehiclePhysics_Solver")
         };
 
         public static IReadOnlyList<SmokeBackendInfo> AllBackends => Backends;
@@ -822,12 +822,12 @@ namespace CH4AcKO3.ImmersionCore.Vfx
                     smokeMat.SetVector(idSteamColor, new Vector4(0.84f, 0.87f, 0.90f, 1.0f));
                     smokeMat.SetVector(idHazeColor, new Vector4(0.46f, 0.47f, 0.50f, 1.0f));
 
-                    UpdateBackendStatuses("着色器编译就绪");
+                    UpdateBackendStatuses("VehiclePhysics_Ready");
                 }
                 else
                 {
                     nextShaderRetryFrame = Time.frameCount + 120;
-                    UpdateBackendStatuses("等待 ImmersionCore_SmokeField ShaderDef");
+                    UpdateBackendStatuses("VehiclePhysics_Waiting");
                 }
             }
         }
@@ -871,7 +871,7 @@ namespace CH4AcKO3.ImmersionCore.Vfx
             {
                 if (!string.Equals(all[i].Id, SmokeBackendRegistry.LegacyParticlesId, StringComparison.OrdinalIgnoreCase))
                 {
-                    all[i].StatusSummary = $"128x128 滑窗流场 | {detail}";
+                    all[i].StatusSummary = "VehiclePhysics_Grid|" + detail;
                 }
             }
         }

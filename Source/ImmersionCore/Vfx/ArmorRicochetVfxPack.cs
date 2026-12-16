@@ -36,12 +36,12 @@ namespace CH4AcKO3.ImmersionCore.Vfx
 
         public static SimpleImmersionModule CreateModule() => new(
             ModuleId,
-            "装甲跳弹与未击穿火花",
+            "VehiclePhysics_Ricochet",
             ImmersionModuleCategory.SmokeAndWeather,
             defaultEnabled: true,
             onClear: Reset)
         {
-            Description = "在载具、机械族及金属护甲未击穿或跳弹时按真实入射角与车体朝向生成跳弹火星、曳光划痕与金属灼烟（支持原版与 CE）。"
+            Description = "VehiclePhysics_RicochetHint"
         };
 
         private static bool IsActive() =>

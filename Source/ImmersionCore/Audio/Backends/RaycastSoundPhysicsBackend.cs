@@ -77,14 +77,14 @@ namespace CH4AcKO3.ImmersionCore.Audio.Backends
 
         public string Id => "raycast_sound_physics";
 
-        public string DisplayName => "2.5D 射线声学";
+        public string DisplayName => "VehiclePhysics_RayAudio";
 
         public string Description =>
-            "借鉴 Sound Physics 原理：基于 2D 网格 DDA 射线追踪墙体材质透射、门洞绕射漏声与 8 射线多反弹房室/峡谷混响估算。";
+            "VehiclePhysics_RayHint";
 
         public bool IsAvailable => true;
 
-        public string StatusSummary => "就绪 · 2D 射线追踪";
+        public string StatusSummary => "VehiclePhysics_RayReady";
 
         public void Initialize(string modRootDir)
         {

@@ -26,16 +26,16 @@ namespace CH4AcKO3.ImmersionCore.Audio.Backends
 
         public string Id => "waylith_miniaudio";
 
-        public string DisplayName => "Waylith MiniAudio（默认）";
+        public string DisplayName => "VehiclePhysics_NativeAudio";
 
         public string Description =>
-            "直接调用 Waylith 1.7 原生 MiniAudio 引擎：接管全局 SetListener 高度/探针、硬件 ScheduleStart 声速延迟、原生 SetReverb/LPF/Echo 与世界声道池扩容。";
+            "VehiclePhysics_NativeHint";
 
         public bool IsAvailable => true;
 
         public string StatusSummary => WaylithNativeAudioBridge.IsAvailable
-            ? "就绪 · MiniAudio"
-            : "回退模式";
+            ? "VehiclePhysics_NativeReady"
+            : "VehiclePhysics_Fallback";
 
         public void Initialize(string modRootDir)
         {

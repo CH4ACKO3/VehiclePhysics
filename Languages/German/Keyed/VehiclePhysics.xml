@@ -1,0 +1,183 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<LanguageData>
+  <VehiclePhysics_RayAudio>2,5D-Akustik</VehiclePhysics_RayAudio>
+  <VehiclePhysics_RayHint>Acht Strahlen simulieren Schall durch Wände und Türen sowie den Nachhall.</VehiclePhysics_RayHint>
+  <VehiclePhysics_RayReady>Bereit · 2D</VehiclePhysics_RayReady>
+  <VehiclePhysics_NotInitialized>Nicht initialisiert</VehiclePhysics_NotInitialized>
+  <VehiclePhysics_SteamHint>Steam Audio simuliert Abschattung, Wanddurchgang, Dopplereffekt und Hall. Ausgabe über Waylith MiniAudio.</VehiclePhysics_SteamHint>
+  <VehiclePhysics_Unavailable>Nicht verfügbar ({0})</VehiclePhysics_Unavailable>
+  <VehiclePhysics_PhononReady>Bereit · phonon 4.8.1</VehiclePhysics_PhononReady>
+  <VehiclePhysics_GeometryReady>Geometrie bereit · Ersatzausgabe</VehiclePhysics_GeometryReady>
+  <VehiclePhysics_MissingDll>phonon.dll fehlt</VehiclePhysics_MissingDll>
+  <VehiclePhysics_MissingSymbols>Fehlende Funktionen in phonon.dll</VehiclePhysics_MissingSymbols>
+  <VehiclePhysics_CreateFailed>{0} fehlgeschlagen</VehiclePhysics_CreateFailed>
+  <VehiclePhysics_NativeAudio>Waylith MiniAudio (Standard)</VehiclePhysics_NativeAudio>
+  <VehiclePhysics_NativeHint>Waylith verarbeitet Verzögerung, Filter, Echo und Hall direkt.</VehiclePhysics_NativeHint>
+  <VehiclePhysics_NativeReady>Bereit · MiniAudio</VehiclePhysics_NativeReady>
+  <VehiclePhysics_Fallback>Ersatzmodus</VehiclePhysics_Fallback>
+  <VehiclePhysics_Echoes>Ferne Schüsse und Höhlenecho</VehiclePhysics_Echoes>
+  <VehiclePhysics_Mixer>Raumklangmischung</VehiclePhysics_Mixer>
+  <VehiclePhysics_Overview>FxScript-Vorlagen: {0} · Aktive Pakete: {1}/{2}</VehiclePhysics_Overview>
+  <VehiclePhysics_Systems>Grundsysteme</VehiclePhysics_Systems>
+  <VehiclePhysics_Smoke>Rauch und Partikel</VehiclePhysics_Smoke>
+  <VehiclePhysics_SmokeHint>Partikel werden im Hintergrund berechnet. Wände und Dächer halten Rauch auf.</VehiclePhysics_SmokeHint>
+  <VehiclePhysics_SmokeBackend>Rauch: {0} ({1})</VehiclePhysics_SmokeBackend>
+  <VehiclePhysics_Listen>Raumklang und Feld abhören (Alt+L)</VehiclePhysics_Listen>
+  <VehiclePhysics_ListenHint>Simuliert den Dopplereffekt. Mit Alt+L von einem Feld aus hören.</VehiclePhysics_ListenHint>
+  <VehiclePhysics_AudioBackend>Ton: {0} ({1})</VehiclePhysics_AudioBackend>
+  <VehiclePhysics_Global>Allgemein</VehiclePhysics_Global>
+  <VehiclePhysics_Pause>Rauch und Effekte pausieren (Alt+Shift+V)</VehiclePhysics_Pause>
+  <VehiclePhysics_PauseHint>Raumklang bleibt aktiv.</VehiclePhysics_PauseHint>
+  <VehiclePhysics_Loaded>Geladene Pakete: {0} · FxScript-Vorlagen: {1}</VehiclePhysics_Loaded>
+  <VehiclePhysics_Retry>Pausierte Pakete neu starten</VehiclePhysics_Retry>
+  <VehiclePhysics_Suspended>{0} [Fehler – pausiert]</VehiclePhysics_Suspended>
+  <VehiclePhysics_ModuleId>Modul-ID: {0}</VehiclePhysics_ModuleId>
+  <VehiclePhysics_Timings>Hauptthread: {0} ms · Grafik: {1} ms · Hintergrund: {2} ms</VehiclePhysics_Timings>
+  <VehiclePhysics_Monitor>Leistungsanzeige (Alt+P)</VehiclePhysics_Monitor>
+  <VehiclePhysics_MonitorHint>Zeiten rechts oben viermal pro Sekunde aktualisieren.</VehiclePhysics_MonitorHint>
+  <VehiclePhysics_Reset>Spitzen und Mittelwerte zurücksetzen</VehiclePhysics_Reset>
+  <VehiclePhysics_Breakdown>Zeitaufwand ({0})</VehiclePhysics_Breakdown>
+  <VehiclePhysics_WaitMap>Werte erscheinen nach dem ersten Kartenbild.</VehiclePhysics_WaitMap>
+  <VehiclePhysics_Channel>Modul / Kanal</VehiclePhysics_Channel>
+  <VehiclePhysics_Domain>Bereich</VehiclePhysics_Domain>
+  <VehiclePhysics_Average>Mittel</VehiclePhysics_Average>
+  <VehiclePhysics_Peak>Spitze</VehiclePhysics_Peak>
+  <VehiclePhysics_Rate>Hz / Fehler</VehiclePhysics_Rate>
+  <VehiclePhysics_Main>Haupt</VehiclePhysics_Main>
+  <VehiclePhysics_Render>Grafik</VehiclePhysics_Render>
+  <VehiclePhysics_Worker>Arbeit</VehiclePhysics_Worker>
+  <VehiclePhysics_Pack>Effekte</VehiclePhysics_Pack>
+  <VehiclePhysics_GraphicsPack>Grafikpaket</VehiclePhysics_GraphicsPack>
+  <VehiclePhysics_Lights>Dynamisches Licht</VehiclePhysics_Lights>
+  <VehiclePhysics_Steam>Hitze und Dampf</VehiclePhysics_Steam>
+  <VehiclePhysics_Sound>Raumklang</VehiclePhysics_Sound>
+  <VehiclePhysics_Weather>Rauch und Wetter</VehiclePhysics_Weather>
+  <VehiclePhysics_Reflections>Licht und Reflexionen</VehiclePhysics_Reflections>
+  <VehiclePhysics_Extensions>Erweiterungen</VehiclePhysics_Extensions>
+  <VehiclePhysics_Occlusion>Schalldämpfung durch Hindernisse und Entfernung</VehiclePhysics_Occlusion>
+  <VehiclePhysics_Recorded>Aufgenommene Klänge (CC0)</VehiclePhysics_Recorded>
+  <VehiclePhysics_Hud>ImmersionCore · Haupt {0} ms · Grafik {1} ms · Arbeit {2} ms</VehiclePhysics_Hud>
+  <VehiclePhysics_PeakPrefix>ms (Spitze</VehiclePhysics_PeakPrefix>
+  <VehiclePhysics_ErrorPrefix>[Fehler:</VehiclePhysics_ErrorPrefix>
+  <VehiclePhysics_Ricochet>Abprallfunken</VehiclePhysics_Ricochet>
+  <VehiclePhysics_RicochetHint>Funken und Rauch bei Metalltreffern.</VehiclePhysics_RicochetHint>
+  <VehiclePhysics_Impact>Partikel und Rauch bei Treffern</VehiclePhysics_Impact>
+  <VehiclePhysics_ImpactHint>Splitter hängen vom Material ab. Wind trägt Staub fort.</VehiclePhysics_ImpactHint>
+  <VehiclePhysics_Blast>Druckwellen und Rauch</VehiclePhysics_Blast>
+  <VehiclePhysics_BlastHint>Lichtblitze, Trümmer und Rauchwolken bei Explosionen.</VehiclePhysics_BlastHint>
+  <VehiclePhysics_Cloud>2,5D-Partikel (Standard)</VehiclePhysics_Cloud>
+  <VehiclePhysics_CloudHint>Rauch, Staub und Dampf mit geringer CPU-Last.</VehiclePhysics_CloudHint>
+  <VehiclePhysics_Light>Geringe Last</VehiclePhysics_Light>
+  <VehiclePhysics_Volume>Volumetrischer Rauch</VehiclePhysics_Volume>
+  <VehiclePhysics_VolumeHint>Zwei Ebenen mit 128×128 Zellen berechnen Dichte und Lichtabsorption.</VehiclePhysics_VolumeHint>
+  <VehiclePhysics_Continuous>Stetiger Rauch</VehiclePhysics_Continuous>
+  <VehiclePhysics_Fluid>2D-Wirbel</VehiclePhysics_Fluid>
+  <VehiclePhysics_FluidHint>Simuliert Wirbel hinter Fahrzeugen und Luftströme durch Türen.</VehiclePhysics_FluidHint>
+  <VehiclePhysics_Solver>Strömungssimulation</VehiclePhysics_Solver>
+  <VehiclePhysics_Ready>Shader bereit</VehiclePhysics_Ready>
+  <VehiclePhysics_Waiting>Warte auf ImmersionCore_SmokeField</VehiclePhysics_Waiting>
+  <VehiclePhysics_Grid>128×128 Raster · {0}</VehiclePhysics_Grid>
+  <VehiclePhysics_Particles>Partikelsimulation</VehiclePhysics_Particles>
+  <VehiclePhysics_PackUpdate>Paketupdates</VehiclePhysics_PackUpdate>
+  <VehiclePhysics_Script>FxScript-Steuerung</VehiclePhysics_Script>
+  <VehiclePhysics_Draw>Partikeldarstellung</VehiclePhysics_Draw>
+  <VehiclePhysics_PhysicsTab>Physik</VehiclePhysics_PhysicsTab>
+  <VehiclePhysics_ControlsTab>Steuerung</VehiclePhysics_ControlsTab>
+  <VehiclePhysics_RenderTab>Grafik</VehiclePhysics_RenderTab>
+  <VehiclePhysics_SmokeTab>Rauch und Ton</VehiclePhysics_SmokeTab>
+  <VehiclePhysics_ModulesTab>Leistung</VehiclePhysics_ModulesTab>
+  <VehiclePhysics_Driving>Fahrphysik</VehiclePhysics_Driving>
+  <VehiclePhysics_Inertia>Trägheit und stufenlose Bewegung</VehiclePhysics_Inertia>
+  <VehiclePhysics_InertiaHint>Simuliert Beschleunigung, Bremsen, Federung und Trägheit beim Lenken.</VehiclePhysics_InertiaHint>
+  <VehiclePhysics_Drift>Handbremsdrift am Ziel (experimentell)</VehiclePhysics_Drift>
+  <VehiclePhysics_DriftHint>Das Heck bricht in der letzten Kurve aus. Sonst fährt das Fahrzeug einen Bogen oder dreht am Ziel auf der Stelle.</VehiclePhysics_DriftHint>
+  <VehiclePhysics_Suspension>Federung und Rückstoß</VehiclePhysics_Suspension>
+  <VehiclePhysics_SuspensionHint>Gewicht und Kaliber beeinflussen Rückstoß, Nachfedern und Staub.</VehiclePhysics_SuspensionHint>
+  <VehiclePhysics_Grip>Bodenhaftung von Rädern und Ketten</VehiclePhysics_Grip>
+  <VehiclePhysics_GripHint>Sand, Schlamm, Schnee, Eis, Wasser und Regen beeinflussen Schlupf, Widerstand und Höchstgeschwindigkeit.</VehiclePhysics_GripHint>
+  <VehiclePhysics_Collisions>Kollisionen und Überfahren</VehiclePhysics_Collisions>
+  <VehiclePhysics_Damage>Kollisionen und Aufprallschaden</VehiclePhysics_Damage>
+  <VehiclePhysics_DamageHint>Aufprallenergie und Panzerung bestimmen Schaden und Kamerawackeln.</VehiclePhysics_DamageHint>
+  <VehiclePhysics_Crew>Verletzungen der Besatzung bei Unfällen</VehiclePhysics_Crew>
+  <VehiclePhysics_CrewHint>Ausgeschaltet werden Insassen bei einem Aufprall weder betäubt noch verletzt. Sonstige Schäden bleiben gleich.</VehiclePhysics_CrewHint>
+  <VehiclePhysics_Roof>Schutz bei Dacheinsturz</VehiclePhysics_Roof>
+  <VehiclePhysics_RoofHint>Panzerung dämpft herabfallende Trümmer und mindert das Risiko festzustecken.</VehiclePhysics_RoofHint>
+  <VehiclePhysics_Plants>Pflanzen überfahren und Bäume rammen</VehiclePhysics_Plants>
+  <VehiclePhysics_PlantsHint>Räder und Ketten zerdrücken Pflanzen. Je nach Gewicht und Tempo brechen Bäume oder halten das Fahrzeug auf.</VehiclePhysics_PlantsHint>
+  <VehiclePhysics_Runover>Umstoßen und Überfahren</VehiclePhysics_Runover>
+  <VehiclePhysics_RunoverHint>Ein Aufprall kann Figuren umwerfen. Kleine Figuren und flache Gegenstände passen eventuell zwischen die Räder oder Ketten.</VehiclePhysics_RunoverHint>
+  <VehiclePhysics_Stabilization>Turmstabilisierung</VehiclePhysics_Stabilization>
+  <VehiclePhysics_Stabilize>Zweiachsige Stabilisierung</VehiclePhysics_Stabilize>
+  <VehiclePhysics_StabilizeHint>Der Turm hält bei Bewegung des Fahrzeugs die Richtung, soweit seine Drehgeschwindigkeit es zulässt.</VehiclePhysics_StabilizeHint>
+  <VehiclePhysics_Center>Ungenutzten Turm bei Fahrt zentrieren</VehiclePhysics_Center>
+  <VehiclePhysics_CenterHint>Nach dem Zielen dreht sich der Turm nur während der Fahrt langsam nach vorn.</VehiclePhysics_CenterHint>
+  <VehiclePhysics_ClearOnly>Nur ohne Feinde in Reichweite</VehiclePhysics_ClearOnly>
+  <VehiclePhysics_Delay>Verzögerung: {0} s</VehiclePhysics_Delay>
+  <VehiclePhysics_Hold>Halten nach Schuss: {0} Ticks</VehiclePhysics_Hold>
+  <VehiclePhysics_AimLines>Zusätzliche Ziellinien</VehiclePhysics_AimLines>
+  <VehiclePhysics_AimHint>Zeigt gestrichelte Linien beim Zielen und außerhalb des Schwenkbereichs. Die normalen Reichweiten bleiben sichtbar.</VehiclePhysics_AimHint>
+  <VehiclePhysics_Steering>Lenkung und Tasten</VehiclePhysics_Steering>
+  <VehiclePhysics_Facing>Ausrichtung beim Anhalten beibehalten</VehiclePhysics_Facing>
+  <VehiclePhysics_FacingHint>Am Ziel nicht auf feste Bildrichtungen einrasten.</VehiclePhysics_FacingHint>
+  <VehiclePhysics_Swap>Shift und Ctrl vertauschen</VehiclePhysics_Swap>
+  <VehiclePhysics_SwapHint>Standardmäßig erlaubt Ctrl Kollisionen und Shift hängt Wegpunkte an. Alt bleibt Vollgas.</VehiclePhysics_SwapHint>
+  <VehiclePhysics_TurnRate>Drehgeschwindigkeit: {0}°/s</VehiclePhysics_TurnRate>
+  <VehiclePhysics_Hull>Darstellung und Verdeckung</VehiclePhysics_Hull>
+  <VehiclePhysics_Mode>Fahrzeugdarstellung: {0}</VehiclePhysics_Mode>
+  <VehiclePhysics_ChangeMode>Darstellung ändern</VehiclePhysics_ChangeMode>
+  <VehiclePhysics_Backup>Ohne Grafikpaket: {0}</VehiclePhysics_Backup>
+  <VehiclePhysics_ChangeBackup>Ersatzmodus ändern</VehiclePhysics_ChangeBackup>
+  <VehiclePhysics_Seam>Toleranz beim Bildwechsel: {0}°</VehiclePhysics_Seam>
+  <VehiclePhysics_Effects>Fahrzeugeffekte</VehiclePhysics_Effects>
+  <VehiclePhysics_Dust>Staub und Abgase</VehiclePhysics_Dust>
+  <VehiclePhysics_DustHint>Bewegung, Gelände und Wind beeinflussen Staub, Funken und Hitzeflimmern.</VehiclePhysics_DustHint>
+  <VehiclePhysics_Flash>Hochauflösendes Mündungsfeuer</VehiclePhysics_Flash>
+  <VehiclePhysics_FlashHint>Ersetzt das Standardbild durch einen GPU-Effekt mit dynamischem Licht.</VehiclePhysics_FlashHint>
+  <VehiclePhysics_Shadows>Fahrzeugschatten in Echtzeit</VehiclePhysics_Shadows>
+  <VehiclePhysics_Fixed>Fest (Original)</VehiclePhysics_Fixed>
+  <VehiclePhysics_TopDown>Draufsicht 360°</VehiclePhysics_TopDown>
+  <VehiclePhysics_Nearest>Nächstes Bild drehen</VehiclePhysics_Nearest>
+  <VehiclePhysics_Directional>Richtungsgrafiken</VehiclePhysics_Directional>
+  <VehiclePhysics_Affine>2,5D in Echtzeit (GPU)</VehiclePhysics_Affine>
+  <VehiclePhysics_VehicleAudio>Motoren und Vorbeiflug</VehiclePhysics_VehicleAudio>
+  <VehiclePhysics_AreaCount>Ziele im Gebiet: {0}</VehiclePhysics_AreaCount>
+  <VehiclePhysics_AreaHint>Shift + Ziehen: Ziele hinzufügen</VehiclePhysics_AreaHint>
+  <VehiclePhysics_Collision>Kollisionen erlauben</VehiclePhysics_Collision>
+  <VehiclePhysics_CollisionHint>Niedrige Hindernisse überfahren und mit Gebäuden oder Felsen kollidieren. {0} + Rechtsklick für einen Befehl, {1} + Rechtsklick für einen Wegpunkt.</VehiclePhysics_CollisionHint>
+  <VehiclePhysics_Full>Vollgas</VehiclePhysics_Full>
+  <VehiclePhysics_FullHint>Mit Vollgas über das Ziel hinausfahren und ausrollen. Kollisionen erlaubt. Alt + Rechtsklick für einen Befehl.</VehiclePhysics_FullHint>
+  <VehiclePhysics_Reverse>Rückwärts</VehiclePhysics_Reverse>
+  <VehiclePhysics_ReverseHint>Rückwärtsfahren, ohne zu wenden. Ein Ziel hinter dem Fahrzeug kann ebenfalls den Rückwärtsgang auslösen.</VehiclePhysics_ReverseHint>
+  <VehiclePhysics_ClearQueue>Zielliste leeren</VehiclePhysics_ClearQueue>
+  <VehiclePhysics_ClearHint>Entfernt alle vorgemerkten Gebietsziele dieses Fahrzeugs.</VehiclePhysics_ClearHint>
+  <VehiclePhysics_BothSuffix>(Kollisionen + Vollgas)</VehiclePhysics_BothSuffix>
+  <VehiclePhysics_ColSuffix>(Kollisionen)</VehiclePhysics_ColSuffix>
+  <VehiclePhysics_SpeedSuffix>(Vollgas)</VehiclePhysics_SpeedSuffix>
+  <VehiclePhysics_QueueSuffix>[anhängen]</VehiclePhysics_QueueSuffix>
+  <VehiclePhysics_Stuck>{0} steckt im tiefen Wasser fest und braucht Hilfe.</VehiclePhysics_Stuck>
+  <VehiclePhysics_Water>Wasser</VehiclePhysics_Water>
+  <VehiclePhysics_Ice>Eis</VehiclePhysics_Ice>
+  <VehiclePhysics_Snow>Schnee</VehiclePhysics_Snow>
+  <VehiclePhysics_Mud>Schlamm</VehiclePhysics_Mud>
+  <VehiclePhysics_Sand>Sand</VehiclePhysics_Sand>
+  <VehiclePhysics_Rough>Unwegsames Gelände</VehiclePhysics_Rough>
+  <VehiclePhysics_Slow>({0} – langsamer)</VehiclePhysics_Slow>
+  <VehiclePhysics_Bogged>Im Wasser fest</VehiclePhysics_Bogged>
+  <VehiclePhysics_Off>Aus</VehiclePhysics_Off>
+  <VehiclePhysics_Standby>Bereit</VehiclePhysics_Standby>
+  <VehiclePhysics_Push>Schiebt</VehiclePhysics_Push>
+  <VehiclePhysics_Idle>Leerlauf</VehiclePhysics_Idle>
+  <VehiclePhysics_Power>Volllast</VehiclePhysics_Power>
+  <VehiclePhysics_Accelerating>Beschleunigung</VehiclePhysics_Accelerating>
+  <VehiclePhysics_Cruise>Reisefahrt</VehiclePhysics_Cruise>
+  <VehiclePhysics_Fuel>Verbrauch ×{0}</VehiclePhysics_Fuel>
+  <VehiclePhysics_Overload>(Überlast)</VehiclePhysics_Overload>
+  <VehiclePhysics_Status>Motor {0}% ({1}){2} · Tempo {3}/{4} F/s · Last {5}/{6} kg{7}</VehiclePhysics_Status>
+  <VehiclePhysics_Tracks>Ketten</VehiclePhysics_Tracks>
+  <VehiclePhysics_Wheels>Räder</VehiclePhysics_Wheels>
+  <VehiclePhysics_Left>(zieht links)</VehiclePhysics_Left>
+  <VehiclePhysics_Right>(zieht rechts)</VehiclePhysics_Right>
+  <VehiclePhysics_Drive>Antrieb {0}%</VehiclePhysics_Drive>
+  <VehiclePhysics_Springs>Federung {0}%</VehiclePhysics_Springs>
+  <VehiclePhysics_Condition>Motorzustand {0}%{1}{2} · {3} L {4}% / R {5}%{6}</VehiclePhysics_Condition>
+</LanguageData>

@@ -430,7 +430,7 @@ namespace CH4AcKO3.ImmersionCore.Audio.Backends
 
         private bool initAttempted;
         private bool nativeReady;
-        private string lastFailureReason = "未初始化";
+        private string lastFailureReason = "VehiclePhysics_NotInitialized";
 
         // Pre-allocated zero-GC geometry scratch buffers for the 52x52 sliding window.
         private readonly byte[] wallGrid = new byte[WindowSize * WindowSize];
@@ -476,7 +476,7 @@ namespace CH4AcKO3.ImmersionCore.Audio.Backends
         public string DisplayName => "Steam Audio";
 
         public string Description =>
-            "调用 Valve Steam Audio (phonon.dll) 进行 3D 几何体射线遮挡、3 频段墙体透射与参数化多普勒/混响仿真，经 Waylith MiniAudio 输出。";
+            "VehiclePhysics_SteamHint";
 
         public bool IsAvailable => nativeReady && context != IntPtr.Zero && simulator != IntPtr.Zero;
 
@@ -486,11 +486,11 @@ namespace CH4AcKO3.ImmersionCore.Audio.Backends
             {
                 if (!IsAvailable)
                 {
-                    return $"不可用 ({lastFailureReason})";
+                    return "VehiclePhysics_Unavailable|" + lastFailureReason;
                 }
                 return WaylithNativeAudioBridge.IsAvailable
-                    ? "就绪 · phonon 4.8.1"
-                    : "几何就绪 · 回退输出";
+                    ? "VehiclePhysics_PhononReady"
+                    : "VehiclePhysics_GeometryReady";
             }
         }
 
@@ -508,14 +508,14 @@ namespace CH4AcKO3.ImmersionCore.Audio.Backends
                 {
                     if (!TryLoadLibrary(modRootDir, out libHandle))
                     {
-                        lastFailureReason = "未找到 phonon.dll";
+                        lastFailureReason = "VehiclePhysics_MissingDll";
                         nativeReady = false;
                         return;
                     }
 
                     if (!BindAllExports())
                     {
-                        lastFailureReason = "phonon.dll 导出符号不完整";
+                        lastFailureReason = "VehiclePhysics_MissingSymbols";
                         ReleaseNativeObjectsLocked();
                         nativeReady = false;
                         return;
@@ -533,7 +533,7 @@ namespace CH4AcKO3.ImmersionCore.Audio.Backends
 
                     if (iplContextCreate(ref ctxSettings, out context) != IplStatusSuccess || context == IntPtr.Zero)
                     {
-                        lastFailureReason = "iplContextCreate 失败";
+                        lastFailureReason = "VehiclePhysics_CreateFailed|iplContextCreate";
                         ReleaseNativeObjectsLocked();
                         nativeReady = false;
                         return;
@@ -546,7 +546,7 @@ namespace CH4AcKO3.ImmersionCore.Audio.Backends
 
                     if (iplSceneCreate(context, ref sceneSettings, out scene) != IplStatusSuccess || scene == IntPtr.Zero)
                     {
-                        lastFailureReason = "iplSceneCreate 失败";
+                        lastFailureReason = "VehiclePhysics_CreateFailed|iplSceneCreate";
                         ReleaseNativeObjectsLocked();
                         nativeReady = false;
                         return;
@@ -572,7 +572,7 @@ namespace CH4AcKO3.ImmersionCore.Audio.Backends
 
                     if (iplSimulatorCreate(context, ref simSettings, out simulator) != IplStatusSuccess || simulator == IntPtr.Zero)
                     {
-                        lastFailureReason = "iplSimulatorCreate 失败";
+                        lastFailureReason = "VehiclePhysics_CreateFailed|iplSimulatorCreate";
                         ReleaseNativeObjectsLocked();
                         nativeReady = false;
                         return;
@@ -586,7 +586,7 @@ namespace CH4AcKO3.ImmersionCore.Audio.Backends
                     };
                     if (iplSourceCreate(simulator, ref directSrcSettings, out directSource) != IplStatusSuccess || directSource == IntPtr.Zero)
                     {
-                        lastFailureReason = "iplSourceCreate(direct) 失败";
+                        lastFailureReason = "VehiclePhysics_CreateFailed|iplSourceCreate(direct)";
                         ReleaseNativeObjectsLocked();
                         nativeReady = false;
                         return;
@@ -599,7 +599,7 @@ namespace CH4AcKO3.ImmersionCore.Audio.Backends
                     };
                     if (iplSourceCreate(simulator, ref reverbSrcSettings, out reverbSource) != IplStatusSuccess || reverbSource == IntPtr.Zero)
                     {
-                        lastFailureReason = "iplSourceCreate(reflections) 失败";
+                        lastFailureReason = "VehiclePhysics_CreateFailed|iplSourceCreate(reflections)";
                         ReleaseNativeObjectsLocked();
                         nativeReady = false;
                         return;

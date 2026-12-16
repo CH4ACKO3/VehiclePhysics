@@ -85,18 +85,18 @@ namespace CH4AcKO3.ImmersionCore
             Rect cardInner = cardRect.ContractedBy(8f);
             Text.Font = GameFont.Small;
             Widgets.Label(new Rect(cardInner.x, cardInner.y, cardInner.width, 24f),
-                $"FxScript 预设: {FxPackLoader.ClipCount} 个    |    已启用资源包: {enabledModules}/{allModules.Count}");
+                string.Format("VehiclePhysics_Overview".TranslateSimple(), FxPackLoader.ClipCount, enabledModules, allModules.Count));
             GUI.color = new Color(0.75f, 0.82f, 0.88f);
             Widgets.Label(new Rect(cardInner.x, cardInner.y + 28f, cardInner.width, 24f),
                 $"ImmersionCore API v{ImmersionCoreApi.ApiVersionString}");
             GUI.color = Color.white;
 
             listing.Gap(10f);
-            DrawSectionHeader(listing, "核心子系统");
+            DrawSectionHeader(listing, "VehiclePhysics_Systems".TranslateSimple());
             listing.CheckboxLabeled(
-                "烟雾与粒子特效",
+                "VehiclePhysics_Smoke".TranslateSimple(),
                 ref Settings.enableAtmosphereAndVfx,
-                "启用多线程粒子模拟和受屋顶、墙体遮挡的烟雾效果。");
+                "VehiclePhysics_SmokeHint".TranslateSimple());
             if (Settings.enableAtmosphereAndVfx)
             {
                 var smokeBackends = SmokeBackendRegistry.AllBackends;
@@ -104,7 +104,7 @@ namespace CH4AcKO3.ImmersionCore
                 listing.Gap(2f);
                 Text.Font = GameFont.Tiny;
                 GUI.color = new Color(0.74f, 0.86f, 0.94f);
-                listing.Label($"当前烟雾后端: {curSmoke?.DisplayName ?? "默认"}  ({curSmoke?.StatusSummary ?? ""})");
+                listing.Label(string.Format("VehiclePhysics_SmokeBackend".TranslateSimple(), VPText.Resolve(curSmoke?.DisplayName) ?? "—", VPText.Resolve(curSmoke?.StatusSummary) ?? ""));
                 GUI.color = Color.white;
                 Text.Font = GameFont.Small;
 
@@ -113,8 +113,8 @@ namespace CH4AcKO3.ImmersionCore
                     SmokeBackendInfo sb = smokeBackends[i];
                     if (sb == null) continue;
                     bool isSel = curSmoke != null && string.Equals(curSmoke.Id, sb.Id, StringComparison.OrdinalIgnoreCase);
-                    string label = $"{sb.DisplayName}  [{sb.StatusSummary}]";
-                    if (listing.RadioButton(label, isSel, tabIn: 16f, tooltip: sb.Description) && !isSel)
+                    string label = $"{VPText.Resolve(sb.DisplayName)}  [{VPText.Resolve(sb.StatusSummary)}]";
+                    if (listing.RadioButton(label, isSel, tabIn: 16f, tooltip: VPText.Resolve(sb.Description)) && !isSel)
                     {
                         Settings.activeSmokeBackendId = sb.Id;
                         SmokeBackendRegistry.SelectBackend(sb.Id);
@@ -123,9 +123,9 @@ namespace CH4AcKO3.ImmersionCore
             }
 
             listing.CheckboxLabeled(
-                "空间声场与 Alt+L 格子监听",
+                "VehiclePhysics_Listen".TranslateSimple(),
                 ref Settings.enableAcousticSoundfield,
-                "启用声场模拟与渲染分离架构，支持多普勒飞掠音效及 Alt+L 监听任意格子声音。");
+                "VehiclePhysics_ListenHint".TranslateSimple());
             SoundfieldApi.Enabled = Settings.enableAcousticSoundfield;
             if (Settings.enableAcousticSoundfield)
             {
@@ -134,7 +134,7 @@ namespace CH4AcKO3.ImmersionCore
                 listing.Gap(4f);
                 Text.Font = GameFont.Tiny;
                 GUI.color = new Color(0.74f, 0.86f, 0.94f);
-                listing.Label($"当前声场后端: {curBackend?.DisplayName ?? "默认"}  ({curBackend?.StatusSummary ?? ""})");
+                listing.Label(string.Format("VehiclePhysics_AudioBackend".TranslateSimple(), VPText.Resolve(curBackend?.DisplayName) ?? "—", VPText.Resolve(curBackend?.StatusSummary) ?? ""));
                 GUI.color = Color.white;
                 Text.Font = GameFont.Small;
 
@@ -143,8 +143,8 @@ namespace CH4AcKO3.ImmersionCore
                     IAcousticBackend b = backends[i];
                     if (b == null) continue;
                     bool isSel = curBackend != null && string.Equals(curBackend.Id, b.Id, StringComparison.OrdinalIgnoreCase);
-                    string label = $"{b.DisplayName}  [{b.StatusSummary}]";
-                    if (listing.RadioButton(label, isSel, tabIn: 16f, tooltip: b.Description) && b.IsAvailable && !isSel)
+                    string label = $"{VPText.Resolve(b.DisplayName)}  [{VPText.Resolve(b.StatusSummary)}]";
+                    if (listing.RadioButton(label, isSel, tabIn: 16f, tooltip: VPText.Resolve(b.Description)) && b.IsAvailable && !isSel)
                     {
                         Settings.activeAcousticBackendId = b.Id;
                         AcousticBackendRegistry.SelectBackend(b.Id);
@@ -153,18 +153,18 @@ namespace CH4AcKO3.ImmersionCore
             }
 
             listing.Gap(10f);
-            DrawSectionHeader(listing, "全局控制");
+            DrawSectionHeader(listing, "VehiclePhysics_Global".TranslateSimple());
             listing.CheckboxLabeled(
-                "暂停烟雾与特效（Alt+Shift+V）",
+                "VehiclePhysics_Pause".TranslateSimple(),
                 ref Settings.safeVanillaBypass,
-                "暂停烟雾和特效绘制，保留独立声场。");
+                "VehiclePhysics_PauseHint".TranslateSimple());
         }
 
         internal static void DrawModulesTab(Listing_Standard listing)
         {
             var modules = ImmersionModuleRegistry.AllModules;
-            listing.Label($"已加载资源包: {modules.Count} 个    |    FxScript 动态预设: {FxPackLoader.ClipCount} 个");
-            if (listing.ButtonText("重试已暂停资源包"))
+            listing.Label(string.Format("VehiclePhysics_Loaded".TranslateSimple(), modules.Count, FxPackLoader.ClipCount));
+            if (listing.ButtonText("VehiclePhysics_Retry".TranslateSimple()))
             {
                 ImmersionModuleRegistry.ResetFaultedModules();
             }
@@ -199,10 +199,10 @@ namespace CH4AcKO3.ImmersionCore
                     bool en = ImmersionModuleRegistry.IsEnabled(mod.ModuleId);
                     bool faulted = ImmersionModuleRegistry.IsFaulted(mod.ModuleId);
                     bool nextEn = en;
-                    string label = faulted ? $"  {mod.DisplayName} [故障已暂停]" : $"  {mod.DisplayName}";
-                    string tooltip = $"模块 ID: {mod.ModuleId}";
+                    string label = faulted ? string.Format("VehiclePhysics_Suspended".TranslateSimple(), VPText.Resolve(mod.DisplayName)) : $"  {VPText.Resolve(mod.DisplayName)}";
+                    string tooltip = string.Format("VehiclePhysics_ModuleId".TranslateSimple(), mod.ModuleId);
                     if (mod is SimpleImmersionModule { Description: string description })
-                        tooltip = description + "\n" + tooltip;
+                        tooltip = VPText.Resolve(description) + "\n" + tooltip;
                     listing.CheckboxLabeled(label, ref nextEn, tooltip);
                     if (nextEn != en)
                     {
@@ -227,26 +227,26 @@ namespace CH4AcKO3.ImmersionCore
             Text.Font = GameFont.Small;
             GUI.color = new Color(0.76f, 0.90f, 0.84f);
             Widgets.Label(new Rect(cardInner.x, cardInner.y, cardInner.width, 24f),
-                $"主线程: {mainMs:F3} ms   |   渲染线程: {renderMs:F3} ms   |   工作线程: {workerMs:F3} ms");
+                string.Format("VehiclePhysics_Timings".TranslateSimple(), mainMs.ToString("F3"), renderMs.ToString("F3"), workerMs.ToString("F3")));
             GUI.color = Color.white;
 
             listing.Gap(8f);
             listing.CheckboxLabeled(
-                "显示游戏内右上角性能监控浮窗 (快捷键 Alt+P)",
+                "VehiclePhysics_Monitor".TranslateSimple(),
                 ref Settings.enablePerfOverlay,
-                "开启后在地图右上角以低开销形式实时显示各线程与各资源包耗时（4Hz 刷新，零 GC 分配）。");
-            if (listing.ButtonText("重置统计峰值与均值"))
+                "VehiclePhysics_MonitorHint".TranslateSimple());
+            if (listing.ButtonText("VehiclePhysics_Reset".TranslateSimple()))
             {
                 ImmersionProfiler.ResetPeaks();
             }
 
             listing.Gap(8f);
-            DrawSectionHeader(listing, $"各模块与通道耗时明细 ({UiSnapshots.Count} 项)");
+            DrawSectionHeader(listing, string.Format("VehiclePhysics_Breakdown".TranslateSimple(), UiSnapshots.Count));
 
             if (UiSnapshots.Count == 0)
             {
                 GUI.color = Color.gray;
-                listing.Label("进入地图渲染一帧后将显示实时耗时采样。");
+                listing.Label("VehiclePhysics_WaitMap".TranslateSimple());
                 GUI.color = Color.white;
                 return;
             }
@@ -256,11 +256,11 @@ namespace CH4AcKO3.ImmersionCore
             GameFont oldFont = Text.Font;
             Text.Font = GameFont.Tiny;
             GUI.color = new Color(0.85f, 0.85f, 0.85f);
-            Widgets.Label(new Rect(hdr.x, hdr.y, hdr.width * 0.44f, 20f), "模块 / 通道");
-            Widgets.Label(new Rect(hdr.x + hdr.width * 0.44f, hdr.y, hdr.width * 0.16f, 20f), "所属域");
-            Widgets.Label(new Rect(hdr.x + hdr.width * 0.60f, hdr.y, hdr.width * 0.12f, 20f), "平均");
-            Widgets.Label(new Rect(hdr.x + hdr.width * 0.72f, hdr.y, hdr.width * 0.12f, 20f), "峰值");
-            Widgets.Label(new Rect(hdr.x + hdr.width * 0.84f, hdr.y, hdr.width * 0.16f, 20f), "频次/故障");
+            Widgets.Label(new Rect(hdr.x, hdr.y, hdr.width * 0.44f, 20f), "VehiclePhysics_Channel".TranslateSimple());
+            Widgets.Label(new Rect(hdr.x + hdr.width * 0.44f, hdr.y, hdr.width * 0.16f, 20f), "VehiclePhysics_Domain".TranslateSimple());
+            Widgets.Label(new Rect(hdr.x + hdr.width * 0.60f, hdr.y, hdr.width * 0.12f, 20f), "VehiclePhysics_Average".TranslateSimple());
+            Widgets.Label(new Rect(hdr.x + hdr.width * 0.72f, hdr.y, hdr.width * 0.12f, 20f), "VehiclePhysics_Peak".TranslateSimple());
+            Widgets.Label(new Rect(hdr.x + hdr.width * 0.84f, hdr.y, hdr.width * 0.16f, 20f), "VehiclePhysics_Rate".TranslateSimple());
             GUI.color = Color.white;
 
             for (int i = 0; i < UiSnapshots.Count; i++)
@@ -275,7 +275,7 @@ namespace CH4AcKO3.ImmersionCore
                 GUI.color = s.FaultCount > 0
                     ? new Color(1.0f, 0.42f, 0.36f)
                     : (s.Active ? Color.white : Color.gray);
-                Widgets.Label(new Rect(row.x + 4f, row.y + 1f, row.width * 0.43f, 20f), s.DisplayName);
+                Widgets.Label(new Rect(row.x + 4f, row.y + 1f, row.width * 0.43f, 20f), VPText.Resolve(s.DisplayName));
                 Widgets.Label(new Rect(row.x + row.width * 0.44f, row.y + 1f, row.width * 0.16f, 20f), DomainLabel(s.Domain));
 
                 GUI.color = s.AvgMs >= 1.0
@@ -295,11 +295,11 @@ namespace CH4AcKO3.ImmersionCore
         {
             return d switch
             {
-                ProfileDomain.MainThread => "主线程",
-                ProfileDomain.RenderThread => "渲染线程",
-                ProfileDomain.WorkerThread => "后台线程",
-                ProfileDomain.EffectPack => "资源包",
-                ProfileDomain.RenderPack => "渲染资源包",
+                ProfileDomain.MainThread => "VehiclePhysics_Main".TranslateSimple(),
+                ProfileDomain.RenderThread => "VehiclePhysics_Render".TranslateSimple(),
+                ProfileDomain.WorkerThread => "VehiclePhysics_Worker".TranslateSimple(),
+                ProfileDomain.EffectPack => "VehiclePhysics_Pack".TranslateSimple(),
+                ProfileDomain.RenderPack => "VehiclePhysics_GraphicsPack".TranslateSimple(),
                 _ => d.ToString()
             };
         }
@@ -321,12 +321,12 @@ namespace CH4AcKO3.ImmersionCore
         {
             return cat switch
             {
-                ImmersionModuleCategory.Lighting => "动态光照",
-                ImmersionModuleCategory.HeatAndSteam => "热浪与雾气",
-                ImmersionModuleCategory.Audio => "空间声场与音效",
-                ImmersionModuleCategory.SmokeAndWeather => "烟雾与天气",
-                ImmersionModuleCategory.ShaderAndReflection => "光影与水面反射",
-                _ => "扩展模块"
+                ImmersionModuleCategory.Lighting => "VehiclePhysics_Lights".TranslateSimple(),
+                ImmersionModuleCategory.HeatAndSteam => "VehiclePhysics_Steam".TranslateSimple(),
+                ImmersionModuleCategory.Audio => "VehiclePhysics_Sound".TranslateSimple(),
+                ImmersionModuleCategory.SmokeAndWeather => "VehiclePhysics_Weather".TranslateSimple(),
+                ImmersionModuleCategory.ShaderAndReflection => "VehiclePhysics_Reflections".TranslateSimple(),
+                _ => "VehiclePhysics_Extensions".TranslateSimple()
             };
         }
     }
@@ -347,12 +347,12 @@ namespace CH4AcKO3.ImmersionCore
                 ImmersionModuleRegistry.Register(ArmorRicochetVfxPack.CreateModule());
                 ImmersionModuleRegistry.Register(new SimpleImmersionModule(
                     "core.world_spatial_audio",
-                    "通用世界声场遮挡与距离衰减",
+                    "VehiclePhysics_Occlusion",
                     ImmersionModuleCategory.Audio,
                     defaultEnabled: true));
                 ImmersionModuleRegistry.Register(new SimpleImmersionModule(
                     Audio.AcousticAudioRenderer.RealArtilleryAudioModuleId,
-                    "火炮与弹道实录音效资源包 (CC0)",
+                    "VehiclePhysics_Recorded",
                     ImmersionModuleCategory.Audio,
                     defaultEnabled: true));
 
@@ -383,6 +383,7 @@ namespace CH4AcKO3.ImmersionCore
         private static float lastHudSampleTime = -10f;
         private static string cachedHudHeader = "";
         private static string cachedHudLines = "";
+        private static float cachedHudWidth = 365f;
 
         private static void UIRootPlay_ProfilerOverlay_Postfix()
         {
@@ -418,26 +419,37 @@ namespace CH4AcKO3.ImmersionCore
             {
                 lastHudSampleTime = now;
                 ImmersionProfiler.CopySnapshots(HudSnapshots, out double mainMs, out double renderMs, out double workerMs);
-                cachedHudHeader = $"ImmersionCore [烟雾与声场]  主:{mainMs:F2}ms  渲:{renderMs:F2}ms  异:{workerMs:F2}ms";
+                cachedHudHeader = string.Format("VehiclePhysics_Hud".TranslateSimple(), mainMs.ToString("F2"), renderMs.ToString("F2"), workerMs.ToString("F2"));
 
                 System.Text.StringBuilder sb = new(256);
                 for (int i = 0; i < HudSnapshots.Count; i++)
                 {
                     ScopeSnapshot s = HudSnapshots[i];
                     if (!s.Active && s.FaultCount == 0) continue;
-                    sb.Append(s.DisplayName)
+                    sb.Append(VPText.Resolve(s.DisplayName))
                       .Append(": ")
                       .Append(s.AvgMs.ToString("F3"))
-                      .Append("ms (峰值 ")
+                      .Append("VehiclePhysics_PeakPrefix".TranslateSimple() + " ")
                       .Append(s.PeakMs.ToString("F2"))
                       .Append("ms)");
-                    if (s.FaultCount > 0) sb.Append(" [故障:").Append(s.FaultCount).Append(']');
+                    if (s.FaultCount > 0) sb.Append(" " + "VehiclePhysics_ErrorPrefix".TranslateSimple()).Append(s.FaultCount).Append(']');
                     sb.AppendLine();
                 }
                 cachedHudLines = sb.ToString();
+                GameFont font = Text.Font;
+                try
+                {
+                    Text.Font = GameFont.Tiny;
+                    float width = Mathf.Max(Text.CalcSize(cachedHudHeader).x, Text.CalcSize(cachedHudLines).x);
+                    cachedHudWidth = Mathf.Max(365f, Mathf.Ceil(width + 20f));
+                }
+                finally
+                {
+                    Text.Font = font;
+                }
             }
 
-            float w = 365f;
+            float w = Mathf.Min(cachedHudWidth, UI.screenWidth - 28f);
             float lineCount = 2f;
             for (int i = 0; i < cachedHudLines.Length; i++)
             {

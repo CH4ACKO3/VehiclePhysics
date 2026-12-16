@@ -1525,6 +1525,9 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             return false;
         }
 
+        internal static bool DueForIdleCheck(VehiclePawn vehicle, int tick) =>
+            ((tick + vehicle.thingIDNumber) & 7) == 0;
+
         public static bool StepEntityCollisions(
             VehiclePawn vehicle,
             VehiclePhysicsBody body,
@@ -1552,7 +1555,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             // Also tick under-hull pinning & static weight crush even when a vehicle is parked on top of a prone pawn!
             if (speed < 0.20f && !allowCollision)
             {
-                if ((curTick & 7) != 0)
+                if (!DueForIdleCheck(vehicle, curTick))
                 {
                     return false;
                 }

@@ -21,10 +21,10 @@ namespace CH4AcKO3.ImmersionCore.Vfx
         private static bool patched;
         [ThreadStatic] private static bool inCeImpactThrower;
 
-        public static SimpleImmersionModule CreateModule() => new(ModuleId, "弹道与破片击中粒子及烟雾",
+        public static SimpleImmersionModule CreateModule() => new(ModuleId, "VehiclePhysics_Impact",
             ImmersionModuleCategory.SmokeAndWeather, defaultEnabled: true, onClear: Reset)
         {
-            Description = "按石质/钢铁/木质/泥土/沙地/泥泞/水面/冰雪/血肉差分生成高速飞溅粒子与随风扩散烟尘（含 CE 弹药与破片去重）。"
+            Description = "VehiclePhysics_ImpactHint"
         };
 
         private static bool IsActive() => !ImmersionCoreMod.Settings.safeVanillaBypass &&

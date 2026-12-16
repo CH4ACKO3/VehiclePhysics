@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<LanguageData>
+  <ImmersionCore_SafeBypassOn>安全旁路已開啟，煙霧與特效已暫停。</ImmersionCore_SafeBypassOn>
+  <ImmersionCore_SafeBypassOff>安全旁路已關閉，煙霧與特效將按設定執行。</ImmersionCore_SafeBypassOff>
+  <ImmersionCore_FaultsReset>已重置模組故障並恢復暫停的模組。</ImmersionCore_FaultsReset>
+</LanguageData>

@@ -2143,13 +2143,13 @@ namespace CH4AcKO3.ImmersionCore.Vfx
         // ==================== 7. BACKGROUND WORKER THREAD SIMULATION (ZERO TPS COST!) ====================
 
         private static readonly int ScopeWorkerSim =
-            ImmersionProfiler.RegisterScope("core.vfx_worker", "多线程粒子物理模拟 (Worker)", ProfileDomain.WorkerThread);
+            ImmersionProfiler.RegisterScope("core.vfx_worker", "VehiclePhysics_Particles", ProfileDomain.WorkerThread);
         private static readonly int ScopeModuleTick =
-            ImmersionProfiler.RegisterScope("core.vfx_modules", "资源包更新", ProfileDomain.MainThread);
+            ImmersionProfiler.RegisterScope("core.vfx_modules", "VehiclePhysics_PackUpdate", ProfileDomain.MainThread);
         private static readonly int ScopeFxTick =
-            ImmersionProfiler.RegisterScope("core.fx_script", "FxScript 声明式效果编排", ProfileDomain.MainThread);
+            ImmersionProfiler.RegisterScope("core.fx_script", "VehiclePhysics_Script", ProfileDomain.MainThread);
         private static readonly int ScopeVfxDraw =
-            ImmersionProfiler.RegisterScope("core.vfx_draw", "粒子/光斑网格提交", ProfileDomain.MainThread);
+            ImmersionProfiler.RegisterScope("core.vfx_draw", "VehiclePhysics_Draw", ProfileDomain.MainThread);
 
         private static void RunWorkerSimBatch(object state)
         {
@@ -2598,9 +2598,10 @@ namespace CH4AcKO3.ImmersionCore.Vfx
                 return;
             }
 
+            viewRect.ClipInsideMap(map);
             int frame = Time.frameCount;
             int mapId = map.uniqueID;
-            if (lastEnvSyncMapId == mapId &&
+            if (lastEnvSyncMapId == mapId && mainEnvW > 0 &&
                 frame - lastEnvSyncFrame < 15 &&
                 lastEnvSyncRect.minX <= viewRect.minX &&
                 lastEnvSyncRect.maxX >= viewRect.maxX &&
@@ -2766,7 +2767,7 @@ namespace CH4AcKO3.ImmersionCore.Vfx
                     workerDisturberCount = dc;
 
                     SyncViewportEnvFlagsIfNeeded(curMap, viewRect);
-                    if (workerEnvGen != mainEnvGen)
+                    if (workerEnvGen != mainEnvGen || workerEnvW != mainEnvW)
                     {
                         if (mainEnvW > 0 && mainEnvH > 0)
                         {

@@ -1,0 +1,183 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<LanguageData>
+  <VehiclePhysics_RayAudio>Акустика 2,5D</VehiclePhysics_RayAudio>
+  <VehiclePhysics_RayHint>Восемь лучей моделируют прохождение звука через стены и проёмы и отражения.</VehiclePhysics_RayHint>
+  <VehiclePhysics_RayReady>Готово · 2D</VehiclePhysics_RayReady>
+  <VehiclePhysics_NotInitialized>Нет инициализации</VehiclePhysics_NotInitialized>
+  <VehiclePhysics_SteamHint>Steam Audio моделирует экранирование, прохождение сквозь стены, эффект Доплера и реверберацию. Вывод через Waylith MiniAudio.</VehiclePhysics_SteamHint>
+  <VehiclePhysics_Unavailable>Недоступно ({0})</VehiclePhysics_Unavailable>
+  <VehiclePhysics_PhononReady>Готово · phonon 4.8.1</VehiclePhysics_PhononReady>
+  <VehiclePhysics_GeometryReady>Геометрия готова · резервный вывод</VehiclePhysics_GeometryReady>
+  <VehiclePhysics_MissingDll>Нет phonon.dll</VehiclePhysics_MissingDll>
+  <VehiclePhysics_MissingSymbols>Нет функций phonon.dll</VehiclePhysics_MissingSymbols>
+  <VehiclePhysics_CreateFailed>Ошибка {0}</VehiclePhysics_CreateFailed>
+  <VehiclePhysics_NativeAudio>Waylith MiniAudio (по умолчанию)</VehiclePhysics_NativeAudio>
+  <VehiclePhysics_NativeHint>Встроенный движок Waylith обрабатывает задержку, фильтры, эхо и реверберацию.</VehiclePhysics_NativeHint>
+  <VehiclePhysics_NativeReady>Готово · MiniAudio</VehiclePhysics_NativeReady>
+  <VehiclePhysics_Fallback>Резервный режим</VehiclePhysics_Fallback>
+  <VehiclePhysics_Echoes>Дальние выстрелы и эхо в пещерах</VehiclePhysics_Echoes>
+  <VehiclePhysics_Mixer>Микшер объёмного звука</VehiclePhysics_Mixer>
+  <VehiclePhysics_Overview>Шаблоны FxScript: {0} · Активные пакеты: {1}/{2}</VehiclePhysics_Overview>
+  <VehiclePhysics_Systems>Основные системы</VehiclePhysics_Systems>
+  <VehiclePhysics_Smoke>Дым и частицы</VehiclePhysics_Smoke>
+  <VehiclePhysics_SmokeHint>Частицы рассчитываются в фоновых потоках. Стены и крыши задерживают дым.</VehiclePhysics_SmokeHint>
+  <VehiclePhysics_SmokeBackend>Дым: {0} ({1})</VehiclePhysics_SmokeBackend>
+  <VehiclePhysics_Listen>Объёмный звук и прослушивание клеток (Alt+L)</VehiclePhysics_Listen>
+  <VehiclePhysics_ListenHint>Моделирует эффект Доплера. Alt+L позволяет слушать звук из клетки.</VehiclePhysics_ListenHint>
+  <VehiclePhysics_AudioBackend>Звук: {0} ({1})</VehiclePhysics_AudioBackend>
+  <VehiclePhysics_Global>Общие настройки</VehiclePhysics_Global>
+  <VehiclePhysics_Pause>Приостановить дым и эффекты (Alt+Shift+V)</VehiclePhysics_Pause>
+  <VehiclePhysics_PauseHint>Объёмный звук продолжит работать.</VehiclePhysics_PauseHint>
+  <VehiclePhysics_Loaded>Загружено пакетов: {0} · Шаблоны FxScript: {1}</VehiclePhysics_Loaded>
+  <VehiclePhysics_Retry>Перезапустить приостановленные пакеты</VehiclePhysics_Retry>
+  <VehiclePhysics_Suspended>{0} [остановлено из-за ошибки]</VehiclePhysics_Suspended>
+  <VehiclePhysics_ModuleId>ID модуля: {0}</VehiclePhysics_ModuleId>
+  <VehiclePhysics_Timings>Основной: {0} мс · Рендер: {1} мс · Рабочий: {2} мс</VehiclePhysics_Timings>
+  <VehiclePhysics_Monitor>Показать монитор производительности (Alt+P)</VehiclePhysics_Monitor>
+  <VehiclePhysics_MonitorHint>Обновлять время обработки в правом верхнем углу 4 раза в секунду.</VehiclePhysics_MonitorHint>
+  <VehiclePhysics_Reset>Сбросить пики и средние</VehiclePhysics_Reset>
+  <VehiclePhysics_Breakdown>Время по модулям ({0})</VehiclePhysics_Breakdown>
+  <VehiclePhysics_WaitMap>Данные появятся после отрисовки карты.</VehiclePhysics_WaitMap>
+  <VehiclePhysics_Channel>Модуль / канал</VehiclePhysics_Channel>
+  <VehiclePhysics_Domain>Категория</VehiclePhysics_Domain>
+  <VehiclePhysics_Average>Среднее</VehiclePhysics_Average>
+  <VehiclePhysics_Peak>Пик</VehiclePhysics_Peak>
+  <VehiclePhysics_Rate>Гц / ошибки</VehiclePhysics_Rate>
+  <VehiclePhysics_Main>Основной</VehiclePhysics_Main>
+  <VehiclePhysics_Render>Рендер</VehiclePhysics_Render>
+  <VehiclePhysics_Worker>Рабочий</VehiclePhysics_Worker>
+  <VehiclePhysics_Pack>Эффекты</VehiclePhysics_Pack>
+  <VehiclePhysics_GraphicsPack>Графика</VehiclePhysics_GraphicsPack>
+  <VehiclePhysics_Lights>Динамическое освещение</VehiclePhysics_Lights>
+  <VehiclePhysics_Steam>Жар и пар</VehiclePhysics_Steam>
+  <VehiclePhysics_Sound>Объёмный звук</VehiclePhysics_Sound>
+  <VehiclePhysics_Weather>Дым и погода</VehiclePhysics_Weather>
+  <VehiclePhysics_Reflections>Свет и отражения</VehiclePhysics_Reflections>
+  <VehiclePhysics_Extensions>Расширения</VehiclePhysics_Extensions>
+  <VehiclePhysics_Occlusion>Преграды и затухание звука</VehiclePhysics_Occlusion>
+  <VehiclePhysics_Recorded>Записанные звуки (CC0)</VehiclePhysics_Recorded>
+  <VehiclePhysics_Hud>ImmersionCore · Осн. {0} мс · Рендер {1} мс · Фон {2} мс</VehiclePhysics_Hud>
+  <VehiclePhysics_PeakPrefix>мс (пик</VehiclePhysics_PeakPrefix>
+  <VehiclePhysics_ErrorPrefix>[ошибки:</VehiclePhysics_ErrorPrefix>
+  <VehiclePhysics_Ricochet>Искры рикошета</VehiclePhysics_Ricochet>
+  <VehiclePhysics_RicochetHint>Искры и дым при ударе о металл.</VehiclePhysics_RicochetHint>
+  <VehiclePhysics_Impact>Частицы и дым при ударе</VehiclePhysics_Impact>
+  <VehiclePhysics_ImpactHint>Осколки зависят от поверхности. Ветер уносит пыль.</VehiclePhysics_ImpactHint>
+  <VehiclePhysics_Blast>Ударные волны и дым</VehiclePhysics_Blast>
+  <VehiclePhysics_BlastHint>Вспышки, обломки и клубы дыма при взрывах.</VehiclePhysics_BlastHint>
+  <VehiclePhysics_Cloud>Частицы 2,5D (по умолчанию)</VehiclePhysics_Cloud>
+  <VehiclePhysics_CloudHint>Дым, пыль и пар с малой нагрузкой на процессор.</VehiclePhysics_CloudHint>
+  <VehiclePhysics_Light>Малая нагрузка</VehiclePhysics_Light>
+  <VehiclePhysics_Volume>Объёмный дым</VehiclePhysics_Volume>
+  <VehiclePhysics_VolumeHint>Два слоя 128×128 моделируют плотность дыма и поглощение света.</VehiclePhysics_VolumeHint>
+  <VehiclePhysics_Continuous>Непрерывный дым</VehiclePhysics_Continuous>
+  <VehiclePhysics_Fluid>Двумерные вихри</VehiclePhysics_Fluid>
+  <VehiclePhysics_FluidHint>Моделирует вихри за машинами и потоки воздуха в дверях.</VehiclePhysics_FluidHint>
+  <VehiclePhysics_Solver>Расчёт потока</VehiclePhysics_Solver>
+  <VehiclePhysics_Ready>Шейдер готов</VehiclePhysics_Ready>
+  <VehiclePhysics_Waiting>Ожидание ImmersionCore_SmokeField</VehiclePhysics_Waiting>
+  <VehiclePhysics_Grid>Сетка 128×128 · {0}</VehiclePhysics_Grid>
+  <VehiclePhysics_Particles>Расчёт частиц</VehiclePhysics_Particles>
+  <VehiclePhysics_PackUpdate>Обновление пакетов</VehiclePhysics_PackUpdate>
+  <VehiclePhysics_Script>Планирование FxScript</VehiclePhysics_Script>
+  <VehiclePhysics_Draw>Отрисовка частиц</VehiclePhysics_Draw>
+  <VehiclePhysics_PhysicsTab>Физика</VehiclePhysics_PhysicsTab>
+  <VehiclePhysics_ControlsTab>Управление</VehiclePhysics_ControlsTab>
+  <VehiclePhysics_RenderTab>Графика</VehiclePhysics_RenderTab>
+  <VehiclePhysics_SmokeTab>Дым и звук</VehiclePhysics_SmokeTab>
+  <VehiclePhysics_ModulesTab>Модули</VehiclePhysics_ModulesTab>
+  <VehiclePhysics_Driving>Физика движения</VehiclePhysics_Driving>
+  <VehiclePhysics_Inertia>Инерция и плавное движение</VehiclePhysics_Inertia>
+  <VehiclePhysics_InertiaHint>Учитывает разгон, торможение, подвеску и инерцию при повороте.</VehiclePhysics_InertiaHint>
+  <VehiclePhysics_Drift>Занос при остановке (экспериментально)</VehiclePhysics_Drift>
+  <VehiclePhysics_DriftHint>Машина входит в последний поворот с заносом. Без него она движется по дуге или разворачивается на месте.</VehiclePhysics_DriftHint>
+  <VehiclePhysics_Suspension>Качка подвески и отдача</VehiclePhysics_Suspension>
+  <VehiclePhysics_SuspensionHint>Масса машины и калибр влияют на отдачу, качку и пыль.</VehiclePhysics_SuspensionHint>
+  <VehiclePhysics_Grip>Сцепление колёс и гусениц</VehiclePhysics_Grip>
+  <VehiclePhysics_GripHint>Песок, грязь, снег, лёд, вода и дождь влияют на занос, сопротивление и предельную скорость.</VehiclePhysics_GripHint>
+  <VehiclePhysics_Collisions>Столкновения и наезды</VehiclePhysics_Collisions>
+  <VehiclePhysics_Damage>Физика столкновений и урон</VehiclePhysics_Damage>
+  <VehiclePhysics_DamageHint>Энергия удара и броня влияют на урон машине и тряску камеры.</VehiclePhysics_DamageHint>
+  <VehiclePhysics_Crew>Травмы экипажа при столкновении</VehiclePhysics_Crew>
+  <VehiclePhysics_CrewHint>Если выключено, удары не оглушают и не ранят пассажиров. Урон машине и объектам снаружи не меняется.</VehiclePhysics_CrewHint>
+  <VehiclePhysics_Roof>Защита при обвале крыши</VehiclePhysics_Roof>
+  <VehiclePhysics_RoofHint>Броня смягчает удар обломков и снижает риск застревания.</VehiclePhysics_RoofHint>
+  <VehiclePhysics_Plants>Наезд на растения и деревья</VehiclePhysics_Plants>
+  <VehiclePhysics_PlantsHint>Колёса и гусеницы мнут растения. В зависимости от массы и скорости дерево сломается или остановит машину.</VehiclePhysics_PlantsHint>
+  <VehiclePhysics_Runover>Сбивание и наезд</VehiclePhysics_Runover>
+  <VehiclePhysics_RunoverHint>Удар может сбить пешку с ног. Небольшие пешки и низкие предметы могут пройти между колёсами или гусеницами.</VehiclePhysics_RunoverHint>
+  <VehiclePhysics_Stabilization>Стабилизация башни</VehiclePhysics_Stabilization>
+  <VehiclePhysics_Stabilize>Стабилизация по двум осям</VehiclePhysics_Stabilize>
+  <VehiclePhysics_StabilizeHint>При движении корпуса башня сохраняет направление в пределах своей скорости поворота.</VehiclePhysics_StabilizeHint>
+  <VehiclePhysics_Center>Возвращать башню вперёд в движении</VehiclePhysics_Center>
+  <VehiclePhysics_CenterHint>После прицеливания башня плавно возвращается вперёд только во время движения.</VehiclePhysics_CenterHint>
+  <VehiclePhysics_ClearOnly>Только если в радиусе нет врагов</VehiclePhysics_ClearOnly>
+  <VehiclePhysics_Delay>Задержка возврата: {0} с</VehiclePhysics_Delay>
+  <VehiclePhysics_Hold>Удержание после выстрела: {0} тиков</VehiclePhysics_Hold>
+  <VehiclePhysics_AimLines>Дополнительные линии прицеливания</VehiclePhysics_AimLines>
+  <VehiclePhysics_AimHint>Пунктир при прицеливании и выходе цели из сектора. Стандартные границы дальности остаются.</VehiclePhysics_AimHint>
+  <VehiclePhysics_Steering>Повороты и клавиши</VehiclePhysics_Steering>
+  <VehiclePhysics_Facing>Сохранять направление при остановке</VehiclePhysics_Facing>
+  <VehiclePhysics_FacingHint>При остановке машина не привязывается к углам спрайта.</VehiclePhysics_FacingHint>
+  <VehiclePhysics_Swap>Поменять Shift и Ctrl местами</VehiclePhysics_Swap>
+  <VehiclePhysics_SwapHint>По умолчанию Ctrl разрешает столкновения, Shift добавляет точки пути. Alt по-прежнему включает полный ход.</VehiclePhysics_SwapHint>
+  <VehiclePhysics_TurnRate>Скорость поворота: {0}°/с</VehiclePhysics_TurnRate>
+  <VehiclePhysics_Hull>Отрисовка и перекрытие</VehiclePhysics_Hull>
+  <VehiclePhysics_Mode>Отрисовка корпуса: {0}</VehiclePhysics_Mode>
+  <VehiclePhysics_ChangeMode>Изменить режим отрисовки</VehiclePhysics_ChangeMode>
+  <VehiclePhysics_Backup>Без набора спрайтов: {0}</VehiclePhysics_Backup>
+  <VehiclePhysics_ChangeBackup>Изменить резервный режим</VehiclePhysics_ChangeBackup>
+  <VehiclePhysics_Seam>Допуск смены спрайта: {0}°</VehiclePhysics_Seam>
+  <VehiclePhysics_Effects>Эффекты машин</VehiclePhysics_Effects>
+  <VehiclePhysics_Dust>Пыль и выхлоп</VehiclePhysics_Dust>
+  <VehiclePhysics_DustHint>Движение, поверхность и ветер влияют на пыль, искры и марево.</VehiclePhysics_DustHint>
+  <VehiclePhysics_Flash>Вспышки высокого разрешения</VehiclePhysics_Flash>
+  <VehiclePhysics_FlashHint>Заменяет базовый спрайт эффектом на GPU с динамическим освещением.</VehiclePhysics_FlashHint>
+  <VehiclePhysics_Shadows>Динамические тени машин</VehiclePhysics_Shadows>
+  <VehiclePhysics_Fixed>Фиксированный (базовый)</VehiclePhysics_Fixed>
+  <VehiclePhysics_TopDown>Вид сверху 360°</VehiclePhysics_TopDown>
+  <VehiclePhysics_Nearest>Поворот ближайшего спрайта</VehiclePhysics_Nearest>
+  <VehiclePhysics_Directional>Набор ракурсов</VehiclePhysics_Directional>
+  <VehiclePhysics_Affine>2,5D в реальном времени (GPU)</VehiclePhysics_Affine>
+  <VehiclePhysics_VehicleAudio>Двигатели и звук пролёта</VehiclePhysics_VehicleAudio>
+  <VehiclePhysics_AreaCount>Целей в зоне: {0}</VehiclePhysics_AreaCount>
+  <VehiclePhysics_AreaHint>Shift + рамка: добавить цели зоны</VehiclePhysics_AreaHint>
+  <VehiclePhysics_Collision>Разрешить столкновения</VehiclePhysics_Collision>
+  <VehiclePhysics_CollisionHint>Разрешает переезд низких препятствий и столкновения со зданиями и скалами. {0} + ПКМ для одного приказа, {1} + ПКМ добавляет точку пути.</VehiclePhysics_CollisionHint>
+  <VehiclePhysics_Full>Полный ход</VehiclePhysics_Full>
+  <VehiclePhysics_FullHint>Проехать точку на полном ходу и остановиться накатом. Столкновения разрешены. Alt + ПКМ для одного приказа.</VehiclePhysics_FullHint>
+  <VehiclePhysics_Reverse>Задний ход</VehiclePhysics_Reverse>
+  <VehiclePhysics_ReverseHint>Двигаться назад, сохраняя направление корпуса. Точка позади машины также может включить задний ход.</VehiclePhysics_ReverseHint>
+  <VehiclePhysics_ClearQueue>Очистить очередь целей</VehiclePhysics_ClearQueue>
+  <VehiclePhysics_ClearHint>Удаляет все цели из очереди этой машины.</VehiclePhysics_ClearHint>
+  <VehiclePhysics_BothSuffix>(столкновения + полный ход)</VehiclePhysics_BothSuffix>
+  <VehiclePhysics_ColSuffix>(столкновения)</VehiclePhysics_ColSuffix>
+  <VehiclePhysics_SpeedSuffix>(полный ход)</VehiclePhysics_SpeedSuffix>
+  <VehiclePhysics_QueueSuffix>[в очередь]</VehiclePhysics_QueueSuffix>
+  <VehiclePhysics_Stuck>{0}: двигатель заглох в глубокой воде. Нужна помощь.</VehiclePhysics_Stuck>
+  <VehiclePhysics_Water>Вода</VehiclePhysics_Water>
+  <VehiclePhysics_Ice>Лёд</VehiclePhysics_Ice>
+  <VehiclePhysics_Snow>Снег</VehiclePhysics_Snow>
+  <VehiclePhysics_Mud>Грязь</VehiclePhysics_Mud>
+  <VehiclePhysics_Sand>Песок</VehiclePhysics_Sand>
+  <VehiclePhysics_Rough>Пересечённая местность</VehiclePhysics_Rough>
+  <VehiclePhysics_Slow>({0} – замедление)</VehiclePhysics_Slow>
+  <VehiclePhysics_Bogged>Заглох в воде</VehiclePhysics_Bogged>
+  <VehiclePhysics_Off>Выключен</VehiclePhysics_Off>
+  <VehiclePhysics_Standby>Ожидание</VehiclePhysics_Standby>
+  <VehiclePhysics_Push>Толкает</VehiclePhysics_Push>
+  <VehiclePhysics_Idle>Холостой ход</VehiclePhysics_Idle>
+  <VehiclePhysics_Power>Полная мощность</VehiclePhysics_Power>
+  <VehiclePhysics_Accelerating>Разгон</VehiclePhysics_Accelerating>
+  <VehiclePhysics_Cruise>Крейсерский ход</VehiclePhysics_Cruise>
+  <VehiclePhysics_Fuel>Топливо ×{0}</VehiclePhysics_Fuel>
+  <VehiclePhysics_Overload>(перегрузка)</VehiclePhysics_Overload>
+  <VehiclePhysics_Status>Двигатель {0}% ({1}){2} · Скорость {3}/{4} кл/с · Груз {5}/{6} кг{7}</VehiclePhysics_Status>
+  <VehiclePhysics_Tracks>Гусеницы</VehiclePhysics_Tracks>
+  <VehiclePhysics_Wheels>Колёса</VehiclePhysics_Wheels>
+  <VehiclePhysics_Left>(увод влево)</VehiclePhysics_Left>
+  <VehiclePhysics_Right>(увод вправо)</VehiclePhysics_Right>
+  <VehiclePhysics_Drive>Привод {0}%</VehiclePhysics_Drive>
+  <VehiclePhysics_Springs>Подвеска {0}%</VehiclePhysics_Springs>
+  <VehiclePhysics_Condition>Состояние двигателя {0}%{1}{2} · {3} слева {4}% / справа {5}%{6}</VehiclePhysics_Condition>
+</LanguageData>

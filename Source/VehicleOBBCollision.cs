@@ -466,6 +466,14 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             float clearanceMargin = 0.48f,
             System.Collections.Generic.HashSet<int> overrideCrushIds = null)
         {
+            int blockedStep = 0;
+            return IsCorridorClear(map, self, from, to, halfW, halfL, clearanceMargin, overrideCrushIds, ref blockedStep);
+        }
+
+        internal static bool IsCorridorClear(Map map, VehiclePawn self, Vector2 from, Vector2 to,
+            float halfW, float halfL, float clearanceMargin, System.Collections.Generic.HashSet<int> overrideCrushIds,
+            ref int blockedStep)
+        {
             Vector2 delta = to - from;
             float dist = delta.magnitude;
             if (dist < 0.25f)
@@ -476,8 +484,11 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             int steps = Mathf.Max(2, Mathf.CeilToInt(dist / 0.75f));
             float testW = halfW + clearanceMargin;
             float testL = halfL + clearanceMargin * 0.65f;
-            for (int i = 1; i <= steps; i++)
+            // Adjacent path candidates often hit the same wall. Swap the probe order, never skip a sample.
+            int first = blockedStep > 1 && blockedStep <= steps ? blockedStep : 1;
+            for (int step = 1; step <= steps; step++)
             {
+                int i = step == 1 ? first : step == first ? 1 : step;
                 float frac = i / (float)steps;
                 // Slightly relax margin right at the start/end endpoints if the vehicle is parked near a wall
                 bool nearEndpoint = i == 1 || i == steps;
@@ -487,6 +498,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                 ObbCollisionResult hit = CheckPose(map, self, p, heading, w, l, false, overrideCrushIds);
                 if (hit.Kind != ObbHitKind.Clear)
                 {
+                    blockedStep = i;
                     return false;
                 }
             }

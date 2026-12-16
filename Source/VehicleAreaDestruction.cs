@@ -298,7 +298,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                 Text.Font = GameFont.Small;
                 Widgets.DrawBoxSolid(badge, new Color(0.08f, 0.09f, 0.11f, 0.80f));
                 GUI.color = new Color(1.0f, 0.72f, 0.38f);
-                Widgets.Label(badge.ContractedBy(4f, 2f), $"区域摧毁: {ScratchBoxCandidates.Count} 个目标");
+                Widgets.Label(badge.ContractedBy(4f, 2f), string.Format("VehiclePhysics_AreaCount".TranslateSimple(), ScratchBoxCandidates.Count));
                 GUI.color = prev;
                 Text.Font = oldFont;
             }
@@ -311,7 +311,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                 Widgets.DrawBoxSolid(hint, new Color(0.08f, 0.09f, 0.11f, 0.75f));
                 Color prev = GUI.color;
                 GUI.color = new Color(1.0f, 0.78f, 0.42f);
-                Widgets.Label(hint.ContractedBy(4f, 2f), "Shift + 拖拽框选：加入区域摧毁队列");
+                Widgets.Label(hint.ContractedBy(4f, 2f), "VehiclePhysics_AreaHint".TranslateSimple());
                 GUI.color = prev;
                 Text.Font = oldFont;
             }

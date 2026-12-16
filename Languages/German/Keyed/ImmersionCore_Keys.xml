@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<LanguageData>
+  <ImmersionCore_SafeBypassOn>Sicherheitsmodus aktiv. Rauch und visuelle Effekte pausieren.</ImmersionCore_SafeBypassOn>
+  <ImmersionCore_SafeBypassOff>Sicherheitsmodus aus. Rauch und visuelle Effekte folgen den Einstellungen.</ImmersionCore_SafeBypassOff>
+  <ImmersionCore_FaultsReset>Fehler zurückgesetzt und angehaltene Module fortgesetzt.</ImmersionCore_FaultsReset>
+</LanguageData>

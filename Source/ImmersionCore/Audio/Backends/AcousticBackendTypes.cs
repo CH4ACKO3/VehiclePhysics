@@ -112,7 +112,7 @@ namespace CH4AcKO3.ImmersionCore.Audio.Backends
             ResolveActiveBackend();
             Log.Message(
                 $"[ImmersionCore.Audio] Acoustic backends ready (Active={activeBackend?.Id}): " +
-                $"0={Backends[0].StatusSummary}; 1={Backends[1].StatusSummary}; 2={Backends[2].StatusSummary}");
+                $"available: {Backends[0].Id}={Backends[0].IsAvailable}, {Backends[1].Id}={Backends[1].IsAvailable}, {Backends[2].Id}={Backends[2].IsAvailable}");
         }
 
         public static void SelectBackend(string id)
