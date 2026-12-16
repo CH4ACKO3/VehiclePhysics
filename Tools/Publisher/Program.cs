@@ -95,6 +95,8 @@ static async Task<int> Run(string[] args)
             Console.WriteLine("PASS: authenticated ownership and localized read access. No descriptions changed.");
             return 0;
         }
+        if (previous[0].visibility.ToString() != Secret("EXPECTED_VISIBILITY"))
+            throw new PublisherException("Steam did not apply the requested visibility.");
         for (var i = 0; i < descriptions.Count; i++)
         {
             var item = descriptions[i];

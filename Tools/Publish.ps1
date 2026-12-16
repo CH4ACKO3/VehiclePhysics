@@ -20,19 +20,20 @@ $login=@('+@ShutdownOnFailedCommand','1','+@NoPromptForPassword','1','+login',$e
 $probe=& "$steam/steamcmd.exe" @login +quit 2>&1
 if ($LASTEXITCODE -or ($probe -join " ") -notmatch 'Waiting for user info\.\.\.\s*OK') { throw 'Refresh the SteamCMD session' }
 if ($Mode -eq 'verify') { return }
+$visibility=if ($Mode -eq 'bootstrap') { 2 } else { 0 }
 $root=$PWD.Path.Replace('\','/')
 $vdf=@"
 "workshopitem"
 {
   "appid" "294100"
   "publishedfileid" "$id"
+  "visibility" "$visibility"
   "title" "Vehicle Physics"
   "contentfolder" "$root/VehiclePhysics"
   "previewfile" "$root/Workshop/Preview.gif"
   "changenote" "$env:GITHUB_REF_NAME"
 }
 "@
-if ($Mode -eq 'bootstrap') { $vdf=$vdf.Replace('{',"{`n  `"visibility`" `"2`"") }
 $vdf | Set-Content upload.vdf -Encoding utf8NoBOM
 $output=& "$steam/steamcmd.exe" @login +workshop_build_item "$root/upload.vdf" +quit 2>&1
 $code=$LASTEXITCODE
@@ -42,5 +43,6 @@ Write-Host "Workshop ID: $actual"
 if ($Mode -eq 'bootstrap') { "Private item ID: $actual. Set repository variable WORKSHOP_ID before tagging." >> $env:GITHUB_STEP_SUMMARY }
 if ($code -or ($output -join " ") -notmatch 'Success\.\s+(Published|Updated)' -or ($id -ne '0' -and $id -ne $actual)) { throw 'Workshop upload not confirmed' }
 $env:WORKSHOP_ID=$actual
+$env:EXPECTED_VISIBILITY="$visibility"
 dotnet publisher/Publisher.dll publish .
 if ($LASTEXITCODE) { throw 'Check the localized descriptions' }
