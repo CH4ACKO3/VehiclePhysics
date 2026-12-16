@@ -41,9 +41,11 @@ static async Task<int> Run(string[] args)
         }
         if (args.Length != 2 || args[0] is not ("check" or "publish" or "validate"))
             throw new PublisherException("Usage: check|publish|validate <package>, or auth <new-token-file>.");
-        if (!ulong.TryParse(Environment.GetEnvironmentVariable("WORKSHOP_ID"), out var id) || id == 0)
+        var workshopId = Environment.GetEnvironmentVariable("WORKSHOP_ID");
+        if (!ulong.TryParse(workshopId, out var id) || id == 0)
         {
-            if (args[0] != "validate") throw new PublisherException("Missing Workshop ID.");
+            if (args[0] != "validate" && (args[0] != "check" || !string.IsNullOrEmpty(workshopId)))
+                throw new PublisherException("Missing Workshop ID.");
             id = 1;
         }
         var descriptions = new List<Description>();
@@ -76,6 +78,13 @@ static async Task<int> Run(string[] args)
         using var live = new Session();
         await live.Connect();
         await live.Login(username, refreshToken);
+        if (live.Client.SteamID?.ConvertToUInt64() != 76561198282827726UL)
+            throw new PublisherException("Unexpected Workshop account.");
+        if (args[0] == "check" && string.IsNullOrEmpty(workshopId))
+        {
+            Console.WriteLine("Verified Steam account before item creation.");
+            return 0;
+        }
         var service = live.Client.GetHandler<SteamUnifiedMessages>()!.CreateService<PublishedFile>();
         // Read all languages and verify ownership before sending any description writes.
         var previous = new List<PublishedFileDetails>();

@@ -5,12 +5,10 @@ $id=$env:WORKSHOP_ID
 if ($Mode -eq 'bootstrap') {
     if ($id) { throw 'A Workshop item is already configured' }
     $id='0'
-} elseif ($id -notmatch '^[1-9][0-9]+$') { throw 'Set WORKSHOP_ID first' }
+} elseif (($Mode -ne 'verify' -or $id) -and $id -notmatch '^[1-9][0-9]+$') { throw 'Set WORKSHOP_ID first' }
 if (!$env:STEAM_USERNAME -or !$env:STEAM_CONFIG_VDF_BASE64 -or !$env:STEAM_REFRESH_TOKEN) { throw 'Missing Steam credentials' }
-if ($id -ne '0') {
-    dotnet publisher/Publisher.dll check .
-    if ($LASTEXITCODE) { throw 'Workshop ownership check failed' }
-}
+dotnet publisher/Publisher.dll check .
+if ($LASTEXITCODE) { throw 'Workshop account or ownership check failed' }
 $steam=Join-Path $env:RUNNER_TEMP 'publisher-steam'
 New-Item $steam -ItemType Directory -Force | Out-Null
 Invoke-WebRequest https://steamcdn-a.akamaihd.net/client/installer/steamcmd.zip -OutFile "$steam/steam.zip"
