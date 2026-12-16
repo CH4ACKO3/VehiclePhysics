@@ -9,7 +9,7 @@ on:
     inputs:
       mode:
         type: choice
-        options: [build, verify, bootstrap]
+        options: [build, verify, bootstrap, descriptions]
         default: build
         description: Bootstrap creates a private item once
 permissions:
@@ -58,7 +58,7 @@ jobs:
       !cancelled() && needs.build.result == 'success' &&
       ((needs.release.result == 'success' && vars.STEAM_PUBLISH_ENABLED == 'true') ||
       (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' &&
-      (inputs.mode == 'verify' || inputs.mode == 'bootstrap')))
+      (inputs.mode == 'verify' || inputs.mode == 'bootstrap' || inputs.mode == 'descriptions')))
     runs-on: windows-latest
     timeout-minutes: 15
     environment: steam-workshop
@@ -74,7 +74,16 @@ jobs:
         with:
           name: workshop-package
           path: artifacts
+      - name: Update Workshop descriptions
+        if: inputs.mode == 'descriptions'
+        shell: pwsh
+        env:
+          STEAM_USERNAME: ${{ secrets.STEAM_USERNAME }}
+          STEAM_REFRESH_TOKEN: ${{ secrets.STEAM_REFRESH_TOKEN }}
+          EXPECTED_VISIBILITY: '0'
+        run: dotnet artifacts/publisher/Publisher.dll publish artifacts
       - name: Steam Workshop
+        if: inputs.mode != 'descriptions'
         shell: pwsh
         env:
           MODE: ${{ inputs.mode || 'publish' }}

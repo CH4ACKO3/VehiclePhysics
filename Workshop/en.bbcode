@@ -1,6 +1,6 @@
-Vehicles carry momentum. Take a tight turn on sand and the rear swings out, leaving curved tracks in the dust.
+Adds some simple vehicle physics.
 
-[h2]Handling[/h2]
+[h2]Vehicle dynamics[/h2]
 Terrain affects how vehicles turn and brake.
 [img]https://raw.githubusercontent.com/CH4ACKO3/VehiclePhysics/main/Workshop/loop.gif[/img]
 
@@ -15,5 +15,34 @@ Sometimes the door is optional.
 [h2]Running things over[/h2]
 Trees and bushes get flattened. Mechanoids in the way had better move.
 [img]https://raw.githubusercontent.com/CH4ACKO3/VehiclePhysics/main/Workshop/weave.gif[/img]
+
+[h2]Controls and mechanics[/h2]
+[b]Driving[/b]
+[list]
+[*]Right-click the ground to move. Drag with the right mouse button to set which way the vehicle faces when it stops.
+[*]Shift + right-click adds a waypoint.
+[*]Ctrl + right-click allows collisions and running things over.
+[*]Alt + right-click the ground to drive at full speed. The vehicle allows collisions and won’t brake before reaching the destination.
+[*]Alt + right-click a unit to follow it at full speed. The vehicle changes course as the unit moves.
+[*]Click just behind the vehicle to reverse automatically, or turn on reverse mode manually.
+[/list]
+[b]Turret controls[/b]
+[list]
+[*]Left-click the turret icon for a normal attack. Right-click the icon to aim without firing.
+[*]Left-click the turret icon, then hold Shift and drag a box with the left mouse button. The turret automatically picks out valid targets in the box and adds them to its queue. Draw more boxes to add more targets.
+[*]Clear the destruction queue to cancel all queued targets for the vehicle.
+[*]The turret can stay on target while the hull turns. You can adjust when it recenters in the mod settings.
+[/list]
+[b]Handling[/b]
+Vehicles carry momentum. A sharp turn can send the rear sliding out, and hard braking makes the nose dip and rebound. Wheels and tracks handle differently on sand, mud and snow. Rain also affects grip.
+
+[b]Collisions[/b]
+Whether a vehicle breaks through a wall or knocks down a tree depends on its weight, speed and the strength of the obstacle. A solid obstacle can stop the vehicle or damage it.
+
+[b]Knockdowns and runovers[/b]
+A collision can knock a pawn down or throw them clear. Once they’re down, the path of the wheels or tracks matters. Small pawns can sometimes survive by passing under the chassis.
+
+[b]Crew injuries[/b]
+A hard impact can briefly daze the crew. More severe impacts can cause injuries. Turn off crew collision damage in the physics settings to disable both effects.
 
 [url=https://github.com/CH4ACKO3/VehiclePhysics]GitHub[/url]
