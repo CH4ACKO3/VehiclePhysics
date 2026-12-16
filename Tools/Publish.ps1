@@ -41,7 +41,8 @@ if ((Get-Content upload.vdf -Raw) -notmatch '"publishedfileid"\s+"([1-9][0-9]+)"
 $actual=$Matches[1]
 Write-Host "Workshop ID: $actual"
 if ($Mode -eq 'bootstrap') { "Private item ID: $actual. Set repository variable WORKSHOP_ID before tagging." >> $env:GITHUB_STEP_SUMMARY }
-if ($code -or ($output -join " ") -notmatch 'Success\.\s+(Published|Updated)' -or ($id -ne '0' -and $id -ne $actual)) { throw 'Workshop upload not confirmed' }
+$confirmed=Select-String -LiteralPath "$steam/logs/workshop_log.txt" -Pattern "Upload finished for workshop item ${actual} : OK\s*$" -Quiet
+if ($code -or !$confirmed -or ($id -ne '0' -and $id -ne $actual)) { throw 'Workshop upload not confirmed' }
 $env:WORKSHOP_ID=$actual
 $env:EXPECTED_VISIBILITY="$visibility"
 dotnet publisher/Publisher.dll publish .
