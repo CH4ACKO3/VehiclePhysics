@@ -1,0 +1,447 @@
+using System;
+using System.Collections.Generic;
+using System.Linq.Expressions;
+using System.Reflection;
+using System.Runtime.CompilerServices;
+using System.Threading;
+using HarmonyLib;
+using SmashTools;
+using UnityEngine;
+using Vehicles;
+using Verse;
+
+namespace CH4AcKO3.VehicleTurretStabilizer
+{
+    internal sealed class HullHeadingState
+    {
+        public bool Initialized;
+        public bool HoverChecked;
+        public ThingComp HoverComp;
+
+        public Vector3 LastPos;
+        public float TargetHeading;
+        public float VisualHeading;
+        public float HeadingVelocity;
+        public int LastUpdatedFrame = -1;
+        public int LastUpdatedTick = -1;
+
+        // Immutable per-frame snapshot read lock-free by ParallelPreRender worker threads
+        public HullRenderMode ActiveMode = HullRenderMode.Fixed;
+        public DirectionalSpritePack Pack;
+        public Material[] PackMaterials;
+        public Mesh PackMesh;
+        public int SelectedIndex = -1;
+        public float SelectedTexAngle;
+        public float ResidualRotation;
+        public float VisualHeadingSnapshot;
+    }
+
+    /// <summary>
+    /// Smooth continuous 360-degree heading engine for VehiclePawn.
+    /// Runs once per frame on the main thread (via GameComponentUpdate) before ParallelPreRender
+    /// so all worker-thread renderers read lock-free immutable snapshots.
+    /// </summary>
+    internal static class VehicleHeadingEngine
+    {
+        private static readonly ConditionalWeakTable<VehiclePawn, HullHeadingState> States = new();
+        private static readonly float[] CardinalAngles = { 0f, 90f, 180f, 270f };
+
+        private static Type hoverCompType;
+        private static Func<object, bool> hoverIsAirborneGetter;
+        private static bool hoverLookupDone;
+
+        public static void InitOptionalIntegrations()
+        {
+            if (hoverLookupDone) return;
+            hoverLookupDone = true;
+            hoverCompType = AccessTools.TypeByName("VehicleRaid.CompVehicleHover");
+            if (hoverCompType != null)
+            {
+                PropertyInfo prop = AccessTools.Property(hoverCompType, "IsAirborne");
+                MethodInfo getter = prop?.GetGetMethod(true);
+                if (getter != null)
+                {
+                    try
+                    {
+                        ParameterExpression objParam = Expression.Parameter(typeof(object), "obj");
+                        hoverIsAirborneGetter = Expression.Lambda<Func<object, bool>>(
+                            Expression.Call(Expression.Convert(objParam, hoverCompType), getter),
+                            objParam).Compile();
+                    }
+                    catch
+                    {
+                        hoverIsAirborneGetter = obj => (bool)getter.Invoke(obj, null);
+                    }
+                }
+            }
+        }
+
+        public static HullHeadingState GetState(VehiclePawn vehicle)
+        {
+            return States.GetOrCreateValue(vehicle);
+        }
+
+        public static bool IsAirborneHover(VehiclePawn vehicle)
+        {
+            if (vehicle == null || hoverCompType == null || hoverIsAirborneGetter == null)
+            {
+                return false;
+            }
+            HullHeadingState state = GetState(vehicle);
+            if (!Volatile.Read(ref state.HoverChecked))
+            {
+                ThingComp found = null;
+                List<ThingComp> comps = vehicle.AllComps;
+                if (comps != null)
+                {
+                    for (int i = 0; i < comps.Count; i++)
+                    {
+                        ThingComp c = comps[i];
+                        if (c != null && hoverCompType.IsInstanceOfType(c))
+                        {
+                            found = c;
+                            break;
+                        }
+                    }
+                }
+                state.HoverComp = found;
+                Volatile.Write(ref state.HoverChecked, true);
+            }
+            return state.HoverComp != null && hoverIsAirborneGetter(state.HoverComp);
+        }
+
+        public static HullRenderMode ResolveRenderMode(VehiclePawn vehicle, out DirectionalSpritePack pack)
+        {
+            pack = null;
+            if (vehicle == null || vehicle.VehicleDef == null || IsAirborneHover(vehicle) || VehicleStatConverter.IsAircraft(vehicle.VehicleDef))
+            {
+                return HullRenderMode.Fixed;
+            }
+            if (vehicle.VehicleDef.graphicData != null && !vehicle.VehicleDef.graphicData.drawRotated)
+            {
+                return HullRenderMode.Fixed;
+            }
+
+            SmoothVehicleExtension ext = vehicle.VehicleDef.GetModExtension<SmoothVehicleExtension>();
+            if (ext != null && ext.disableSmoothHull)
+            {
+                return HullRenderMode.Fixed;
+            }
+
+            HullRenderMode desired = ext?.renderMode ?? SmoothVehicleMod.Settings.defaultRenderMode;
+            if (desired == HullRenderMode.Fixed)
+            {
+                return HullRenderMode.Fixed;
+            }
+
+            if (desired == HullRenderMode.DirectionalPack)
+            {
+                pack = DirectionalSpriteRegistry.GetOrResolvePack(vehicle.VehicleDef);
+                if (pack != null)
+                {
+                    return HullRenderMode.DirectionalPack;
+                }
+                desired = SmoothVehicleMod.Settings.fallbackRenderMode;
+            }
+
+            // Respect non-diagonal 2.5D vehicles (e.g. bicycles/motorcycles) and non-land vehicles unless explicitly overridden
+            if (ext?.renderMode == null)
+            {
+                if (!vehicle.VehicleDef.properties.diagonalRotation)
+                {
+                    return HullRenderMode.Fixed;
+                }
+                if (desired == HullRenderMode.RealtimeAffine25D && vehicle.VehicleDef.type != VehicleType.Land)
+                {
+                    return HullRenderMode.TopDown360;
+                }
+            }
+
+            return desired;
+        }
+
+        public static void StepVehicleMainThread(VehiclePawn vehicle)
+        {
+            if (vehicle == null || !vehicle.Spawned || vehicle.Destroyed)
+            {
+                return;
+            }
+
+            HullHeadingState state = GetState(vehicle);
+            int frame = RealTime.frameCount;
+            if (state.LastUpdatedFrame == frame)
+            {
+                return;
+            }
+            state.LastUpdatedFrame = frame;
+
+            HullRenderMode mode = ResolveRenderMode(vehicle, out DirectionalSpritePack pack);
+            state.ActiveMode = mode;
+            state.Pack = pack;
+
+            if (mode == HullRenderMode.Fixed)
+            {
+                state.Initialized = true;
+                state.VisualHeading = vehicle.FullRotation.AsAngle;
+                state.VisualHeadingSnapshot = state.VisualHeading;
+                state.ResidualRotation = 0f;
+                Bootstrap.SyncTurretsToContinuousHullMainThread(vehicle);
+                return;
+            }
+
+            if (mode == HullRenderMode.RealtimeAffine25D)
+            {
+                SmoothHullRenderer.EnsureRealtimeAffineGeometryMainThread(vehicle, buildContours: true);
+            }
+            else
+            {
+                if (mode == HullRenderMode.DirectionalPack && pack != null)
+                {
+                    state.PackMaterials = DirectionalSpriteRegistry.EnsureVehicleMaterialsMainThread(vehicle, pack, out state.PackMesh);
+                    if (state.PackMaterials == null)
+                    {
+                        mode = SmoothVehicleMod.Settings.fallbackRenderMode;
+                        state.ActiveMode = mode;
+                    }
+                }
+            }
+
+            // When the continuous 2D physics engine controls this vehicle, lock visual heading 1:1 to physical OBB heading
+            if (VehiclePhysicsEngine.TryGetContinuousPose(vehicle, out Vector2 physPos, out float physHeading, out _))
+            {
+                state.Initialized = true;
+                state.LastPos = new Vector3(physPos.x, 0f, physPos.y);
+                state.TargetHeading = physHeading;
+                state.VisualHeading = physHeading;
+                state.HeadingVelocity = 0f;
+                state.LastUpdatedTick = Find.TickManager?.TicksGame ?? 0;
+                PublishSnapshot(state, mode, pack);
+                Bootstrap.SyncTurretsToContinuousHullMainThread(vehicle);
+                return;
+            }
+
+            // Use rotation-invariant center (Position -> nextCell) so 4x8 hull TrueCenter shifts on Rot4 changes
+            // NEVER inject fake sideways velocity jumps into the heading controller!
+            Vector3 curPos = ComputeRotationInvariantPos(vehicle);
+            float logicAngle = vehicle.FullRotation.AsAngle;
+            int curTick = Find.TickManager?.TicksGame ?? 0;
+
+            if (!state.Initialized)
+            {
+                state.Initialized = true;
+                state.LastPos = curPos;
+                state.TargetHeading = logicAngle;
+                state.VisualHeading = logicAngle;
+                state.HeadingVelocity = 0f;
+                state.LastUpdatedTick = curTick;
+                PublishSnapshot(state, mode, pack);
+                return;
+            }
+
+            // Use game-tick delta when locked-step / fast, otherwise smooth real-time scaled by TickRateMultiplier
+            int tickDelta = curTick - state.LastUpdatedTick;
+            state.LastUpdatedTick = curTick;
+            float dtGame = tickDelta > 0
+                ? Mathf.Min(tickDelta / 60f, 0.25f)
+                : Mathf.Min(RealTime.deltaTime * (Find.TickManager?.TickRateMultiplier ?? 1f), 0.1f);
+
+            bool moving = vehicle.vehiclePather != null && vehicle.vehiclePather.Moving;
+            SmoothVehicleExtension ext = vehicle.VehicleDef.GetModExtension<SmoothVehicleExtension>();
+            bool keepOnStop = ext?.keepHeadingOnStop ?? SmoothVehicleMod.Settings.keepHeadingOnStop;
+            state.LastPos = curPos;
+
+            if (moving)
+            {
+                // Multi-node weighted path lookahead (cells 1..4 ahead) filters out RimWorld's 45/90 deg grid staircase
+                Vector3 lookaheadDir = ComputeSmoothLookaheadDirection(vehicle, curPos);
+                if (lookaheadDir.sqrMagnitude > 0.001f)
+                {
+                    float travelAngle = Mathf.Atan2(lookaheadDir.x, lookaheadDir.z) * Mathf.Rad2Deg;
+                    if (vehicle.Reverse)
+                    {
+                        travelAngle += 180f;
+                    }
+                    state.TargetHeading = ClampAngle360(travelAngle);
+                }
+            }
+            else if (!keepOnStop)
+            {
+                state.TargetHeading = logicAngle;
+            }
+            else
+            {
+                // Stationary with keepHeadingOnStop: only follow explicit stationary hull turns (e.g. pivotGun)
+                if (Mathf.Abs(Mathf.DeltaAngle(state.TargetHeading, logicAngle)) > 85f)
+                {
+                    state.TargetHeading = logicAngle;
+                }
+            }
+
+            if (dtGame > 0.00001f)
+            {
+                float turnRate = ext != null && ext.turnRateDegPerSec > 0f
+                    ? ext.turnRateDegPerSec
+                    : SmoothVehicleMod.Settings.baseTurnRateDegPerSec;
+                // 2nd-order critically damped angular spring: continuous angular velocity, zero back-and-forth snap!
+                float smoothTime = Mathf.Clamp(30f / Mathf.Max(turnRate, 40f), 0.14f, 0.45f);
+                float nextHeading = Mathf.SmoothDampAngle(
+                    state.VisualHeading,
+                    state.TargetHeading,
+                    ref state.HeadingVelocity,
+                    smoothTime,
+                    turnRate,
+                    dtGame);
+                state.VisualHeading = ClampAngle360(nextHeading);
+            }
+
+            PublishSnapshot(state, mode, pack);
+            Bootstrap.SyncTurretsToContinuousHullMainThread(vehicle);
+        }
+
+        private static Vector3 ComputeRotationInvariantPos(VehiclePawn vehicle)
+        {
+            Vector3 p0 = vehicle.Position.ToVector3Shifted();
+            VehiclePathFollower pather = vehicle.vehiclePather;
+            if (pather != null && pather.Moving && pather.nextCell.IsValid)
+            {
+                float pct = vehicle.DrawTracker?.tweener != null ? vehicle.DrawTracker.tweener.MovedPercent() : 0f;
+                return Vector3.Lerp(p0, pather.nextCell.ToVector3Shifted(), Mathf.Clamp01(pct));
+            }
+            return p0;
+        }
+
+        private static Vector3 ComputeSmoothLookaheadDirection(VehiclePawn vehicle, Vector3 curPos)
+        {
+            VehiclePathFollower pather = vehicle.vehiclePather;
+            if (pather == null || !pather.Moving)
+            {
+                return Vector3.zero;
+            }
+            VehiclePath path = pather.curPath;
+            if (path != null && path.IsValid && path.NodesLeft > 0)
+            {
+                // Weighted lookahead across next 1..4 path cells completely eliminates grid corner staircase wobble
+                Vector3 weightedSum = Vector3.zero;
+                float weightTotal = 0f;
+                int maxAhead = Math.Min(4, path.NodesLeft);
+                for (int k = 0; k < maxAhead; k++)
+                {
+                    Vector3 delta = path.Peek(k).ToVector3Shifted() - curPos;
+                    delta.y = 0f;
+                    float distSq = delta.sqrMagnitude;
+                    if (distSq > 0.16f)
+                    {
+                        float w = k + 1f;
+                        weightedSum += delta.normalized * w;
+                        weightTotal += w;
+                    }
+                }
+                if (weightTotal > 0f && weightedSum.sqrMagnitude > 0.001f)
+                {
+                    return weightedSum.normalized;
+                }
+            }
+            Vector3 toNext = pather.nextCell.ToVector3Shifted() - curPos;
+            toNext.y = 0f;
+            return toNext.sqrMagnitude > 0.01f ? toNext.normalized : Vector3.zero;
+        }
+
+        private static void PublishSnapshot(HullHeadingState state, HullRenderMode mode, DirectionalSpritePack pack)
+        {
+            float vh = state.VisualHeading;
+            state.VisualHeadingSnapshot = vh;
+            float hyst = SmoothVehicleMod.Settings.seamHysteresisDeg;
+
+            switch (mode)
+            {
+                case HullRenderMode.TopDown360:
+                case HullRenderMode.RealtimeAffine25D:
+                    state.SelectedIndex = 0;
+                    state.SelectedTexAngle = 0f;
+                    state.ResidualRotation = vh;
+                    break;
+
+                case HullRenderMode.NearestRotate:
+                    state.SelectedIndex = DirectionalSpriteRegistry.SelectNearestIndexWithHysteresis(
+                        vh, CardinalAngles, state.SelectedIndex, hyst);
+                    state.SelectedTexAngle = CardinalAngles[state.SelectedIndex];
+                    state.ResidualRotation = Mathf.DeltaAngle(state.SelectedTexAngle, vh);
+                    break;
+
+                case HullRenderMode.DirectionalPack:
+                    if (pack != null)
+                    {
+                        state.SelectedIndex = DirectionalSpriteRegistry.SelectNearestIndexWithHysteresis(
+                            vh, pack.BakedAngles, state.SelectedIndex, hyst);
+                        state.SelectedTexAngle = pack.BakedAngles[state.SelectedIndex];
+                        state.ResidualRotation = Mathf.DeltaAngle(state.SelectedTexAngle, vh);
+                    }
+                    break;
+
+                default:
+                    state.ResidualRotation = 0f;
+                    break;
+            }
+        }
+
+        public static float ClampAngle360(float angle)
+        {
+            angle %= 360f;
+            if (angle < 0f) angle += 360f;
+            return angle;
+        }
+    }
+
+    /// <summary>
+    /// Steps smooth hull heading on the main thread every frame before RimWorld's ParallelPreRender pass.
+    /// </summary>
+    public class SmoothVehicleGameComponent : GameComponent
+    {
+        public SmoothVehicleGameComponent(Game game)
+        {
+        }
+
+        public override void StartedNewGame()
+        {
+            base.StartedNewGame();
+            ResetSessionCaches();
+        }
+
+        public override void LoadedGame()
+        {
+            base.LoadedGame();
+            ResetSessionCaches();
+        }
+
+        private static void ResetSessionCaches()
+        {
+            VehicleEntityCollision.ClearSessionState();
+            VehicleVfxAndAudio.ClearCaches();
+            VehicleTrackMarkRenderer.ClearAll();
+            VehiclePhysicsEngine.ClearSessionState();
+            VehicleOrderUI.ClearSessionState();
+        }
+
+        public override void GameComponentUpdate()
+        {
+            if (Current.ProgramState != ProgramState.Playing)
+            {
+                return;
+            }
+            Map map = Find.CurrentMap;
+            if (map?.mapPawns == null)
+            {
+                return;
+            }
+
+            IReadOnlyList<Pawn> pawns = map.mapPawns.AllPawnsSpawned;
+            for (int i = 0; i < pawns.Count; i++)
+            {
+                if (pawns[i] is VehiclePawn vehicle)
+                {
+                    VehicleHeadingEngine.StepVehicleMainThread(vehicle);
+                }
+            }
+        }
+    }
+}

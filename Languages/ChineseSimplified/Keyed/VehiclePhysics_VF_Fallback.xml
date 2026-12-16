@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<LanguageData>
+  <VF_CannotFit>{0_labelShort} 无法到达目的地：空间不足。</VF_CannotFit>
+  <VF_NoPathForVehicle>{0_labelShort} 无法到达目的地。</VF_NoPathForVehicle>
+  <VF_CannotMoveToCell>{0} 无法到达此区域。</VF_CannotMoveToCell>
+</LanguageData>

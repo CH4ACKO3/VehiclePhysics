@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<Defs>
+  <ShaderDef>
+    <defName>SmoothVehicle_ShockwaveRefract</defName>
+    <shaderProgram>
+      <vertexShaderFileName>Mote.vert.glsl</vertexShaderFileName>
+      <fragmentShaderFileName>SmoothVehicleShockwave.frag.glsl</fragmentShaderFileName>
+      <flipTextureST>false</flipTextureST>
+      <transparent>true</transparent>
+      <depthWrite>false</depthWrite>
+      <renderQueue>3152</renderQueue>
+      <sceneGrab>
+        <name>Distortion</name>
+        <queue>3152</queue>
+      </sceneGrab>
+    </shaderProgram>
+  </ShaderDef>
+
+  <ShaderDef>
+    <defName>SmoothVehicle_HeatHazeRefract</defName>
+    <shaderProgram>
+      <vertexShaderFileName>Mote.vert.glsl</vertexShaderFileName>
+      <fragmentShaderFileName>SmoothVehicleHeatHaze.frag.glsl</fragmentShaderFileName>
+      <flipTextureST>false</flipTextureST>
+      <transparent>true</transparent>
+      <depthWrite>false</depthWrite>
+      <renderQueue>3152</renderQueue>
+      <sceneGrab>
+        <name>Distortion</name>
+        <queue>3152</queue>
+      </sceneGrab>
+    </shaderProgram>
+  </ShaderDef>
+
+  <ShaderDef>
+    <defName>ImmersionCore_SmokeField</defName>
+    <shaderProgram>
+      <vertexShaderFileName>ImmersionSmokeField.vert.glsl</vertexShaderFileName>
+      <fragmentShaderFileName>ImmersionSmokeField.frag.glsl</fragmentShaderFileName>
+      <useTexture>false</useTexture>
+      <flipTextureST>false</flipTextureST>
+      <transparent>true</transparent>
+      <depthTest>true</depthTest>
+      <depthWrite>false</depthWrite>
+      <cullMode>None</cullMode>
+      <blendMode>Alpha</blendMode>
+      <renderQueue>2991</renderQueue>
+      <textureWrapOverrides>
+        <li>
+          <key>_GasTexCur</key>
+          <value>Clamp</value>
+        </li>
+        <li>
+          <key>_GasTexPrev</key>
+          <value>Clamp</value>
+        </li>
+        <li>
+          <key>_FlowTex</key>
+          <value>Clamp</value>
+        </li>
+      </textureWrapOverrides>
+    </shaderProgram>
+  </ShaderDef>
+</Defs>
