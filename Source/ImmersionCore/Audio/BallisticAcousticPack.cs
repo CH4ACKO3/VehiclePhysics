@@ -23,6 +23,37 @@ namespace CH4AcKO3.ImmersionCore.Audio
         public static bool HasDmsWeaponSounds { get; private set; }
         public static bool HasSoundscapeEnhanced { get; private set; }
 
+        private static Func<bool> bulletSoundsTurretShot;
+        internal static bool BulletSoundsHandlesShot => bulletSoundsTurretShot?.Invoke() == true;
+
+        private static void BindBulletSounds(ModContentPack mod)
+        {
+            foreach (Assembly assembly in mod.assemblies.loadedAssemblies)
+            {
+                var active = assembly.GetType("Senilia.BulletSounds.VehicleShotContext")?.GetField("Active");
+                var settings = assembly.GetType("Senilia.BulletSounds.BulletSoundsSettings");
+                var tails = settings?.GetMethod("IsGunTailEnabled", Type.EmptyTypes);
+                var turrets = settings?.GetMethod("IsVehicleTurretTailEnabled", Type.EmptyTypes);
+                if (active == null || tails == null || turrets == null)
+                {
+                    continue;
+                }
+
+                // Read their thread-local flag inside FireTurret, including its Harmony postfixes.
+                try
+                {
+                    bulletSoundsTurretShot = Expression.Lambda<Func<bool>>(Expression.AndAlso(
+                        Expression.Field(null, active),
+                        Expression.AndAlso(Expression.Call(tails), Expression.Call(turrets)))).Compile();
+                }
+                catch (Exception e)
+                {
+                    Log.Warning($"[Vehicle Physics] Using built-in turret audio. Bullet Sounds binding failed: {e.Message}");
+                }
+                return;
+            }
+        }
+
         public static void ScanRunningMods()
         {
             if (scanned)
@@ -51,6 +82,7 @@ namespace CH4AcKO3.ImmersionCore.Audio
                     if (pkg.Contains("senilia.bulletsounds"))
                     {
                         HasBulletSounds = true;
+                        BindBulletSounds(mod);
                     }
                     else if (pkg.Contains("senilia.deadmanswitch.moreweaponsounds"))
                     {
@@ -65,7 +97,7 @@ namespace CH4AcKO3.ImmersionCore.Audio
                 if (HasBulletSounds || HasDmsWeaponSounds || HasSoundscapeEnhanced)
                 {
                     Log.Message(
-                        $"[ImmersionCore] Audio mod compat detected (BulletSounds={HasBulletSounds}, DMSMoreWeaponSounds={HasDmsWeaponSounds}, SoundscapeEnhanced={HasSoundscapeEnhanced}). Coexistence layering active.");
+                        $"[ImmersionCore] Audio mod compat detected (BulletSounds={HasBulletSounds}, DMSMoreWeaponSounds={HasDmsWeaponSounds}, SoundscapeEnhanced={HasSoundscapeEnhanced}). Bullet Sounds turret integration={bulletSoundsTurretShot != null}.");
                 }
             }
             catch
@@ -346,6 +378,11 @@ namespace CH4AcKO3.ImmersionCore.Audio
                         true,
                         45);
                 }
+            }
+
+            if (AcousticModCompat.BulletSoundsHandlesShot)
+            {
+                return;
             }
 
             bool hasTailClip = AcousticAudioRenderer.HasClip(AcousticClipKind.GunshotCrackTail);

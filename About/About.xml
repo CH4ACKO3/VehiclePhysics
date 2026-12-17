@@ -6,7 +6,7 @@
   <supportedVersions>
     <li>1.7</li>
   </supportedVersions>
-  <modVersion>1.0.3</modVersion>
+  <modVersion>1.0.4</modVersion>
   <description>Vehicles turn smoothly, slide on loose ground and leave tracks behind. They can break through walls and knock down trees.</description>
   <modDependencies>
     <li>

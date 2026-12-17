@@ -350,7 +350,8 @@ namespace CH4AcKO3.ImmersionCore.Audio
             out OneShotPatchState __state)
         {
             __state = default;
-            if (!Enabled || !ImmersionModuleRegistry.IsEnabled("core.world_spatial_audio"))
+            if (!Enabled || !ImmersionModuleRegistry.IsEnabled("core.world_spatial_audio") ||
+                AcousticModCompat.BulletSoundsHandlesShot)
             {
                 return true;
             }
