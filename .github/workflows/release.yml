@@ -61,6 +61,9 @@ jobs:
       (inputs.mode == 'verify' || inputs.mode == 'bootstrap' || inputs.mode == 'descriptions')))
     runs-on: windows-latest
     timeout-minutes: 15
+    permissions:
+      contents: read
+      actions: read
     environment: steam-workshop
     concurrency: vehicle-physics-workshop
     steps:
@@ -86,8 +89,19 @@ jobs:
         if: inputs.mode != 'descriptions'
         shell: pwsh
         env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          STEAM_SESSION_OUTPUT: ${{ runner.temp }}/vp-session.json
           MODE: ${{ inputs.mode || 'publish' }}
           STEAM_USERNAME: ${{ secrets.STEAM_USERNAME }}
           STEAM_CONFIG_VDF_BASE64: ${{ secrets.STEAM_CONFIG_VDF_BASE64 }}
           STEAM_REFRESH_TOKEN: ${{ secrets.STEAM_REFRESH_TOKEN }}
         run: ./Tools/Publish.ps1 -Mode $env:MODE
+      - name: Save encrypted Steam session
+        if: always() && inputs.mode != 'descriptions'
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: steam-session-state
+          path: ${{ runner.temp }}/vp-session.json
+          if-no-files-found: ignore
+          retention-days: 90

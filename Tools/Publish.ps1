@@ -1,5 +1,6 @@
 param([ValidateSet('verify','bootstrap','publish')][string]$Mode='verify')
 $ErrorActionPreference='Stop'
+. "$PSScriptRoot/SteamSession.ps1"
 Set-Location "$PSScriptRoot/../artifacts"
 $id=$env:WORKSHOP_ID
 if ($Mode -eq 'bootstrap') {
@@ -16,9 +17,13 @@ Expand-Archive "$steam/steam.zip" $steam
 & "$steam/steamcmd.exe" +quit *> $null
 if ($LASTEXITCODE -notin 0,7) { throw 'SteamCMD setup failed' }
 [IO.File]::WriteAllBytes("$steam/config/config.vdf",[Convert]::FromBase64String($env:STEAM_CONFIG_VDF_BASE64))
+Restore-SteamSession $steam
 $login=@('+@ShutdownOnFailedCommand','1','+@NoPromptForPassword','1','+login',$env:STEAM_USERNAME)
-$probe=& "$steam/steamcmd.exe" @login +quit 2>&1
+Push-Location $steam
+try { $probe=& "$steam/steamcmd.exe" @login +quit 2>&1 }
+finally { Pop-Location }
 if ($LASTEXITCODE -or ($probe -join " ") -notmatch 'Waiting for user info\.\.\.\s*OK') { throw 'Refresh the SteamCMD session' }
+Save-SteamSession $steam
 if ($Mode -eq 'verify') { return }
 $visibility=if ($Mode -eq 'bootstrap') { 2 } else { 0 }
 $root=$PWD.Path.Replace('\','/')
@@ -35,8 +40,12 @@ $vdf=@"
 }
 "@
 $vdf | Set-Content upload.vdf -Encoding utf8NoBOM
-$output=& "$steam/steamcmd.exe" @login +workshop_build_item "$root/upload.vdf" +quit 2>&1
-$code=$LASTEXITCODE
+Push-Location $steam
+try {
+    $output=& "$steam/steamcmd.exe" @login +workshop_build_item "$root/upload.vdf" +quit 2>&1
+    $code=$LASTEXITCODE
+} finally { Pop-Location }
+if (!$code) { Save-SteamSession $steam }
 if ((Get-Content upload.vdf -Raw) -notmatch '"publishedfileid"\s+"([1-9][0-9]+)"') { throw 'No item ID returned. Inspect Workshop before retrying.' }
 $actual=$Matches[1]
 Write-Host "Workshop ID: $actual"
