@@ -23,7 +23,10 @@ Push-Location $steam
 try { $probe=& "$steam/steamcmd.exe" @login +quit 2>&1 }
 finally { Pop-Location }
 $probeText=$probe -join " "
-if ($LASTEXITCODE -or $probeText -notmatch 'Waiting for user info\.\.\.\s*OK') {
+# Each job starts with a fresh SteamCMD directory. Its console progress text varies by build.
+$accountId=76561198282827726L-76561197960265728L
+$accepted=Select-String -LiteralPath "$steam/logs/connection_log.txt" -SimpleMatch "RecvMsgClientLogOnResponse() : [U:1:$accountId] 'OK'" -Quiet
+if ($LASTEXITCODE -or !$accepted) {
     $cached=$probeText -match 'using cached credentials'
     $guard=$probeText -match 'Steam Guard|two.factor|AccountLogonDenied|confirm.*sign.in'
     $rejected=$probeText -match 'Invalid Password|InvalidPassword|Access Denied|Expired|Revoked'
