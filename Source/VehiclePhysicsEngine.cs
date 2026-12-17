@@ -4291,10 +4291,19 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             Map map = vehicle.Map;
             if (map == null) return;
 
-            IntVec3 cell = new IntVec3(
-                Mathf.Clamp(Mathf.FloorToInt(body.Pos.x), 1, map.Size.x - 2),
-                0,
-                Mathf.Clamp(Mathf.FloorToInt(body.Pos.y), 1, map.Size.z - 2));
+            Rot8 nearestRot8 = Rot8.FromAngle(body.HeadingDeg);
+            IntVec3 cell = new IntVec3(Mathf.FloorToInt(body.Pos.x), 0, Mathf.FloorToInt(body.Pos.y));
+            // Position registers the old rotation first, then FullRotation registers the new one.
+            if (vehicle.Position == cell && vehicle.FullRotation == nearestRot8) return;
+            // Reserve the extra cell on either side for even sizes, including VF reverse rotation.
+            IntVec2 size = vehicle.def.size;
+            Rot4 next = nearestRot8.IsValid ? (Rot4)nearestRot8 : vehicle.Rotation;
+            bool horizontal = vehicle.Rotation.IsHorizontal || next.IsHorizontal;
+            bool vertical = !vehicle.Rotation.IsHorizontal || !next.IsHorizontal;
+            int marginX = Math.Max(horizontal ? size.z : 0, vertical ? size.x : 0) / 2;
+            int marginZ = Math.Max(horizontal ? size.x : 0, vertical ? size.z : 0) / 2;
+            cell.x = Mathf.Clamp(cell.x, marginX, map.Size.x - 1 - marginX);
+            cell.z = Mathf.Clamp(cell.z, marginZ, map.Size.z - 1 - marginZ);
 
             if (vehicle.Position != cell)
             {
@@ -4314,7 +4323,6 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                 }
             }
 
-            Rot8 nearestRot8 = Rot8.FromAngle(body.HeadingDeg);
             if (nearestRot8.IsValid && vehicle.FullRotation != nearestRot8)
             {
                 vehicle.FullRotation = nearestRot8;
