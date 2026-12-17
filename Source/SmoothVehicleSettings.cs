@@ -15,6 +15,10 @@ namespace CH4AcKO3.VehicleTurretStabilizer
         public bool enablePhysicsEngine = true;
         public bool enableArrivalHandbrakeDrift = false;
         public bool enableSuspensionRecoil = true;
+        public float normalBuildingDamage = 0f;
+        public float normalPawnDamage = 0f;
+        public float ramBuildingDamage = 1f;
+        public float ramPawnDamage = 1f;
         public bool enableRamDamage = true;
         public bool enableCrewCollisionDamage = true;
         public bool enableRoofCollapsePhysics = true;
@@ -43,6 +47,10 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             Scribe_Values.Look(ref enablePhysicsEngine, "enablePhysicsEngine", true);
             Scribe_Values.Look(ref enableArrivalHandbrakeDrift, "enableArrivalHandbrakeDrift", false);
             Scribe_Values.Look(ref enableSuspensionRecoil, "enableSuspensionRecoil", true);
+            Scribe_Values.Look(ref normalBuildingDamage, "normalBuildingDamage", 0f);
+            Scribe_Values.Look(ref normalPawnDamage, "normalPawnDamage", 0f);
+            Scribe_Values.Look(ref ramBuildingDamage, "ramBuildingDamage", 1f);
+            Scribe_Values.Look(ref ramPawnDamage, "ramPawnDamage", 1f);
             Scribe_Values.Look(ref enableRamDamage, "enableRamDamage", true);
             Scribe_Values.Look(ref enableCrewCollisionDamage, "enableCrewCollisionDamage", true);
             Scribe_Values.Look(ref enableRoofCollapsePhysics, "enableRoofCollapsePhysics", true);
@@ -143,6 +151,12 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             Widgets.EndScrollView();
         }
 
+        private static void DamageSlider(Listing_Standard listing, string key, ref float value)
+        {
+            listing.Label($"{key.TranslateSimple()}  {Mathf.RoundToInt(value * 100f)}%");
+            value = Mathf.RoundToInt(listing.Slider(value, 0f, 1f) * 100f) / 100f;
+        }
+
         private static void DrawPhysicsTab(Listing_Standard listing)
         {
             DrawSectionHeader(listing, "VehiclePhysics_Driving".TranslateSimple());
@@ -174,6 +188,10 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                 "VehiclePhysics_Damage".TranslateSimple(),
                 ref Settings.enableRamDamage,
                 "VehiclePhysics_DamageHint".TranslateSimple());
+            DamageSlider(listing, "VehiclePhysics_NormalBuildingDamage", ref Settings.normalBuildingDamage);
+            DamageSlider(listing, "VehiclePhysics_NormalPawnDamage", ref Settings.normalPawnDamage);
+            DamageSlider(listing, "VehiclePhysics_RamBuildingDamage", ref Settings.ramBuildingDamage);
+            DamageSlider(listing, "VehiclePhysics_RamPawnDamage", ref Settings.ramPawnDamage);
             listing.CheckboxLabeled(
                 "VehiclePhysics_Crew".TranslateSimple(),
                 ref Settings.enableCrewCollisionDamage,

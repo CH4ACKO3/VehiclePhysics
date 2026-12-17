@@ -98,6 +98,10 @@
   <VehiclePhysics_Collisions>Столкновения и наезды</VehiclePhysics_Collisions>
   <VehiclePhysics_Damage>Физика столкновений и урон</VehiclePhysics_Damage>
   <VehiclePhysics_DamageHint>Энергия удара и броня влияют на урон машине и тряску камеры.</VehiclePhysics_DamageHint>
+  <VehiclePhysics_NormalBuildingDamage>Обычный режим · Урон постройкам</VehiclePhysics_NormalBuildingDamage>
+  <VehiclePhysics_NormalPawnDamage>Обычный режим · Урон персонажам и животным</VehiclePhysics_NormalPawnDamage>
+  <VehiclePhysics_RamBuildingDamage>Таран · Урон постройкам</VehiclePhysics_RamBuildingDamage>
+  <VehiclePhysics_RamPawnDamage>Таран · Урон персонажам и животным</VehiclePhysics_RamPawnDamage>
   <VehiclePhysics_Crew>Травмы экипажа при столкновении</VehiclePhysics_Crew>
   <VehiclePhysics_CrewHint>Если выключено, удары не оглушают и не ранят пассажиров. Урон машине и объектам снаружи не меняется.</VehiclePhysics_CrewHint>
   <VehiclePhysics_Roof>Защита при обвале крыши</VehiclePhysics_Roof>

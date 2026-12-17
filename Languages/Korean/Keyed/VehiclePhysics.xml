@@ -98,6 +98,10 @@
   <VehiclePhysics_Collisions>충돌과 깔림</VehiclePhysics_Collisions>
   <VehiclePhysics_Damage>충돌 물리 및 피해</VehiclePhysics_Damage>
   <VehiclePhysics_DamageHint>충격 에너지와 장갑에 따라 차량 피해와 화면 흔들림이 달라집니다.</VehiclePhysics_DamageHint>
+  <VehiclePhysics_NormalBuildingDamage>일반 모드 · 건물 피해</VehiclePhysics_NormalBuildingDamage>
+  <VehiclePhysics_NormalPawnDamage>일반 모드 · 폰 피해</VehiclePhysics_NormalPawnDamage>
+  <VehiclePhysics_RamBuildingDamage>충돌 모드 · 건물 피해</VehiclePhysics_RamBuildingDamage>
+  <VehiclePhysics_RamPawnDamage>충돌 모드 · 폰 피해</VehiclePhysics_RamPawnDamage>
   <VehiclePhysics_Crew>충돌 시 탑승자 부상</VehiclePhysics_Crew>
   <VehiclePhysics_CrewHint>끄면 충돌 시 탑승자가 기절하거나 다치지 않습니다. 차량과 외부 피해는 그대로입니다.</VehiclePhysics_CrewHint>
   <VehiclePhysics_Roof>지붕 붕괴 보호</VehiclePhysics_Roof>

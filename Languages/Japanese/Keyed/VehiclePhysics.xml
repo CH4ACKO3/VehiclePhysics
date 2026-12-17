@@ -98,6 +98,10 @@
   <VehiclePhysics_Collisions>衝突と轢過</VehiclePhysics_Collisions>
   <VehiclePhysics_Damage>衝突物理と衝撃ダメージ</VehiclePhysics_Damage>
   <VehiclePhysics_DamageHint>衝撃エネルギーと装甲で車両の損傷と画面の揺れが変わります。</VehiclePhysics_DamageHint>
+  <VehiclePhysics_NormalBuildingDamage>通常時 · 建物へのダメージ</VehiclePhysics_NormalBuildingDamage>
+  <VehiclePhysics_NormalPawnDamage>通常時 · ポーンへのダメージ</VehiclePhysics_NormalPawnDamage>
+  <VehiclePhysics_RamBuildingDamage>体当たり時 · 建物へのダメージ</VehiclePhysics_RamBuildingDamage>
+  <VehiclePhysics_RamPawnDamage>体当たり時 · ポーンへのダメージ</VehiclePhysics_RamPawnDamage>
   <VehiclePhysics_Crew>衝突時の乗員負傷</VehiclePhysics_Crew>
   <VehiclePhysics_CrewHint>オフにすると衝突で乗員が気絶したり負傷したりしません。車両と外部へのダメージは変わりません。</VehiclePhysics_CrewHint>
   <VehiclePhysics_Roof>屋根崩落時の保護</VehiclePhysics_Roof>

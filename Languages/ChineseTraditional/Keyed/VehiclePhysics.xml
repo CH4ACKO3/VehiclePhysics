@@ -98,6 +98,10 @@
   <VehiclePhysics_Collisions>碰撞與碾壓物理</VehiclePhysics_Collisions>
   <VehiclePhysics_Damage>啟用物理碰撞與高速撞擊動能傷害</VehiclePhysics_Damage>
   <VehiclePhysics_DamageHint>按動能與裝甲厚度結算撞牆、撞車、撞建築的反衝傷害與鏡頭震動。</VehiclePhysics_DamageHint>
+  <VehiclePhysics_NormalBuildingDamage>普通模式 · 建築傷害</VehiclePhysics_NormalBuildingDamage>
+  <VehiclePhysics_NormalPawnDamage>普通模式 · 生物傷害</VehiclePhysics_NormalPawnDamage>
+  <VehiclePhysics_RamBuildingDamage>撞擊模式 · 建築傷害</VehiclePhysics_RamBuildingDamage>
+  <VehiclePhysics_RamPawnDamage>撞擊模式 · 生物傷害</VehiclePhysics_RamPawnDamage>
   <VehiclePhysics_Crew>乘員碰撞傷害</VehiclePhysics_Crew>
   <VehiclePhysics_CrewHint>關閉後，碰撞不會再使車內乘員眩暈或受傷。載具和車外目標仍按原設定結算傷害。</VehiclePhysics_CrewHint>
   <VehiclePhysics_Roof>啟用載具屋頂坍塌物理減傷與防卡模</VehiclePhysics_Roof>

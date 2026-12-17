@@ -82,6 +82,10 @@ namespace CH4AcKO3.VehicleTurretStabilizer
 
         // Active navigation & multi-leg waypoint queue
         public bool HasActiveOrder;
+        public float BuildingDamageScale => HasActiveOrder && CurrentLeg.AllowCollision
+            ? SmoothVehicleMod.Settings.ramBuildingDamage : SmoothVehicleMod.Settings.normalBuildingDamage;
+        public float PawnDamageScale => HasActiveOrder && CurrentLeg.AllowCollision
+            ? SmoothVehicleMod.Settings.ramPawnDamage : SmoothVehicleMod.Settings.normalPawnDamage;
         public VehicleNavLeg CurrentLeg;
         public bool EnteringQueuedTurn;
         public readonly List<VehicleNavLeg> QueuedLegs = new(16);
@@ -2808,6 +2812,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             }
             else if (body.HasActiveOrder &&
                      ((allowCollision && hit.Kind == ObbHitKind.IndestructibleWall) ||
+                      (body.BuildingDamageScale <= 0f && (blockedByWall || hit.HitThing is Building && hit.Kind == ObbHitKind.DestructibleObstacle)) ||
                       (!SmoothVehicleMod.Settings.enableRamDamage &&
                        (blockedByTree || blockedByWall || hit.Kind == ObbHitKind.DestructibleObstacle))))
             {
@@ -2898,6 +2903,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                     float wallScrape = Mathf.Clamp((ke * (willSlide ? 1.4f : 2.6f)) / Mathf.Pow(hardness, 0.7f), 2f, willSlide ? 24f : 60f);
                     if (VehicleCollisionPhysics.IsNaturalRock(wallBld)) wallScrape *= 0.25f;
 
+                    wallScrape *= body.BuildingDamageScale;
                     if (wallScrape >= 2f && wallBld.def.destroyable && wallBld.def.useHitPoints)
                     {
                         wallBld.TakeDamage(new DamageInfo(DamageDefOf.Blunt, wallScrape, 0.25f, -1f, vehicle));
@@ -2972,7 +2978,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             }
 
             // 7. Vanilla pawn run-over fallback (only when our physical entity collision engine is disabled)
-            if (!SmoothVehicleMod.Settings.enableEntityCollisionPhysics &&
+            if (!SmoothVehicleMod.Settings.enableEntityCollisionPhysics && body.PawnDamageScale > 0f &&
                 VehicleMod.settings.main.runOverPawns &&
                 (allowCollision || Mathf.Abs(body.ForwardSpeed) > 2.2f) &&
                 curTick - body.LastCollisionCheckTick >= 6)

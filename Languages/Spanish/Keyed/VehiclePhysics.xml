@@ -98,6 +98,10 @@
   <VehiclePhysics_Collisions>Colisiones y atropellos</VehiclePhysics_Collisions>
   <VehiclePhysics_Damage>Física y daño por colisión</VehiclePhysics_Damage>
   <VehiclePhysics_DamageHint>La energía del impacto y el blindaje afectan al daño y la vibración de la cámara.</VehiclePhysics_DamageHint>
+  <VehiclePhysics_NormalBuildingDamage>Normal · Daño a edificios</VehiclePhysics_NormalBuildingDamage>
+  <VehiclePhysics_NormalPawnDamage>Normal · Daño a personajes y animales</VehiclePhysics_NormalPawnDamage>
+  <VehiclePhysics_RamBuildingDamage>Embestida · Daño a edificios</VehiclePhysics_RamBuildingDamage>
+  <VehiclePhysics_RamPawnDamage>Embestida · Daño a personajes y animales</VehiclePhysics_RamPawnDamage>
   <VehiclePhysics_Crew>Lesiones de la tripulación por colisión</VehiclePhysics_Crew>
   <VehiclePhysics_CrewHint>Si se desactiva, las colisiones no aturden ni hieren a los ocupantes. El resto de daños no cambia.</VehiclePhysics_CrewHint>
   <VehiclePhysics_Roof>Protección ante derrumbes</VehiclePhysics_Roof>

@@ -98,6 +98,10 @@
   <VehiclePhysics_Collisions>Collisions et écrasement</VehiclePhysics_Collisions>
   <VehiclePhysics_Damage>Physique et dégâts de collision</VehiclePhysics_Damage>
   <VehiclePhysics_DamageHint>L’énergie du choc et le blindage influencent les dégâts et les secousses de la caméra.</VehiclePhysics_DamageHint>
+  <VehiclePhysics_NormalBuildingDamage>Normal · Dégâts aux bâtiments</VehiclePhysics_NormalBuildingDamage>
+  <VehiclePhysics_NormalPawnDamage>Normal · Dégâts aux personnages et animaux</VehiclePhysics_NormalPawnDamage>
+  <VehiclePhysics_RamBuildingDamage>Éperonnage · Dégâts aux bâtiments</VehiclePhysics_RamBuildingDamage>
+  <VehiclePhysics_RamPawnDamage>Éperonnage · Dégâts aux personnages et animaux</VehiclePhysics_RamPawnDamage>
   <VehiclePhysics_Crew>Blessures de l’équipage en cas de collision</VehiclePhysics_Crew>
   <VehiclePhysics_CrewHint>Si désactivé, les chocs ne blessent ni n’étourdissent les occupants. Les autres dégâts restent inchangés.</VehiclePhysics_CrewHint>
   <VehiclePhysics_Roof>Protection contre les effondrements</VehiclePhysics_Roof>

@@ -98,6 +98,10 @@
   <VehiclePhysics_Collisions>Kollisionen und Überfahren</VehiclePhysics_Collisions>
   <VehiclePhysics_Damage>Kollisionen und Aufprallschaden</VehiclePhysics_Damage>
   <VehiclePhysics_DamageHint>Aufprallenergie und Panzerung bestimmen Schaden und Kamerawackeln.</VehiclePhysics_DamageHint>
+  <VehiclePhysics_NormalBuildingDamage>Normal · Gebäudeschaden</VehiclePhysics_NormalBuildingDamage>
+  <VehiclePhysics_NormalPawnDamage>Normal · Schaden an Figuren</VehiclePhysics_NormalPawnDamage>
+  <VehiclePhysics_RamBuildingDamage>Rammen · Gebäudeschaden</VehiclePhysics_RamBuildingDamage>
+  <VehiclePhysics_RamPawnDamage>Rammen · Schaden an Figuren</VehiclePhysics_RamPawnDamage>
   <VehiclePhysics_Crew>Verletzungen der Besatzung bei Unfällen</VehiclePhysics_Crew>
   <VehiclePhysics_CrewHint>Ausgeschaltet werden Insassen bei einem Aufprall weder betäubt noch verletzt. Sonstige Schäden bleiben gleich.</VehiclePhysics_CrewHint>
   <VehiclePhysics_Roof>Schutz bei Dacheinsturz</VehiclePhysics_Roof>

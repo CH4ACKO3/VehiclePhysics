@@ -98,6 +98,10 @@
   <VehiclePhysics_Collisions>Collisions and runovers</VehiclePhysics_Collisions>
   <VehiclePhysics_Damage>Collision physics and impact damage</VehiclePhysics_Damage>
   <VehiclePhysics_DamageHint>Impact energy and armor affect vehicle damage and camera shake.</VehiclePhysics_DamageHint>
+  <VehiclePhysics_NormalBuildingDamage>Normal · Building damage</VehiclePhysics_NormalBuildingDamage>
+  <VehiclePhysics_NormalPawnDamage>Normal · Pawn damage</VehiclePhysics_NormalPawnDamage>
+  <VehiclePhysics_RamBuildingDamage>Ramming · Building damage</VehiclePhysics_RamBuildingDamage>
+  <VehiclePhysics_RamPawnDamage>Ramming · Pawn damage</VehiclePhysics_RamPawnDamage>
   <VehiclePhysics_Crew>Crew injuries in collisions</VehiclePhysics_Crew>
   <VehiclePhysics_CrewHint>When off, impacts cannot stun or injure occupants. Damage outside the vehicle is unchanged.</VehiclePhysics_CrewHint>
   <VehiclePhysics_Roof>Protection from collapsing roofs</VehiclePhysics_Roof>

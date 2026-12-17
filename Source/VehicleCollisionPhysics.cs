@@ -293,13 +293,12 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             }
             selfDmg = Mathf.Clamp(selfDmg, 0f, 24f / Mathf.Sqrt(multiDiv));
 
-            outcome.TargetDamage = directDmg;
             outcome.VehicleSelfDamage = selfDmg;
 
             if (applyDamage && SmoothVehicleMod.Settings.enableRamDamage)
             {
                 float ap = Mathf.Clamp(0.20f + effectiveMassForWear * 0.05f, 0.20f, 0.85f);
-                float dealtSum = ApplyStructuralDamageWithPropagation(
+                outcome.TargetDamage = ApplyStructuralDamageWithPropagation(
                     forceSource, target, rawPushDmg, directDmg, neighborCount, totalSink, ap);
 
                 if (selfDmg >= 0.75f)
@@ -474,13 +473,12 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                             / (multiCellDiv * (1f + armorNorm * 0.55f));
             selfDmg = Mathf.Clamp(selfDmg, 0f, 115f / Mathf.Sqrt(multiCellDiv));
 
-            outcome.TargetDamage = directDmg;
             outcome.VehicleSelfDamage = selfDmg;
 
             if (applyDamage && SmoothVehicleMod.Settings.enableRamDamage)
             {
                 float armorPen = Mathf.Clamp(0.25f + massTon * 0.10f + effectiveContactSpeed * 0.04f, 0.25f, 1.2f);
-                float dealtSum = ApplyStructuralDamageWithPropagation(
+                outcome.TargetDamage = ApplyStructuralDamageWithPropagation(
                     vehicle, target, rawTargetDmg, directDmg, neighborCount, totalSink, armorPen);
 
                 if (selfDmg >= 1.25f)
@@ -712,6 +710,13 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             float totalSink,
             float armorPen)
         {
+            if (primaryTarget is Building)
+            {
+                float scale = VehiclePhysicsEngine.GetBody(vehicle).BuildingDamageScale;
+                if (scale <= 0f) return 0f;
+                directDmg *= scale;
+                rawTotalDmg *= scale;
+            }
             float totalDealt = 0f;
 
             if (directDmg >= 1.0f && primaryTarget != null && !primaryTarget.Destroyed && primaryTarget.def != null && primaryTarget.def.destroyable)
