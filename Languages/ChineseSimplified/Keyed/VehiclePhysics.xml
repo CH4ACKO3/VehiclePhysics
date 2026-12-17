@@ -102,6 +102,8 @@
   <VehiclePhysics_NormalPawnDamage>普通模式 · 生物伤害</VehiclePhysics_NormalPawnDamage>
   <VehiclePhysics_RamBuildingDamage>撞击模式 · 建筑伤害</VehiclePhysics_RamBuildingDamage>
   <VehiclePhysics_RamPawnDamage>撞击模式 · 生物伤害</VehiclePhysics_RamPawnDamage>
+  <VehiclePhysics_FriendlyDamage>友军碰撞伤害</VehiclePhysics_FriendlyDamage>
+  <VehiclePhysics_FriendlyDamageHint>关闭后，碰撞不会伤害己方和盟友的人员、动物及载具。建筑伤害和乘员自伤另行设置。</VehiclePhysics_FriendlyDamageHint>
   <VehiclePhysics_Crew>乘员碰撞伤害</VehiclePhysics_Crew>
   <VehiclePhysics_CrewHint>关闭后，碰撞不会再使车内乘员眩晕或受伤。载具和车外目标仍按原设置结算伤害。</VehiclePhysics_CrewHint>
   <VehiclePhysics_Roof>启用载具屋顶坍塌物理减伤与防卡模</VehiclePhysics_Roof>
@@ -148,6 +150,8 @@
   <VehiclePhysics_AreaHint>Shift + 拖拽框选：加入区域摧毁队列</VehiclePhysics_AreaHint>
   <VehiclePhysics_Collision>碰撞碾压</VehiclePhysics_Collision>
   <VehiclePhysics_CollisionHint>开启后允许碾压低矮掩体并撞击/推倒建筑与山岩（按住 {0} + 右键可临时生效；{1} + 右键追加路径点）。</VehiclePhysics_CollisionHint>
+  <VehiclePhysics_SpeedLimit>限速</VehiclePhysics_SpeedLimit>
+  <VehiclePhysics_SpeedLimitHint>拖动设置前进和倒车的最高速度百分比。</VehiclePhysics_SpeedLimitHint>
   <VehiclePhysics_Full>全速模式</VehiclePhysics_Full>
   <VehiclePhysics_FullHint>开启后到达目标点时不提前减速，以全油门冲过目标点后惯性滑停，并自动包含碰撞碾压（按住 Alt + 右键可临时生效）。</VehiclePhysics_FullHint>
   <VehiclePhysics_Reverse>倒车移动</VehiclePhysics_Reverse>

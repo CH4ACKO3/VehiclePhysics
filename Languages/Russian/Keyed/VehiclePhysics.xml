@@ -102,6 +102,8 @@
   <VehiclePhysics_NormalPawnDamage>Обычный режим · Урон персонажам и животным</VehiclePhysics_NormalPawnDamage>
   <VehiclePhysics_RamBuildingDamage>Таран · Урон постройкам</VehiclePhysics_RamBuildingDamage>
   <VehiclePhysics_RamPawnDamage>Таран · Урон персонажам и животным</VehiclePhysics_RamPawnDamage>
+  <VehiclePhysics_FriendlyDamage>Урон своим при столкновении</VehiclePhysics_FriendlyDamage>
+  <VehiclePhysics_FriendlyDamageHint>Отключите, чтобы защитить своих и союзных персонажей, животных и транспорт. Урон зданиям и травмы экипажа настраиваются отдельно.</VehiclePhysics_FriendlyDamageHint>
   <VehiclePhysics_Crew>Травмы экипажа при столкновении</VehiclePhysics_Crew>
   <VehiclePhysics_CrewHint>Если выключено, удары не оглушают и не ранят пассажиров. Урон машине и объектам снаружи не меняется.</VehiclePhysics_CrewHint>
   <VehiclePhysics_Roof>Защита при обвале крыши</VehiclePhysics_Roof>
@@ -148,6 +150,8 @@
   <VehiclePhysics_AreaHint>Shift + рамка: добавить цели зоны</VehiclePhysics_AreaHint>
   <VehiclePhysics_Collision>Разрешить столкновения</VehiclePhysics_Collision>
   <VehiclePhysics_CollisionHint>Разрешает переезд низких препятствий и столкновения со зданиями и скалами. {0} + ПКМ для одного приказа, {1} + ПКМ добавляет точку пути.</VehiclePhysics_CollisionHint>
+  <VehiclePhysics_SpeedLimit>Лимит скорости</VehiclePhysics_SpeedLimit>
+  <VehiclePhysics_SpeedLimitHint>Задайте процент от максимальной скорости переднего и заднего хода.</VehiclePhysics_SpeedLimitHint>
   <VehiclePhysics_Full>Полный ход</VehiclePhysics_Full>
   <VehiclePhysics_FullHint>Проехать точку на полном ходу и остановиться накатом. Столкновения разрешены. Alt + ПКМ для одного приказа.</VehiclePhysics_FullHint>
   <VehiclePhysics_Reverse>Задний ход</VehiclePhysics_Reverse>

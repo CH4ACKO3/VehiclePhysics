@@ -102,6 +102,8 @@
   <VehiclePhysics_NormalPawnDamage>Normal · Pawn damage</VehiclePhysics_NormalPawnDamage>
   <VehiclePhysics_RamBuildingDamage>Ramming · Building damage</VehiclePhysics_RamBuildingDamage>
   <VehiclePhysics_RamPawnDamage>Ramming · Pawn damage</VehiclePhysics_RamPawnDamage>
+  <VehiclePhysics_FriendlyDamage>Friendly collision damage</VehiclePhysics_FriendlyDamage>
+  <VehiclePhysics_FriendlyDamageHint>Turn off to protect your own and allied pawns, animals and vehicles in collisions. Building damage and crew injuries have separate settings.</VehiclePhysics_FriendlyDamageHint>
   <VehiclePhysics_Crew>Crew injuries in collisions</VehiclePhysics_Crew>
   <VehiclePhysics_CrewHint>When off, impacts cannot stun or injure occupants. Damage outside the vehicle is unchanged.</VehiclePhysics_CrewHint>
   <VehiclePhysics_Roof>Protection from collapsing roofs</VehiclePhysics_Roof>
@@ -148,6 +150,8 @@
   <VehiclePhysics_AreaHint>Shift + drag to queue area targets</VehiclePhysics_AreaHint>
   <VehiclePhysics_Collision>Allow collisions</VehiclePhysics_Collision>
   <VehiclePhysics_CollisionHint>Drive through low obstacles and collide with buildings or rocks. {0} + right-click for one order. {1} + right-click adds a waypoint.</VehiclePhysics_CollisionHint>
+  <VehiclePhysics_SpeedLimit>Speed limit</VehiclePhysics_SpeedLimit>
+  <VehiclePhysics_SpeedLimitHint>Drag to set a percentage of the top speed in each direction.</VehiclePhysics_SpeedLimitHint>
   <VehiclePhysics_Full>Full speed</VehiclePhysics_Full>
   <VehiclePhysics_FullHint>Pass the destination at full speed and coast to a stop. Includes collisions. Alt + right-click for one order.</VehiclePhysics_FullHint>
   <VehiclePhysics_Reverse>Reverse</VehiclePhysics_Reverse>

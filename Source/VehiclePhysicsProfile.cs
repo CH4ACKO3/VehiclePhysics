@@ -301,6 +301,10 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             else if (vfAccelStat > 0.01f)
             {
                 float statScale = Mathf.Clamp(vfAccelStat / 0.08f, 0.70f, 1.60f);
+                // Preserve upgrade deltas when both values fall below the normal scaling floor.
+                float stock = vehicle.VehicleDef.GetStatValueAbstract(VehicleStatDefOf.AccelerationRate);
+                if (stock > 0.01f && stock < 0.056f)
+                    statScale = Mathf.Clamp(0.70f * vfAccelStat / stock, 0.70f, 1.60f);
                 maxAccel *= Mathf.Lerp(1f, statScale, 0.35f);
             }
 

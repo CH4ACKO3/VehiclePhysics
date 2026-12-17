@@ -97,6 +97,9 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             Patch(harmony, AccessTools.Method(typeof(VehicleOrientationController), nameof(VehicleOrientationController.StopTargeting)),
                 postfix: new HarmonyMethod(typeof(VehicleOrderUI), nameof(Orientation_StopTargeting_Postfix)));
 
+            Patch(harmony, AccessTools.Method(typeof(VehiclePawn), nameof(VehiclePawn.ExposeData)),
+                postfix: new HarmonyMethod(typeof(VehicleOrderUI), nameof(ExposeSpeedLimit)));
+
             Patch(harmony, AccessTools.Method(typeof(VehiclePawn), nameof(VehiclePawn.GetGizmos)),
                 postfix: new HarmonyMethod(typeof(VehicleOrderUI), nameof(VehiclePawn_GetGizmos_Postfix)));
 
@@ -1250,6 +1253,27 @@ namespace CH4AcKO3.VehicleTurretStabilizer
 
         // ==================== GIZMO TOGGLES & FLOAT MENU ====================
 
+        private static void ExposeSpeedLimit(VehiclePawn __instance)
+        {
+            if (Scribe.mode == LoadSaveMode.Saving || Scribe.mode == LoadSaveMode.LoadingVars)
+            {
+                var body = VehiclePhysicsEngine.GetBody(__instance);
+                Scribe_Values.Look(ref body.SpeedLimit, "vehiclePhysicsSpeedLimit", 1f);
+                body.SpeedLimit = Mathf.Clamp(body.SpeedLimit, 0.1f, 1f);
+            }
+        }
+
+        private sealed class SpeedLimitGizmo(VehiclePhysicsBody body) : Gizmo_Slider
+        {
+            protected override string Title => "VehiclePhysics_SpeedLimit".TranslateSimple();
+            protected override string GetTooltip() => "VehiclePhysics_SpeedLimitHint".TranslateSimple();
+            protected override bool IsDraggable => true;
+            protected override FloatRange DragRange => new FloatRange(0.1f, 1f);
+            protected override float ValuePercent => body.SpeedLimit;
+            protected override float Target { get => body.SpeedLimit; set => body.SpeedLimit = value; }
+            protected override bool DraggingBar { get => body.DraggingSpeedLimit; set => body.DraggingSpeedLimit = value; }
+        }
+
         private static void VehiclePawn_GetGizmos_Postfix(VehiclePawn __instance, ref IEnumerable<Gizmo> __result)
         {
             if (!VehiclePhysicsEngine.Enabled ||
@@ -1345,6 +1369,8 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             bool swap = SmoothVehicleMod.Settings.swapShiftAndCtrlModifiers;
             string colKey = swap ? "Shift" : "Ctrl";
             string qKey = swap ? "Ctrl" : "Shift";
+
+            yield return new SpeedLimitGizmo(body);
 
             yield return new Command_Toggle
             {

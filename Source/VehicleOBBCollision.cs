@@ -145,7 +145,8 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             float halfW,
             float halfL,
             bool allowRamDestructibles = false,
-            System.Collections.Generic.HashSet<int> overrideCrushIds = null)
+            System.Collections.Generic.HashSet<int> overrideCrushIds = null,
+            bool checkGatePassage = false)
         {
             ObbCollisionResult res = default;
             if (map == null)
@@ -208,6 +209,13 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                         if (!blocks && edifice is Building_Door door && !door.Open && !door.CanPhysicallyPass(self))
                         {
                             blocks = true;
+                        }
+                        // The gate's invisible barrier stays up until every section is fully open.
+                        if (!blocks && checkGatePassage && edifice.def.defName == "AVG_AdaptiveVehicleGate")
+                        {
+                            var contents = map.thingGrid.ThingsListAtFast(cell);
+                            for (int i = 0; i < contents.Count; i++)
+                                if (contents[i].def.defName == "AVG_ClosedGateBarrier") { blocks = true; break; }
                         }
                         if (blocks)
                         {

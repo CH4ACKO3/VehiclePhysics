@@ -102,6 +102,8 @@
   <VehiclePhysics_NormalPawnDamage>일반 모드 · 폰 피해</VehiclePhysics_NormalPawnDamage>
   <VehiclePhysics_RamBuildingDamage>충돌 모드 · 건물 피해</VehiclePhysics_RamBuildingDamage>
   <VehiclePhysics_RamPawnDamage>충돌 모드 · 폰 피해</VehiclePhysics_RamPawnDamage>
+  <VehiclePhysics_FriendlyDamage>아군 충돌 피해</VehiclePhysics_FriendlyDamage>
+  <VehiclePhysics_FriendlyDamageHint>끄면 아군과 동맹의 인원, 동물, 차량이 충돌 피해를 받지 않습니다. 건물 피해와 탑승자 부상은 별도로 설정합니다.</VehiclePhysics_FriendlyDamageHint>
   <VehiclePhysics_Crew>충돌 시 탑승자 부상</VehiclePhysics_Crew>
   <VehiclePhysics_CrewHint>끄면 충돌 시 탑승자가 기절하거나 다치지 않습니다. 차량과 외부 피해는 그대로입니다.</VehiclePhysics_CrewHint>
   <VehiclePhysics_Roof>지붕 붕괴 보호</VehiclePhysics_Roof>
@@ -148,6 +150,8 @@
   <VehiclePhysics_AreaHint>Shift + 드래그로 영역 대상 추가</VehiclePhysics_AreaHint>
   <VehiclePhysics_Collision>충돌 허용</VehiclePhysics_Collision>
   <VehiclePhysics_CollisionHint>낮은 장애물을 넘고 건물이나 바위와 충돌합니다. {0} + 우클릭으로 한 번만 적용하고 {1} + 우클릭으로 경유지를 추가합니다.</VehiclePhysics_CollisionHint>
+  <VehiclePhysics_SpeedLimit>속도 제한</VehiclePhysics_SpeedLimit>
+  <VehiclePhysics_SpeedLimitHint>드래그하여 전진 및 후진 최고 속도의 비율을 설정합니다.</VehiclePhysics_SpeedLimitHint>
   <VehiclePhysics_Full>전속력</VehiclePhysics_Full>
   <VehiclePhysics_FullHint>목적지를 전속력으로 지나 관성으로 멈춥니다. 충돌도 허용합니다. Alt + 우클릭으로 한 번만 적용합니다.</VehiclePhysics_FullHint>
   <VehiclePhysics_Reverse>후진</VehiclePhysics_Reverse>

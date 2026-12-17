@@ -79,6 +79,8 @@ namespace CH4AcKO3.VehicleTurretStabilizer
         public bool ToggleCollisionMode;
         public bool ToggleFullSpeedMode;
         public bool ToggleReverseMode;
+        public float SpeedLimit = 1f;
+        public bool DraggingSpeedLimit;
 
         // Active navigation & multi-leg waypoint queue
         public bool HasActiveOrder;
@@ -91,6 +93,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
         public readonly List<VehicleNavLeg> QueuedLegs = new(16);
 
         public bool BrakingToHalt;
+        public int HandbrakeCells = -1;
         public int PassiveCoastTicks;
         public int PassiveChainForceTicks;
         public int ActivePushingTicks;
@@ -168,6 +171,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             CurrentLeg.TargetThing = null;
             QueuedLegs.Clear();
             BrakingToHalt = false;
+            HandbrakeCells = -1;
             FromVfGotoJob = false;
             AligningFinalHeading = false;
             DriftPhase = ArrivalDriftPhase.None;
@@ -252,6 +256,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
     public static class VehiclePhysicsEngine
     {
         private const float FixedDt = 1f / 60f;
+        private const float WheelGripLimit = 2.45f;
 
         private static readonly ConditionalWeakTable<VehiclePawn, VehiclePhysicsBody> Bodies = new();
         private static readonly List<Thing> ScratchCollisionTargets = new(32);
@@ -273,7 +278,12 @@ namespace CH4AcKO3.VehicleTurretStabilizer
         private static readonly AccessTools.FieldRef<VehiclePathFollower, LocalTargetInfo> RefPatherDest =
             AccessTools.FieldRefAccess<VehiclePathFollower, LocalTargetInfo>("destination");
 
+        [ThreadStatic] private static (VehiclePathFollower Pather, PathOrderData Order) pendingOrder;
         private static Action<VehiclePathFollower> DelegatePatherArrived;
+        private static readonly Type UtilityVehicle = AccessTools.TypeByName("UtilityVehicles.CompUtilityVehicle");
+        private static readonly System.Reflection.MethodInfo AutoDriving = UtilityVehicle?.GetProperty("IsAutoDriving", AccessTools.all)?.GetGetMethod(true);
+        private static readonly Type WorkTrips = AccessTools.TypeByName("WOR.Wheels");
+        private static readonly System.Reflection.MethodInfo TripOfVehicle = WorkTrips?.GetMethod("TripOfVehicle", new[] { typeof(Pawn) });
         private static bool internalStopDeadGuard;
         private static bool internalVfMovingCheckGuard;
         private static bool inJobGiverAwaitOrders;
@@ -480,6 +490,9 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                 DelegatePatherArrived = AccessTools.MethodDelegate<Action<VehiclePathFollower>>(mArrived);
             }
 
+            harmony.Patch(AccessTools.Method(typeof(VehiclePathFollower), nameof(VehiclePathFollower.TryOrderMoveTo)),
+                prefix: new HarmonyMethod(typeof(VehiclePhysicsEngine), nameof(BeginOrder)),
+                finalizer: new HarmonyMethod(typeof(VehiclePhysicsEngine), nameof(EndOrder)));
             Patch(harmony, AccessTools.Method(typeof(VehiclePathFollower), nameof(VehiclePathFollower.StartPath),
                     new[] { typeof(LocalTargetInfo), typeof(PathEndMode), typeof(bool) }),
                 prefix: new HarmonyMethod(typeof(VehiclePhysicsEngine), nameof(StartPath_Prefix)));
@@ -1069,6 +1082,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             body.MoveOwner = VehicleMoveOwner.Physics;
             body.HasContinuousPose = true;
             body.HasActiveOrder = true;
+            body.HandbrakeCells = -1;
             body.BrakingToHalt = false;
             body.AligningFinalHeading = false;
             body.DriftPhase = ArrivalDriftPhase.None;
@@ -1806,8 +1820,47 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             {
                 return true;
             }
+            // Fleet routing needs VF path nodes. Work trips treat prolonged low-speed manoeuvres as a stalled route.
+            if (AutoDriving != null && vehicle.GetComp(UtilityVehicle) is ThingComp rig && AutoDriving.Invoke(rig, null) is true)
+                return true;
+            if (TripOfVehicle != null && vehicle.CurJob?.playerForced != true &&
+                vehicle.Map.GetComponent(WorkTrips) is MapComponent trips && TripOfVehicle.Invoke(trips, new object[] { vehicle }) != null)
+                return true;
             return false;
         }
+
+        // VF can start the Goto job synchronously before it writes endRot.
+        private static bool BeginOrder(VehiclePathFollower __instance, in PathOrderData data, ref bool __result,
+            out (VehiclePathFollower, PathOrderData) __state)
+        {
+            __state = pendingOrder;
+            pendingOrder = (__instance, data);
+            VehiclePawn vehicle = __instance.vehicle;
+            if (vehicle.CurJobDef != JobDefOf.Goto || !Bodies.TryGetValue(vehicle, out var body) ||
+                body.MoveOwner != VehicleMoveOwner.Physics || !body.FromVfGotoJob || !body.HasActiveOrder ||
+                !KeyBindingDefOf.QueueOrder.IsDownEvent || !SupportsPhysics(vehicle))
+                return true;
+
+            // VF drains its queue only while following a native path.
+            IntVec3 cell = data.destination;
+            if (data.exitMapOnArrival || ShouldDeferToVanillaVf(vehicle, cell, PathEndMode.OnCell))
+                return true;
+
+            __result = OrderMoveLeg(vehicle, new VehicleNavLeg
+            {
+                DestPos = new Vector2(cell.x + 0.5f, cell.z + 0.5f),
+                HasDestHeading = data.endRotation.IsValid,
+                DestHeadingDeg = data.endRotation.IsValid ? data.endRotation.AsAngle : 0f
+            }, appendQueue: true, fromVfGoto: true);
+            if (__result)
+            {
+                RefPatherDest(__instance) = cell;
+                RefPatherEndRot(__instance) = data.endRotation;
+            }
+            return false;
+        }
+
+        private static void EndOrder((VehiclePathFollower, PathOrderData) __state) => pendingOrder = __state;
 
         private static bool StartPath_Prefix(VehiclePathFollower __instance, LocalTargetInfo dest, PathEndMode peMode, bool ignoreReachability)
         {
@@ -1864,7 +1917,8 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                 ? dest.Thing.DrawPos
                 : dest.CenterVector3;
             Vector2 destPos = new Vector2(targetVec3.x, targetVec3.z);
-            Rot8 endRot = RefPatherEndRot(__instance);
+            Rot8 endRot = pendingOrder.Pather == __instance && dest.Cell == (IntVec3)pendingOrder.Order.destination
+                ? pendingOrder.Order.endRotation : RefPatherEndRot(__instance);
             float? endHeading = endRot.IsValid ? endRot.AsAngle : (float?)null;
 
             if (OrderStopAtPose(vehicle, destPos, endHeading, fromVfGoto: true))
@@ -1930,7 +1984,9 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                 body.LastTickSimulated = curTick;
                 return true;
             }
-            else if (body.MoveOwner == VehicleMoveOwner.None && !body.HasContinuousPose && !body.IsActiveOrCoasting)
+            else if (body.MoveOwner == VehicleMoveOwner.None && !body.IsActiveOrCoasting &&
+                     (!body.HasContinuousPose || (vehicle.VehicleDef.graphicData.drawRotated &&
+                       Rot8.FromAngle(body.HeadingDeg) != vehicle.FullRotation)))
             {
                 Vector3 tc = vehicle.TrueCenter();
                 body.Pos = new Vector2(tc.x, tc.z);
@@ -1954,7 +2010,9 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                 return false;
             }
 
-            if (body.HasActiveOrder && (!vehicle.Drafted || !vehicle.CanMoveFinal))
+            // Raid AI can replace Goto with Wait_Combat without stopping the vehicle pather.
+            if (body.HasActiveOrder && (!vehicle.Drafted || !vehicle.CanMoveFinal ||
+                (body.FromVfGotoJob && vehicle.CurJobDef == JobDefOf.Wait_Combat)))
             {
                 OrderBrakeStop(vehicle);
             }
@@ -2000,7 +2058,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             {
                 RefreshProfileIfNeeded(vehicle, body);
                 VehicleOBBCollision.ComputeObbAxes(body.HeadingDeg, out Vector2 sRight, out Vector2 sFwd);
-                VehicleEntityCollision.StepEntityCollisions(vehicle, body, body.Profile, body.Pos, body.HeadingDeg, sRight, sFwd, curTick, out _, out _, out _);
+                VehicleEntityCollision.StepEntityCollisions(vehicle, body, body.Profile, body.Pos, body.HeadingDeg, sRight, sFwd, curTick, out _, out _, out _, out _);
             }
 
             body.PrevPos = body.Pos;
@@ -2090,7 +2148,12 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             {
                 return false;
             }
+            if (body?.BrakingToHalt == true && body.HandbrakeCells >= 0)
+                return false;
+            bool handbrake = !inJobGiverAwaitOrders && body?.HasActiveOrder == true && VehicleMod.settings.main.useHandBrakes;
             OrderBrakeStop(__instance.vehicle);
+            if (handbrake && body.BrakingToHalt)
+                body.HandbrakeCells = 0;
             __instance.vehicle.EventRegistry[VehicleEventDefOf.Braking].ExecuteEvents();
             return false;
         }
@@ -2183,6 +2246,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
 
         private static void StepBodyTick(VehiclePawn vehicle, VehiclePhysicsBody body, int curTick)
         {
+            Job gotoJob = body.HasActiveOrder && body.FromVfGotoJob && vehicle.CurJobDef == JobDefOf.Goto ? vehicle.CurJob : null;
             RefreshProfileIfNeeded(vehicle, body);
             VehiclePhysicsProfile p = body.Profile;
             if (p.DriveType == VehicleDriveType.Unsupported)
@@ -2322,7 +2386,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             }
 
             if (body.HasActiveOrder && sameGearNextQueued && !body.CurrentLeg.FullSpeedArrival &&
-                !body.CurrentLeg.ForceReverse && throttle > 0f && body.ForwardSpeed > 0.5f &&
+                !body.CurrentLeg.ForceReverse && throttle >= 0f && body.ForwardSpeed > 0.5f &&
                 body.WaypointIndex >= body.Waypoints.Count - 1)
             {
                 LimitApproachSpeed(body, p, terrainSample, ref throttle, ref brake);
@@ -2371,7 +2435,8 @@ namespace CH4AcKO3.VehicleTurretStabilizer
 
             // 3. Single unified Newtonian rigid-body integration (zero forced velocity/position overrides!)
             float totalDragMult = terrainSample.RollingDragMult + body.LastFoliageDrag;
-            float maxSpd = (overdrive ? p.MaxSpeed * 1.18f : p.MaxSpeed) * terrainSample.MaxSpeedMult;
+            float engineTopSpeed = (overdrive ? p.MaxSpeed * 1.18f : p.MaxSpeed) * terrainSample.MaxSpeedMult;
+            float maxSpd = engineTopSpeed;
             float maxRevSpd = p.MaxReverseSpeed * terrainSample.MaxSpeedMult;
             float thrustScale = overdrive ? 1.28f : 1f;
 
@@ -2470,6 +2535,13 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             }
 
             // Longitudinal throttle, brake & rolling/aero drag
+            if (body.SpeedLimit < 1f && !passiveCoasting)
+            {
+                // Ease down to a lower setting without cancelling momentum in one tick.
+                float decel = p.MaxBrakeDecel * Mathf.Clamp(terrainSample.LateralGripMult, 0.55f, 1.15f) * FixedDt;
+                maxSpd = Mathf.Min(maxSpd, Mathf.Max(p.MaxSpeed * terrainSample.MaxSpeedMult * body.SpeedLimit, body.ForwardSpeed - decel));
+                maxRevSpd = Mathf.Min(maxRevSpd, Mathf.Max(maxRevSpd * body.SpeedLimit, -body.ForwardSpeed - decel));
+            }
             float accelCmd = 0f;
             if (brake > 0.01f)
             {
@@ -2531,7 +2603,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
 
             body.ForwardSpeed += accelCmd * FixedDt;
             float clampMaxFwd = passiveCoasting ? Mathf.Max(maxSpd, 10f) : maxSpd;
-            float clampMaxRev = passiveCoasting ? Mathf.Max(maxRevSpd, 10f) : maxRevSpd * 1.05f;
+            float clampMaxRev = passiveCoasting ? Mathf.Max(maxRevSpd, 10f) : maxRevSpd * (body.SpeedLimit < 1f ? 1f : 1.05f);
             body.ForwardSpeed = Mathf.Clamp(body.ForwardSpeed, -clampMaxRev, clampMaxFwd);
             body.Reversing = body.ForwardSpeed < -0.15f;
 
@@ -2541,7 +2613,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             {
                 float omegaRad = body.YawRateDeg * Mathf.Deg2Rad;
                 float centAcc = -body.ForwardSpeed * omegaRad;
-                float gripLimit = (p.DriveType == VehicleDriveType.Wheeled ? 2.45f : 3.55f) * terrainSample.LateralGripMult;
+                float gripLimit = (p.DriveType == VehicleDriveType.Wheeled ? WheelGripLimit : 3.55f) * terrainSample.LateralGripMult;
                 float excessCent = Mathf.Abs(centAcc) - gripLimit;
                 if (excessCent > 0f)
                 {
@@ -2562,7 +2634,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
 
             // Update live engine power output & load-scaled fuel multiplier
             float realLongAccelForPower = (body.ForwardSpeed - prevFwdSpeed) / FixedDt;
-            UpdateMovingEnginePower(vehicle, body, p, throttle, brake, overdrive, totalDragMult, realLongAccelForPower, maxSpd);
+            UpdateMovingEnginePower(vehicle, body, p, throttle, brake, overdrive, totalDragMult, realLongAccelForPower, engineTopSpeed);
 
             // 5. Proposed continuous position
             body.Velocity = forward * body.ForwardSpeed + right * body.LateralSpeed;
@@ -2671,13 +2743,25 @@ namespace CH4AcKO3.VehicleTurretStabilizer
 
             bool blockedByHeavyEntity = VehicleEntityCollision.StepEntityCollisions(
                 vehicle, body, p, proposedPos, nextHeading, right, forward, curTick,
-                out float heavyReboundSpd, out Vector2 heavyReboundNormal, out bool blockedByHostileEntity);
+                out float heavyReboundSpd, out Vector2 heavyReboundNormal, out bool blockedByHostileEntity, out bool blockedByProtected);
 
             bool allowCollision = (body.HasActiveOrder && body.CurrentLeg.AllowCollision) || passiveChain;
             HashSet<int> overrideIds = body.OverrideCrushThingIds.Count > 0 ? body.OverrideCrushThingIds : null;
             ObbCollisionResult hit = VehicleOBBCollision.CheckPose(
                 vehicle.Map, vehicle, proposedPos, nextHeading, p.HalfWidth, p.HalfLength,
-                allowRamDestructibles: allowCollision, overrideCrushIds: overrideIds);
+                allowRamDestructibles: allowCollision, overrideCrushIds: overrideIds, checkGatePassage: !allowCollision);
+
+            if (!allowCollision && body.HasActiveOrder && hit.HitThing is Building_Door gate &&
+                gate.def.defName == "AVG_AdaptiveVehicleGate" && gate.PawnCanOpen(vehicle) && !gate.IsForbiddenToPass(vehicle))
+            {
+                if (!gate.Open) gate.StartManualOpenBy(vehicle);
+                if (gate.Open)
+                {
+                    body.ForwardSpeed = body.LateralSpeed = body.YawRateDeg = 0f;
+                    body.Velocity = Vector2.zero;
+                    return;
+                }
+            }
 
             bool blockedBySurvivingTall = blockedByTree || blockedByChunk || blockedByHeavyEntity;
             float reboundSpd = (blockedByTree || blockedByChunk) ? treeReboundSpd : 0f;
@@ -2721,7 +2805,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                 {
                     hit = VehicleOBBCollision.CheckPose(
                         vehicle.Map, vehicle, proposedPos, nextHeading, p.HalfWidth, p.HalfLength,
-                        allowRamDestructibles: allowCollision, overrideCrushIds: overrideIds);
+                        allowRamDestructibles: allowCollision, overrideCrushIds: overrideIds, checkGatePassage: !allowCollision);
                 }
             }
 
@@ -2811,7 +2895,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                 }
             }
             else if (body.HasActiveOrder &&
-                     ((allowCollision && hit.Kind == ObbHitKind.IndestructibleWall) ||
+                     ((allowCollision && (blockedByProtected || hit.Kind == ObbHitKind.IndestructibleWall)) ||
                       (body.BuildingDamageScale <= 0f && (blockedByWall || hit.HitThing is Building && hit.Kind == ObbHitKind.DestructibleObstacle)) ||
                       (!SmoothVehicleMod.Settings.enableRamDamage &&
                        (blockedByTree || blockedByWall || hit.Kind == ObbHitKind.DestructibleObstacle))))
@@ -2989,7 +3073,10 @@ namespace CH4AcKO3.VehicleTurretStabilizer
 
             // 8. Step suspension spring & sync discrete RimWorld state
             StepSuspensionSpring(body, FixedDt);
+            IntVec3 beforeMove = vehicle.Position;
             SyncDiscreteVehicleState(vehicle, body);
+            if (body.HandbrakeCells >= 0 && body.BrakingToHalt && beforeMove != vehicle.Position)
+                body.HandbrakeCells++;
 
             body.LastRouteCell = vehicle.Position;
             body.LastRoutePos = body.Pos;
@@ -3019,8 +3106,14 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                 else if (++body.TicksWithoutProgress >= 240)
                 {
                     OrderBrakeStop(vehicle);
-                    return;
                 }
+            }
+
+            // A blocked route can end the physics order without completing the VF job.
+            if (gotoJob != null && !body.HasActiveOrder && vehicle.CurJob == gotoJob)
+            {
+                vehicle.vehiclePather.PatherFailed();
+                return;
             }
 
             // 9. Check completion / transition to next queued leg
@@ -3850,6 +3943,9 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                 ? Mathf.Sqrt((p.LateralFriction * terrainLatGrip * 0.54f) / absCurv)
                 : p.MaxSpeed;
             cornerMaxSpd = Mathf.Clamp(cornerMaxSpd, p.MaxSpeed * 0.24f, p.MaxSpeed);
+            // Prevent sustained sliding around intermediate waypoints on fast vehicles.
+            if ((noPreBrake || body.EnteringQueuedTurn) && absCurv > 0.02f)
+                cornerMaxSpd = Mathf.Min(cornerMaxSpd, Mathf.Sqrt(WheelGripLimit * terrainLatGrip / absCurv));
 
             if (isFinalLeg && !noPreBrake && body.Waypoints.Count == 1 && body.CurrentLeg.HasDestHeading &&
                 distToFinal < 10f && Mathf.Abs(wheelFinalHeadingErr) > 10f)
@@ -4126,6 +4222,18 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                     if (body.MoveOwner == VehicleMoveOwner.Physics)
                     {
                         body.MoveOwner = VehicleMoveOwner.None;
+                    }
+                    // Continuous driving has no VF path nodes. Count the cells crossed during a manual stop.
+                    float wear = body.HandbrakeCells * vehicle.VehicleDef.properties.brakeDamagePerNode;
+                    body.HandbrakeCells = -1;
+                    if (wear > 0f && VehicleMod.settings.main.useHandBrakes)
+                    {
+                        foreach (VehicleComponent wheel in vehicle.statHandler.components)
+                        {
+                            if (wheel.props.tags?.Contains("Wheel") != true) continue;
+                            var damage = new DamageInfo(DamageDefOf.Scratch, wear);
+                            wheel.TakeDamage(vehicle, ref damage, ignoreArmor: true);
+                        }
                     }
                     vehicle.animator?.SetBool(PropertyIds.Moving, false);
                     vehicle.EventRegistry[VehicleEventDefOf.MoveStop].ExecuteEvents();
@@ -4670,7 +4778,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             float invMass = MassUtility.InventoryMass(vehicle);
             float cargoCap = vehicle.GetStatValue(VehicleStatDefOf.CargoCapacity);
             float cargoRatio = cargoCap > 0.1f ? invMass / cargoCap : 0f;
-            float effTop = prof.MaxSpeed * terrainMult;
+            float effTop = prof.MaxSpeed * terrainMult * (body?.SpeedLimit ?? 1f);
             string slowReason = cargoRatio > 0.85f ? " " + "VehiclePhysics_Overload".TranslateSimple() : terrainSlowLabel;
             string line = string.Format("VehiclePhysics_Status".TranslateSimple(), pwrPct, stateLabel, fuelPart, fwdSpeed.ToString("F1"), effTop.ToString("F1"), invMass.ToString("F0"), cargoCap.ToString("F0"), slowReason);
 

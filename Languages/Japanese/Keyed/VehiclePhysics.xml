@@ -102,6 +102,8 @@
   <VehiclePhysics_NormalPawnDamage>通常時 · ポーンへのダメージ</VehiclePhysics_NormalPawnDamage>
   <VehiclePhysics_RamBuildingDamage>体当たり時 · 建物へのダメージ</VehiclePhysics_RamBuildingDamage>
   <VehiclePhysics_RamPawnDamage>体当たり時 · ポーンへのダメージ</VehiclePhysics_RamPawnDamage>
+  <VehiclePhysics_FriendlyDamage>味方への衝突ダメージ</VehiclePhysics_FriendlyDamage>
+  <VehiclePhysics_FriendlyDamageHint>オフにすると、自陣営と同盟勢力の人員、動物、車両を衝突ダメージから守ります。建物へのダメージと乗員の負傷は別に設定できます。</VehiclePhysics_FriendlyDamageHint>
   <VehiclePhysics_Crew>衝突時の乗員負傷</VehiclePhysics_Crew>
   <VehiclePhysics_CrewHint>オフにすると衝突で乗員が気絶したり負傷したりしません。車両と外部へのダメージは変わりません。</VehiclePhysics_CrewHint>
   <VehiclePhysics_Roof>屋根崩落時の保護</VehiclePhysics_Roof>
@@ -148,6 +150,8 @@
   <VehiclePhysics_AreaHint>Shift＋ドラッグで範囲内の対象を追加</VehiclePhysics_AreaHint>
   <VehiclePhysics_Collision>衝突を許可</VehiclePhysics_Collision>
   <VehiclePhysics_CollisionHint>低い障害物を乗り越え、建物や岩への衝突を許可します。{0}＋右クリックで今回のみ、{1}＋右クリックで経路追加。</VehiclePhysics_CollisionHint>
+  <VehiclePhysics_SpeedLimit>速度制限</VehiclePhysics_SpeedLimit>
+  <VehiclePhysics_SpeedLimitHint>ドラッグして前進・後退それぞれの最高速度に対する割合を設定します。</VehiclePhysics_SpeedLimitHint>
   <VehiclePhysics_Full>全速走行</VehiclePhysics_Full>
   <VehiclePhysics_FullHint>目的地を全速で通過し惰性で停止します。衝突も許可します。Alt＋右クリックで今回のみ。</VehiclePhysics_FullHint>
   <VehiclePhysics_Reverse>後退</VehiclePhysics_Reverse>

@@ -102,6 +102,8 @@
   <VehiclePhysics_NormalPawnDamage>Normal · Dégâts aux personnages et animaux</VehiclePhysics_NormalPawnDamage>
   <VehiclePhysics_RamBuildingDamage>Éperonnage · Dégâts aux bâtiments</VehiclePhysics_RamBuildingDamage>
   <VehiclePhysics_RamPawnDamage>Éperonnage · Dégâts aux personnages et animaux</VehiclePhysics_RamPawnDamage>
+  <VehiclePhysics_FriendlyDamage>Dégâts de collision aux alliés</VehiclePhysics_FriendlyDamage>
+  <VehiclePhysics_FriendlyDamageHint>Désactivez pour protéger vos personnages, animaux et véhicules ainsi que ceux de vos alliés. Les dégâts aux bâtiments et les blessures de l’équipage se règlent séparément.</VehiclePhysics_FriendlyDamageHint>
   <VehiclePhysics_Crew>Blessures de l’équipage en cas de collision</VehiclePhysics_Crew>
   <VehiclePhysics_CrewHint>Si désactivé, les chocs ne blessent ni n’étourdissent les occupants. Les autres dégâts restent inchangés.</VehiclePhysics_CrewHint>
   <VehiclePhysics_Roof>Protection contre les effondrements</VehiclePhysics_Roof>
@@ -148,6 +150,8 @@
   <VehiclePhysics_AreaHint>Shift + glisser : ajouter les cibles</VehiclePhysics_AreaHint>
   <VehiclePhysics_Collision>Autoriser les collisions</VehiclePhysics_Collision>
   <VehiclePhysics_CollisionHint>Franchir les obstacles bas et heurter bâtiments et rochers. {0} + clic droit pour un ordre, {1} + clic droit pour ajouter une étape.</VehiclePhysics_CollisionHint>
+  <VehiclePhysics_SpeedLimit>Vitesse limite</VehiclePhysics_SpeedLimit>
+  <VehiclePhysics_SpeedLimitHint>Faites glisser pour limiter la vitesse en marche avant et arrière en pourcentage du maximum.</VehiclePhysics_SpeedLimitHint>
   <VehiclePhysics_Full>Pleine vitesse</VehiclePhysics_Full>
   <VehiclePhysics_FullHint>Dépasser la destination à pleine vitesse et finir en roue libre. Collisions autorisées. Alt + clic droit pour un ordre.</VehiclePhysics_FullHint>
   <VehiclePhysics_Reverse>Marche arrière</VehiclePhysics_Reverse>

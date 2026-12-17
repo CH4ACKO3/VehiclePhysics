@@ -102,6 +102,8 @@
   <VehiclePhysics_NormalPawnDamage>Normal · Daño a personajes y animales</VehiclePhysics_NormalPawnDamage>
   <VehiclePhysics_RamBuildingDamage>Embestida · Daño a edificios</VehiclePhysics_RamBuildingDamage>
   <VehiclePhysics_RamPawnDamage>Embestida · Daño a personajes y animales</VehiclePhysics_RamPawnDamage>
+  <VehiclePhysics_FriendlyDamage>Daño por colisión a aliados</VehiclePhysics_FriendlyDamage>
+  <VehiclePhysics_FriendlyDamageHint>Desactiva esta opción para proteger a personas, animales y vehículos de tu facción y de tus aliados. Los daños a edificios y las lesiones de la tripulación se ajustan por separado.</VehiclePhysics_FriendlyDamageHint>
   <VehiclePhysics_Crew>Lesiones de la tripulación por colisión</VehiclePhysics_Crew>
   <VehiclePhysics_CrewHint>Si se desactiva, las colisiones no aturden ni hieren a los ocupantes. El resto de daños no cambia.</VehiclePhysics_CrewHint>
   <VehiclePhysics_Roof>Protección ante derrumbes</VehiclePhysics_Roof>
@@ -148,6 +150,8 @@
   <VehiclePhysics_AreaHint>Shift + arrastrar para añadir objetivos</VehiclePhysics_AreaHint>
   <VehiclePhysics_Collision>Permitir colisiones</VehiclePhysics_Collision>
   <VehiclePhysics_CollisionHint>Permite superar obstáculos bajos y chocar con edificios o rocas. {0} + clic derecho para una orden, {1} + clic derecho para añadir un punto.</VehiclePhysics_CollisionHint>
+  <VehiclePhysics_SpeedLimit>Velocidad límite</VehiclePhysics_SpeedLimit>
+  <VehiclePhysics_SpeedLimitHint>Arrastra para fijar el porcentaje de velocidad máxima hacia delante y marcha atrás.</VehiclePhysics_SpeedLimitHint>
   <VehiclePhysics_Full>Velocidad máxima</VehiclePhysics_Full>
   <VehiclePhysics_FullHint>Pasa de largo a toda velocidad y se detiene por inercia. Permite colisiones. Alt + clic derecho para una orden.</VehiclePhysics_FullHint>
   <VehiclePhysics_Reverse>Marcha atrás</VehiclePhysics_Reverse>

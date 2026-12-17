@@ -20,6 +20,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
         public float ramBuildingDamage = 1f;
         public float ramPawnDamage = 1f;
         public bool enableRamDamage = true;
+        public bool enableFriendlyCollisionDamage = true;
         public bool enableCrewCollisionDamage = true;
         public bool enableRoofCollapsePhysics = true;
         public bool enableTerrainGripPhysics = true;
@@ -52,6 +53,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             Scribe_Values.Look(ref ramBuildingDamage, "ramBuildingDamage", 1f);
             Scribe_Values.Look(ref ramPawnDamage, "ramPawnDamage", 1f);
             Scribe_Values.Look(ref enableRamDamage, "enableRamDamage", true);
+            Scribe_Values.Look(ref enableFriendlyCollisionDamage, "enableFriendlyCollisionDamage", true);
             Scribe_Values.Look(ref enableCrewCollisionDamage, "enableCrewCollisionDamage", true);
             Scribe_Values.Look(ref enableRoofCollapsePhysics, "enableRoofCollapsePhysics", true);
             Scribe_Values.Look(ref enableTerrainGripPhysics, "enableTerrainGripPhysics", true);
@@ -192,6 +194,10 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             DamageSlider(listing, "VehiclePhysics_NormalPawnDamage", ref Settings.normalPawnDamage);
             DamageSlider(listing, "VehiclePhysics_RamBuildingDamage", ref Settings.ramBuildingDamage);
             DamageSlider(listing, "VehiclePhysics_RamPawnDamage", ref Settings.ramPawnDamage);
+            listing.CheckboxLabeled(
+                "VehiclePhysics_FriendlyDamage".TranslateSimple(),
+                ref Settings.enableFriendlyCollisionDamage,
+                "VehiclePhysics_FriendlyDamageHint".TranslateSimple());
             listing.CheckboxLabeled(
                 "VehiclePhysics_Crew".TranslateSimple(),
                 ref Settings.enableCrewCollisionDamage,

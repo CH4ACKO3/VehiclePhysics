@@ -21,6 +21,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
 
         private sealed class TurretStabilizerState
         {
+            public bool RotationLockHandled;
             public bool HullInitialized;
             public float LastHullAngle;
             public bool ParentInitialized;
@@ -155,7 +156,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
 
                 PatchMethod(harmony,
                     AccessTools.Method(typeof(VehicleTurret), nameof(VehicleTurret.AngleBetween), new[] { typeof(Vector3) }),
-                    prefix: new HarmonyMethod(typeof(Bootstrap), nameof(AngleBetween_Prefix)));
+                    prefix: new HarmonyMethod(typeof(Bootstrap), nameof(AngleBetween_Prefix)) { after = new[] { "OELS.VehicleMapFramework" } });
 
                 PatchMethod(harmony,
                     AccessTools.Method(typeof(VehicleTurret), nameof(VehicleTurret.FireTurret)),
@@ -863,9 +864,8 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             for (int i = 0; i < turrets.Count; i++)
             {
                 VehicleTurret t = turrets[i];
-                if (t != null && t.IsTargetable)
+                if (t != null && t.IsTargetable && TrySyncRotationLock(t))
                 {
-                    t.UpdateRotationLock();
                     StepTurretAutoCenter(t);
                 }
             }
@@ -1418,6 +1418,25 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             turret.TurretRotationTargeted = next;
         }
 
+        private static bool TrySyncRotationLock(VehicleTurret turret)
+        {
+            if (turret.vehicle?.CurJobDef?.defName != "ParkVehicle")
+            {
+                turret.UpdateRotationLock();
+                return true;
+            }
+
+            // Automatic Parking skips our low-priority prefix while it owns this turret.
+            var state = GetState(turret);
+            state.RotationLockHandled = false;
+            turret.UpdateRotationLock();
+            if (state.RotationLockHandled) return true;
+
+            state.HullInitialized = state.ParentInitialized = false;
+            state.LastAutoCenterTick = -1;
+            return false;
+        }
+
         private static bool UpdateRotationLock_Prefix(VehicleTurret __instance)
         {
             if (!StabilizerEnabled)
@@ -1436,6 +1455,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             }
 
             TurretStabilizerState state = GetState(__instance);
+            state.RotationLockHandled = true;
             float curHullAngle = GetContinuousHullHeading(vehicle);
             bool aiming = IsActivelyAiming(__instance);
             int curTick = Find.TickManager?.TicksGame ?? 0;
@@ -1689,7 +1709,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                 return true;
             }
 
-            __instance.UpdateRotationLock();
+            if (!TrySyncRotationLock(__instance)) return true;
 
             if (__instance.targetInfo.IsValid && !__instance.TurretDisabled)
             {
