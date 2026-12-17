@@ -1,0 +1,1 @@
+v1.0.5 Added a speed limit control and a friendly collision damage toggle. Improved queued movement, automated parking and raid vehicle stops.

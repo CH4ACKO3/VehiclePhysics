@@ -22,11 +22,13 @@ $login=@('+@ShutdownOnFailedCommand','1','+@NoPromptForPassword','1','+login',$e
 Push-Location $steam
 try { $probe=& "$steam/steamcmd.exe" @login +quit 2>&1 }
 finally { Pop-Location }
-if ($LASTEXITCODE -or ($probe -join " ") -notmatch 'Waiting for user info\.\.\.\s*OK') { throw 'Refresh the SteamCMD session' }
+if ($LASTEXITCODE -or ($probe -join " ") -notmatch 'Waiting for user info\.\.\.\s*OK') { throw "SteamCMD login failed (exit $LASTEXITCODE). Check the VP session before retrying." }
 Save-SteamSession $steam
 if ($Mode -eq 'verify') { return }
 $visibility=if ($Mode -eq 'bootstrap') { 2 } else { 0 }
 $root=$PWD.Path.Replace('\','/')
+$note=(Get-Content Workshop/Changes.txt -Raw).Trim()
+if (!$note.StartsWith("v$(([xml](Get-Content VehiclePhysics/About/About.xml -Raw)).ModMetaData.modVersion) ") -or $note -match '["\\\r\n]' -or $note.Length -gt 500) { throw 'Expected a short single-line change note' }
 $vdf=@"
 "workshopitem"
 {
@@ -36,7 +38,7 @@ $vdf=@"
   "title" "Vehicle Physics"
   "contentfolder" "$root/VehiclePhysics"
   "previewfile" "$root/Workshop/Preview.gif"
-  "changenote" "$env:GITHUB_REF_NAME"
+  "changenote" "$note"
 }
 "@
 $vdf | Set-Content upload.vdf -Encoding utf8NoBOM

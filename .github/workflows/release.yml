@@ -9,9 +9,9 @@ on:
     inputs:
       mode:
         type: choice
-        options: [build, verify, bootstrap, descriptions]
+        options: [build, verify, bootstrap, descriptions, publish]
         default: build
-        description: Bootstrap creates a private item once
+        description: Publish retries the latest GitHub release. Bootstrap creates a private item once.
 permissions:
   contents: read
 env:
@@ -51,14 +51,14 @@ jobs:
       - env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-        run: gh release create "$GITHUB_REF_NAME" VehiclePhysics.zip --verify-tag --generate-notes
+        run: gh release create "$GITHUB_REF_NAME" VehiclePhysics.zip --verify-tag --notes-file Workshop/Changes.txt
   workshop:
     needs: [build, release]
     if: >-
       !cancelled() && needs.build.result == 'success' &&
       ((needs.release.result == 'success' && vars.STEAM_PUBLISH_ENABLED == 'true') ||
       (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' &&
-      (inputs.mode == 'verify' || inputs.mode == 'bootstrap' || inputs.mode == 'descriptions')))
+      (inputs.mode == 'verify' || inputs.mode == 'bootstrap' || inputs.mode == 'descriptions' || inputs.mode == 'publish')))
     runs-on: windows-latest
     timeout-minutes: 15
     permissions:
@@ -77,6 +77,19 @@ jobs:
         with:
           name: workshop-package
           path: artifacts
+      - name: Restore the latest released package
+        if: inputs.mode == 'publish'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $tag = gh release view --json tagName --jq .tagName
+          if ($LASTEXITCODE -or $tag -cne "v$(([xml](Get-Content About/About.xml -Raw)).ModMetaData.modVersion)") { throw 'Latest release does not match main' }
+          gh release download $tag -p VehiclePhysics.zip -D $env:RUNNER_TEMP
+          if ($LASTEXITCODE) { throw 'Release download failed' }
+          Move-Item artifacts/VehiclePhysics "$env:RUNNER_TEMP/unused-build"
+          Expand-Archive "$env:RUNNER_TEMP/VehiclePhysics.zip" artifacts -Force
+          if ("v$(([xml](Get-Content artifacts/VehiclePhysics/About/About.xml -Raw)).ModMetaData.modVersion)" -cne $tag) { throw 'Wrong package version' }
       - name: Update Workshop descriptions
         if: inputs.mode == 'descriptions'
         shell: pwsh

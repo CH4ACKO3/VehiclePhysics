@@ -3,6 +3,7 @@ $ErrorActionPreference='Stop'
 Set-Location "$PSScriptRoot/.."
 $about=([xml](Get-Content About/About.xml -Raw)).ModMetaData
 if ($Tag -and $Tag -cne "v$($about.modVersion)") { throw 'Tag must match About.xml modVersion' }
+if ($Tag -and !(Get-Content Workshop/Changes.txt -Raw).StartsWith("$Tag ")) { throw 'Add a short release note for this tag in Workshop/Changes.txt' }
 if (!$WorkshopDir) {
     $steam=Join-Path $env:RUNNER_TEMP 'steamcmd'
     New-Item $steam -ItemType Directory -Force | Out-Null
