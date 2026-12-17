@@ -22,7 +22,14 @@ $login=@('+@ShutdownOnFailedCommand','1','+@NoPromptForPassword','1','+login',$e
 Push-Location $steam
 try { $probe=& "$steam/steamcmd.exe" @login +quit 2>&1 }
 finally { Pop-Location }
-if ($LASTEXITCODE -or ($probe -join " ") -notmatch 'Waiting for user info\.\.\.\s*OK') { throw "SteamCMD login failed (exit $LASTEXITCODE). Check the VP session before retrying." }
+$probeText=$probe -join " "
+if ($LASTEXITCODE -or $probeText -notmatch 'Waiting for user info\.\.\.\s*OK') {
+    $cached=$probeText -match 'using cached credentials'
+    $guard=$probeText -match 'Steam Guard|two.factor|AccountLogonDenied|confirm.*sign.in'
+    $rejected=$probeText -match 'Invalid Password|InvalidPassword|Access Denied|Expired|Revoked'
+    $timeout=$probeText -match 'timeout|timed out|No Connection'
+    throw "SteamCMD login failed (exit $LASTEXITCODE, cached=$cached, guard=$guard, rejected=$rejected, timeout=$timeout). No upload attempted."
+}
 Save-SteamSession $steam
 if ($Mode -eq 'verify') { return }
 $visibility=if ($Mode -eq 'bootstrap') { 2 } else { 0 }
