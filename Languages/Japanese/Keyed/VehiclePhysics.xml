@@ -147,6 +147,8 @@
   <VehiclePhysics_AreaHint>Shift＋ドラッグで範囲内の対象を追加</VehiclePhysics_AreaHint>
   <VehiclePhysics_Collision>衝突を許可</VehiclePhysics_Collision>
   <VehiclePhysics_CollisionHint>次の指示のみ。 低い障害物を乗り越え、建物や岩への衝突を許可します。{0}＋右クリックで今回のみ、{1}＋右クリックで経路追加。</VehiclePhysics_CollisionHint>
+  <VehiclePhysics_DirectDriving>直接運転</VehiclePhysics_DirectDriving>
+  <VehiclePhysics_DirectDrivingHint>W/S で前進・後退、A/D で旋回、スペースでブレーキ、Esc で終了。履帯車両はその場で旋回できます。</VehiclePhysics_DirectDrivingHint>
   <VehiclePhysics_SpeedLimit>速度制限</VehiclePhysics_SpeedLimit>
   <VehiclePhysics_SpeedLimitHint>ドラッグして前進・後退それぞれの最高速度に対する割合を設定します。</VehiclePhysics_SpeedLimitHint>
   <VehiclePhysics_Full>全速走行</VehiclePhysics_Full>

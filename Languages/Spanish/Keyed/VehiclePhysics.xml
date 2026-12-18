@@ -147,6 +147,8 @@
   <VehiclePhysics_AreaHint>Shift + arrastrar para añadir objetivos</VehiclePhysics_AreaHint>
   <VehiclePhysics_Collision>Permitir colisiones</VehiclePhysics_Collision>
   <VehiclePhysics_CollisionHint>Solo para la próxima orden. Permite superar obstáculos bajos y chocar con edificios o rocas. {0} + clic derecho para una orden, {1} + clic derecho para añadir un punto.</VehiclePhysics_CollisionHint>
+  <VehiclePhysics_DirectDriving>Conducción directa</VehiclePhysics_DirectDriving>
+  <VehiclePhysics_DirectDrivingHint>W/S para avanzar o retroceder, A/D para girar, Espacio para frenar. Esc para salir. Los vehículos de orugas pueden girar sobre sí mismos.</VehiclePhysics_DirectDrivingHint>
   <VehiclePhysics_SpeedLimit>Velocidad límite</VehiclePhysics_SpeedLimit>
   <VehiclePhysics_SpeedLimitHint>Arrastra para fijar el porcentaje de velocidad máxima hacia delante y marcha atrás.</VehiclePhysics_SpeedLimitHint>
   <VehiclePhysics_Full>Velocidad máxima</VehiclePhysics_Full>

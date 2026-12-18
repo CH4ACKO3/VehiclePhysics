@@ -45,6 +45,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
         private static readonly AccessTools.FieldRef<VehicleTurret, int> RefTurretReloadTicks =
             AccessTools.FieldRefAccess<VehicleTurret, int>("reloadTicks");
 
+        internal static VehicleOrientationController ActiveOrientation { get; private set; }
         private static bool freePoseActive;
         private static Vector2 freeOrigin;
         private static bool freeHasHeading;
@@ -65,6 +66,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
 
         public static void ClearSessionState()
         {
+            ActiveOrientation = null;
             freePoseActive = false;
             freeHasHeading = false;
             freePoseClear = true;
@@ -81,6 +83,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
 
         public static void ApplyPatches(Harmony harmony)
         {
+            DirectDriving.ApplyPatches(harmony);
             Patch(harmony, AccessTools.Method(typeof(VehicleOrientationController), "Init",
                     new[] { typeof(List<VehiclePawn>), typeof(IntVec3), typeof(IntVec3) }),
                 postfix: new HarmonyMethod(typeof(VehicleOrderUI), nameof(Orientation_Init_Postfix)));
@@ -222,6 +225,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
 
         private static void Orientation_Init_Postfix(VehicleOrientationController __instance, List<VehiclePawn> vehicles)
         {
+            ActiveOrientation = __instance;
             freePoseActive = false;
             multiPoseActive = false;
             multiVehicles.Clear();
@@ -821,6 +825,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
 
         private static void Orientation_StopTargeting_Postfix()
         {
+            ActiveOrientation = null;
             freePoseActive = false;
             freeHasHeading = false;
             freePoseClear = true;
@@ -1413,6 +1418,17 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             string qKey = swap ? "Ctrl" : "Shift";
 
             yield return new SpeedLimitGizmo(body);
+            if (Find.Selector.SingleSelectedThing == vehicle && !DrivingCompatibility.PerspectiveActive && !DirectDriving.Deployed(vehicle))
+            {
+                yield return new Command_Toggle
+                {
+                    defaultLabel = "VehiclePhysics_DirectDriving".TranslateSimple(),
+                    defaultDesc = "VehiclePhysics_DirectDrivingHint".TranslateSimple(),
+                    icon = vehicle.def.uiIcon,
+                    isActive = () => DirectDriving.Controls(vehicle),
+                    toggleAction = () => DirectDriving.Toggle(vehicle)
+                };
+            }
 
             yield return new Command_Toggle
             {

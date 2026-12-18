@@ -147,6 +147,8 @@
   <VehiclePhysics_AreaHint>Shift + drag to queue area targets</VehiclePhysics_AreaHint>
   <VehiclePhysics_Collision>Allow collisions</VehiclePhysics_Collision>
   <VehiclePhysics_CollisionHint>Next order only. Drive through low obstacles and collide with buildings or rocks. {0} + right-click for one order. {1} + right-click adds a waypoint.</VehiclePhysics_CollisionHint>
+  <VehiclePhysics_DirectDriving>Direct driving</VehiclePhysics_DirectDriving>
+  <VehiclePhysics_DirectDrivingHint>W/S to drive forward or reverse, A/D to steer, Space to brake. Esc exits. Tracked vehicles can turn in place.</VehiclePhysics_DirectDrivingHint>
   <VehiclePhysics_SpeedLimit>Speed limit</VehiclePhysics_SpeedLimit>
   <VehiclePhysics_SpeedLimitHint>Drag to set a percentage of the top speed in each direction.</VehiclePhysics_SpeedLimitHint>
   <VehiclePhysics_Full>Full speed</VehiclePhysics_Full>

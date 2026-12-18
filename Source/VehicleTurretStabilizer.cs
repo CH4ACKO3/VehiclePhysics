@@ -819,16 +819,17 @@ namespace CH4AcKO3.VehicleTurretStabilizer
         internal static float GetContinuousHullHeading(VehiclePawn vehicle)
         {
             if (vehicle == null) return 0f;
-            if (VehiclePhysicsEngine.TryGetContinuousPose(vehicle, out _, out float physHead, out _))
-            {
-                return physHead;
-            }
+            return TryGetContinuousHullHeading(vehicle, out float yaw) ? yaw : vehicle.FullRotation.AsAngle;
+        }
+
+        internal static bool TryGetContinuousHullHeading(VehiclePawn vehicle, out float yaw)
+        {
+            if (VehiclePhysicsEngine.TryGetContinuousPose(vehicle, out _, out yaw, out _)) return true;
+            if (!vehicle.Spawned || VehicleHeadingEngine.UsesExternalPose(vehicle)) return false;
             HullHeadingState hs = VehicleHeadingEngine.GetState(vehicle);
-            if (hs.Initialized && hs.ActiveMode != HullRenderMode.Fixed)
-            {
-                return hs.VisualHeadingSnapshot;
-            }
-            return vehicle.FullRotation.AsAngle;
+            if (!hs.Initialized || hs.ActiveMode == HullRenderMode.Fixed) return false;
+            yaw = hs.VisualHeadingSnapshot;
+            return true;
         }
 
         private static void SyncHullCache(VehicleTurret turret, TurretStabilizerState state, VehiclePawn vehicle)
@@ -853,7 +854,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             // Fixed / unmanned root turrets: mount smoothly to the continuous hull base instead of discrete Rot8
             if (!__instance.IsTargetable && __instance.attachedTo == null)
             {
-                if (VehicleHeadingEngine.IsAirborneHover(__instance.vehicle))
+                if (VehicleHeadingEngine.UsesExternalPose(__instance.vehicle))
                 {
                     return true;
                 }
@@ -865,7 +866,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
 
         internal static void SyncTurretsToContinuousHullMainThread(VehiclePawn vehicle)
         {
-            if (!StabilizerEnabled || vehicle?.CompVehicleTurrets?.Turrets == null)
+            if (!StabilizerEnabled || vehicle?.CompVehicleTurrets?.Turrets == null || DrivingCompatibility.FpsOwns(vehicle))
             {
                 return;
             }
@@ -1226,7 +1227,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             int tickDelta = state.LastAutoCenterTick >= 0 ? curTick - state.LastAutoCenterTick : 0;
             state.LastAutoCenterTick = curTick;
 
-            if (IsActivelyAiming(turret) || VehicleHeadingEngine.IsAirborneHover(turret.vehicle))
+            if (IsActivelyAiming(turret) || VehicleHeadingEngine.UsesExternalPose(turret.vehicle))
             {
                 return;
             }
@@ -1462,7 +1463,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             {
                 return false;
             }
-            if (VehicleHeadingEngine.IsAirborneHover(vehicle))
+            if (VehicleHeadingEngine.UsesExternalPose(vehicle))
             {
                 return true;
             }
@@ -1586,6 +1587,15 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             }
 
             return false;
+        }
+
+        internal static void ResetTurretBearings(VehiclePawn vehicle)
+        {
+            // FPS Bridge already turned the mounts. Rebase on the next read, including child turrets.
+            if (vehicle.CompVehicleTurrets?.Turrets is not { } turrets) return;
+            foreach (var turret in turrets)
+                if (turret != null && States.TryGetValue(turret, out var state))
+                    state.HullInitialized = state.ParentInitialized = false;
         }
 
         private static void PostPostLoadInit_Postfix(VehicleTurret __instance)
@@ -1867,7 +1877,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             {
                 return true;
             }
-            if (VehicleHeadingEngine.IsAirborneHover(__instance.vehicle))
+            if (VehicleHeadingEngine.UsesExternalPose(__instance.vehicle))
             {
                 return true;
             }
@@ -1997,7 +2007,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             {
                 return;
             }
-            if (VehicleHeadingEngine.IsAirborneHover(vehicle))
+            if (VehicleHeadingEngine.UsesExternalPose(vehicle))
             {
                 return;
             }

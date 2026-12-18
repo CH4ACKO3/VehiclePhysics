@@ -107,6 +107,8 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             return States.GetOrCreateValue(vehicle);
         }
 
+        internal static bool UsesExternalPose(VehiclePawn vehicle) => DrivingCompatibility.FpsOwns(vehicle) || IsAirborneHover(vehicle);
+
         public static bool IsAirborneHover(VehiclePawn vehicle)
         {
             if (vehicle == null || hoverCompType == null || hoverIsAirborneGetter == null)
@@ -147,7 +149,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
         public static HullRenderMode ResolveRenderMode(VehiclePawn vehicle, out DirectionalSpritePack pack)
         {
             pack = null;
-            if (vehicle == null || IsAirborneHover(vehicle) || !CanConfigureHull(vehicle.VehicleDef))
+            if (vehicle == null || UsesExternalPose(vehicle) || !CanConfigureHull(vehicle.VehicleDef))
                 return HullRenderMode.Fixed;
 
             HullRenderMode desired = SmoothVehicleMod.Settings.HullMode(vehicle.VehicleDef);
@@ -173,7 +175,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             return desired;
         }
 
-        public static void StepVehicleMainThread(VehiclePawn vehicle)
+        public static void StepVehicleMainThread(VehiclePawn vehicle, float? resumeYaw = null)
         {
             if (vehicle == null || !vehicle.Spawned || vehicle.Destroyed)
             {
@@ -182,7 +184,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
 
             HullHeadingState state = GetState(vehicle);
             int frame = RealTime.frameCount;
-            if (state.LastUpdatedFrame == frame)
+            if (state.LastUpdatedFrame == frame && !resumeYaw.HasValue)
             {
                 return;
             }
@@ -239,12 +241,11 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             float logicAngle = vehicle.FullRotation.AsAngle;
             int curTick = Find.TickManager?.TicksGame ?? 0;
 
-            if (!state.Initialized)
+            if (!state.Initialized || resumeYaw.HasValue)
             {
                 state.Initialized = true;
                 state.LastPos = curPos;
-                state.TargetHeading = logicAngle;
-                state.VisualHeading = logicAngle;
+                state.VisualHeading = state.TargetHeading = resumeYaw ?? logicAngle;
                 state.HeadingVelocity = 0f;
                 state.LastUpdatedTick = curTick;
                 PublishSnapshot(state, mode, pack);
@@ -434,6 +435,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             VehiclePhysicsEngine.ClearSessionState();
             LongEventHandler.ExecuteWhenFinished(VehiclePhysicsEngine.WarmPathFinder);
             VehicleOrderUI.ClearSessionState();
+            DirectDriving.Clear();
         }
 
         public override void GameComponentTick() => VehiclePhysicsEngine.ReclaimPaths();
@@ -445,6 +447,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                 return;
             }
             VehiclePhysicsEngine.UpdateSearchClock(Find.TickManager.Paused);
+            DirectDriving.Update();
             Map map = Find.CurrentMap;
             if (map?.mapPawns == null)
             {

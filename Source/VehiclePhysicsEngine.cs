@@ -93,6 +93,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
         public readonly List<VehicleNavLeg> QueuedLegs = new(16);
 
         public bool BrakingToHalt;
+        public bool MovingNotified;
         public int HandbrakeCells = -1;
         public int PassiveCoastTicks;
         public int PassiveChainForceTicks;
@@ -257,13 +258,16 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             }
         }
 
+        public bool InMotion =>
+            Mathf.Abs(ForwardSpeed) > 0.04f ||
+            Mathf.Abs(LateralSpeed) > 0.04f ||
+            Mathf.Abs(YawRateDeg) > 0.4f;
+
         public bool IsActiveOrCoasting =>
             HasActiveOrder ||
             BrakingToHalt ||
             PassiveCoastTicks > 0 ||
-            Mathf.Abs(ForwardSpeed) > 0.04f ||
-            Mathf.Abs(LateralSpeed) > 0.04f ||
-            Mathf.Abs(YawRateDeg) > 0.4f ||
+            InMotion ||
             SuspensionOffset.sqrMagnitude > 0.00001f ||
             SuspensionVel.sqrMagnitude > 0.00001f;
     }
@@ -443,7 +447,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             }
         }
 
-        private static void StopVfPathSilently(VehiclePathFollower pather)
+        internal static void StopVfPathSilently(VehiclePathFollower pather)
         {
             if (pather == null)
             {
@@ -498,7 +502,8 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                     {
                         if (Bodies.TryGetValue(vehicle, out VehiclePhysicsBody body))
                         {
-                            if (body.Initialized && body.HasContinuousPose && vehicle.Spawned && body.LastMap == vehicle.Map)
+                            if (body.Initialized && body.HasContinuousPose && vehicle.Spawned && body.LastMap == vehicle.Map &&
+                                !VehicleHeadingEngine.UsesExternalPose(vehicle))
                             {
                                 SyncDiscreteVehicleState(vehicle, body);
                             }
@@ -510,6 +515,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                             body.SuspensionVel = Vector2.zero;
                             body.ResetTransientNavigationState(clearBlockedAndHistory: false);
                             body.MoveOwner = VehicleMoveOwner.None;
+                            NotifyMoving(vehicle, body, false);
                             body.HasContinuousPose = false;
                             body.Initialized = false;
                             body.EnabledEpoch = physicsEnabledEpoch;
@@ -610,6 +616,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                 postfix: new HarmonyMethod(typeof(VehiclePhysicsEngine), nameof(AwaitOrders_TryGiveJob_Postfix)));
 
             Patch(harmony, AccessTools.DeclaredMethod(typeof(VehiclePawn), nameof(VehiclePawn.DeSpawn)),
+                prefix: new HarmonyMethod(typeof(VehiclePhysicsEngine), nameof(EndPhysicsMotion)),
                 postfix: new HarmonyMethod(typeof(VehiclePhysicsEngine), nameof(VehicleDespawned_Postfix)));
             Patch(harmony, AccessTools.Method(typeof(VehiclePathFollower), nameof(VehiclePathFollower.Notify_Teleported)),
                 postfix: new HarmonyMethod(typeof(VehiclePhysicsEngine), nameof(NotifyTeleported_Postfix)));
@@ -636,7 +643,8 @@ namespace CH4AcKO3.VehicleTurretStabilizer
 
         public static bool SupportsPhysics(VehiclePawn vehicle)
         {
-            if (!Enabled || vehicle == null || vehicle.VehicleDef == null || vehicle.Flying || VehicleHeadingEngine.IsAirborneHover(vehicle))
+            if (!Enabled || vehicle == null || vehicle.VehicleDef == null || vehicle.Flying ||
+                VehicleHeadingEngine.UsesExternalPose(vehicle))
             {
                 return false;
             }
@@ -933,6 +941,19 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             }
         }
 
+        internal static void TakeOverVfPath(VehiclePawn vehicle, VehiclePhysicsBody body)
+        {
+            if (body.MoveOwner != VehicleMoveOwner.VanillaVf) return;
+            StopVfPathSilently(vehicle.vehiclePather);
+            if (body.HasContinuousPose) return;
+            Vector3 tc = vehicle.TrueCenter();
+            body.Pos = body.PrevPos = new Vector2(tc.x, tc.z);
+            body.HeadingDeg = body.PrevHeadingDeg = VehicleHeadingEngine.ClampAngle360(vehicle.FullRotation.AsAngle);
+            body.Velocity = Vector2.zero;
+            body.ForwardSpeed = body.LateralSpeed = body.YawRateDeg = body.SteerAngleDeg = 0f;
+            body.HasContinuousPose = true;
+        }
+
         /// <summary>
         /// Unified orthogonal movement order API supporting:
         ///   - Avoid vs Crush/Breach (AllowCollision)
@@ -966,24 +987,8 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                 Messages.Message(string.Format("VehiclePhysics_Stuck".TranslateSimple(), vehicle.LabelShort), vehicle, MessageTypeDefOf.RejectInput, false);
                 return false;
             }
-            if (body.MoveOwner == VehicleMoveOwner.VanillaVf)
-            {
-                StopVfPathSilently(vehicle.vehiclePather);
-                if (!body.HasContinuousPose)
-                {
-                    Vector3 tc = vehicle.TrueCenter();
-                    body.Pos = new Vector2(tc.x, tc.z);
-                    body.PrevPos = body.Pos;
-                    body.HeadingDeg = VehicleHeadingEngine.ClampAngle360(vehicle.FullRotation.AsAngle);
-                    body.PrevHeadingDeg = body.HeadingDeg;
-                    body.Velocity = Vector2.zero;
-                    body.ForwardSpeed = 0f;
-                    body.LateralSpeed = 0f;
-                    body.YawRateDeg = 0f;
-                    body.SteerAngleDeg = 0f;
-                    body.HasContinuousPose = true;
-                }
-            }
+            DirectDriving.ReleaseForOrder(vehicle);
+            TakeOverVfPath(vehicle, body);
             RefreshProfileIfNeeded(vehicle, body);
 
             Map map = vehicle.Map;
@@ -1187,9 +1192,16 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             body.StuckTicks = 0;
             body.ReverseLockTicks = 0;
 
-            vehicle.animator?.SetBool(PropertyIds.Moving, true);
-            vehicle.EventRegistry[VehicleEventDefOf.MoveStart].ExecuteEvents();
+            NotifyMoving(vehicle, body, true);
             return true;
+        }
+
+        private static void NotifyMoving(VehiclePawn vehicle, VehiclePhysicsBody body, bool moving)
+        {
+            if (body.MovingNotified == moving) return;
+            body.MovingNotified = moving;
+            vehicle.animator?.SetBool(PropertyIds.Moving, moving);
+            vehicle.EventRegistry[moving ? VehicleEventDefOf.MoveStart : VehicleEventDefOf.MoveStop].ExecuteEvents();
         }
 
         /// <summary>
@@ -1242,6 +1254,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
         /// </summary>
         public static void OrderBrakeStop(VehiclePawn vehicle)
         {
+            DirectDriving.Release(vehicle);
             if (vehicle == null || !Bodies.TryGetValue(vehicle, out VehiclePhysicsBody body) || !body.Initialized)
             {
                 return;
@@ -1260,6 +1273,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                 body.LateralSpeed = 0f;
                 body.Velocity = Vector2.zero;
                 body.YawRateDeg = 0f;
+                NotifyMoving(vehicle, body, false);
             }
         }
 
@@ -1509,6 +1523,16 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                 Vector2 delta = body.Waypoints[i] - start;
                 float length = delta.magnitude;
                 if (length < 0.1f) continue;
+                // When braking alongside the final point, a corridor aimed at it turns the
+                // hull sideways. Keep checking the actual swept pose in StepBodyTick instead.
+                if (i == body.Waypoints.Count - 1 && i == body.WaypointIndex && body.QueuedLegs.Count == 0 &&
+                    body.Profile.DriveType == VehicleDriveType.Wheeled && length <= 1.55f &&
+                    body.Waypoints[i] == body.CurrentLeg.DestPos)
+                {
+                    VehicleOBBCollision.ComputeObbAxes(body.HeadingDeg, out _, out Vector2 forward);
+                    float along = Vector2.Dot(delta, forward) * (body.CurrentLeg.ForceReverse ? -1f : 1f);
+                    if (along < length * Mathf.Cos(80f * Mathf.Deg2Rad)) return false;
+                }
                 Vector2 end = length > horizon ? start + delta * (horizon / length) : body.Waypoints[i];
                 if (!VehicleOBBCollision.IsCorridorClear(vehicle.Map, vehicle, start, end,
                     body.Profile.HalfWidth, body.Profile.HalfLength, 0f, body.OverrideCrushThingIds)) return true;
@@ -2344,6 +2368,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                 return true;
             }
 
+            DirectDriving.ReleaseForOrder(vehicle);
             if (!SupportsPhysics(vehicle) || !vehicle.Spawned || !vehicle.Drafted || !vehicle.CanMoveFinal || ShouldDeferToVanillaVf(vehicle, dest, peMode))
             {
                 if (Bodies.TryGetValue(vehicle, out VehiclePhysicsBody existing))
@@ -2364,6 +2389,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                         existing.SuspensionVel = Vector2.zero;
                     }
                     existing.MoveOwner = VehicleMoveOwner.VanillaVf;
+                    NotifyMoving(vehicle, existing, false);
                     existing.HasContinuousPose = false;
                     existing.EnabledEpoch = physicsEnabledEpoch;
                 }
@@ -2490,7 +2516,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                 OrderBrakeStop(vehicle);
             }
 
-            if (body.IsActiveOrCoasting)
+            if (body.IsActiveOrCoasting || DirectDriving.HasInput(vehicle))
             {
                 StepBodyTick(vehicle, body, curTick);
                 return false;
@@ -2539,15 +2565,16 @@ namespace CH4AcKO3.VehicleTurretStabilizer
 
         private static void StopDead_Prefix(VehiclePathFollower __instance)
         {
-            if (internalStopDeadGuard || __instance?.vehicle == null)
-            {
-                return;
-            }
+            if (__instance?.vehicle == null) return;
             VehiclePawn vehicle = __instance.vehicle;
             if (Bodies.TryGetValue(vehicle, out VehiclePhysicsBody body) && body.Initialized)
             {
                 if (body.MoveOwner == VehicleMoveOwner.VanillaVf)
                 {
+                    // VF sends MoveStart before a path exists, but StopDead only notifies for a completed path.
+                    if (vehicle.Spawned && __instance.curPath == null && IsVanillaVfMoving(__instance))
+                        vehicle.EventRegistry[VehicleEventDefOf.MoveStop].ExecuteEvents();
+                    if (internalStopDeadGuard) return;
                     if (vehicle.Spawned)
                     {
                         Vector3 tc = vehicle.TrueCenter();
@@ -2564,7 +2591,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                     body.MoveOwner = VehicleMoveOwner.None;
                     return;
                 }
-                if (!vehicle.Spawned || !vehicle.Drafted || !vehicle.CanMoveFinal || body.FromVfGotoJob)
+                if (!internalStopDeadGuard && (!vehicle.Spawned || !vehicle.Drafted || !vehicle.CanMoveFinal || body.FromVfGotoJob))
                 {
                     OrderBrakeStop(vehicle);
                 }
@@ -2615,7 +2642,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             }
             if (inJobGiverAwaitOrders &&
                 body != null &&
-                body.HasActiveOrder)
+                (body.HasActiveOrder || DirectDriving.Controls(__instance.vehicle)))
             {
                 return false;
             }
@@ -2627,6 +2654,16 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                 body.HandbrakeCells = 0;
             __instance.vehicle.EventRegistry[VehicleEventDefOf.Braking].ExecuteEvents();
             return false;
+        }
+
+        internal static void EndPhysicsMotion(VehiclePawn __instance)
+        {
+            DirectDriving.Release(__instance);
+            if (Bodies.TryGetValue(__instance, out var body))
+            {
+                body.HasContinuousPose = false;
+                NotifyMoving(__instance, body, false);
+            }
         }
 
         private static void VehicleDespawned_Postfix(VehiclePawn __instance)
@@ -2644,6 +2681,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             {
                 return;
             }
+            DirectDriving.Release(__instance.vehicle);
             if (Bodies.TryGetValue(__instance.vehicle, out VehiclePhysicsBody body))
             {
                 Vector3 tc = __instance.vehicle.TrueCenter();
@@ -2659,6 +2697,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                 body.SuspensionVel = Vector2.zero;
                 body.ResetTransientNavigationState(clearBlockedAndHistory: true);
                 body.LastMap = __instance.vehicle.Map;
+                NotifyMoving(__instance.vehicle, body, false);
             }
         }
 
@@ -2839,7 +2878,9 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             bool overdrive = false;
             bool handbrakeDrift = false;
 
-            bool passiveCoasting = !body.HasActiveOrder && body.PassiveCoastTicks > 0;
+            bool manual = DirectDriving.Controls(vehicle);
+            bool passiveCoasting = !manual && !body.HasActiveOrder && body.PassiveCoastTicks > 0;
+            if (body.PassiveCoastTicks > 0) body.PassiveCoastTicks--;
             bool passiveChain = !body.HasActiveOrder && body.PassiveChainForceTicks > 0;
             if (body.PassiveChainForceTicks > 0)
             {
@@ -2867,7 +2908,11 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             body.CachedStationaryTerrain = terrainSample;
             body.LastStationaryTerrainTick = curTick;
 
-            if (body.HasActiveOrder && body.WaitingForRoute)
+            if (manual)
+            {
+                DirectDriving.ReadControls(body, out throttle, out brake, out desiredSteerDeg, out desiredYawRate);
+            }
+            else if (body.HasActiveOrder && body.WaitingForRoute)
             {
                 brake = 1f;
             }
@@ -2875,7 +2920,6 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             {
                 if (passiveCoasting)
                 {
-                    body.PassiveCoastTicks--;
                     // Passive pushed vehicle rolls under light parking/rolling drag instead of full emergency brakes!
                     brake = 0.22f;
                 }
@@ -3365,7 +3409,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                 vehicle.Map, vehicle, proposedPos, nextHeading, p.HalfWidth, p.HalfLength,
                 allowRamDestructibles: allowCollision, overrideCrushIds: overrideIds, checkGatePassage: !allowCollision);
 
-            if (!allowCollision && body.HasActiveOrder && hit.HitThing is Building_Door gate &&
+            if (!allowCollision && (body.HasActiveOrder || manual) && hit.HitThing is Building_Door gate &&
                 gate.def.defName == "AVG_AdaptiveVehicleGate" && gate.PawnCanOpen(vehicle) && !gate.IsForbiddenToPass(vehicle))
             {
                 if (!gate.Open) gate.StartManualOpenBy(vehicle);
@@ -3386,7 +3430,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                 reboundNormal = heavyReboundNormal;
             }
 
-            bool canActivelyPush = body.HasActiveOrder && vehicle.Drafted && vehicle.CanMoveFinal;
+            bool canActivelyPush = (body.HasActiveOrder || manual) && vehicle.Drafted && vehicle.CanMoveFinal;
             bool hasMotion = body.Velocity.sqrMagnitude > 0.06f; // speed > ~0.25 c/s
             bool hasOverrideContact = canActivelyPush && overrideIds != null &&
                                       (hit.Kind == ObbHitKind.DestructibleObstacle ||
@@ -3736,6 +3780,12 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             }
 
             // 9. Check completion / transition to next queued leg
+            if (manual && DirectDriving.Controls(vehicle))
+            {
+                body.BrakingToHalt = false;
+                NotifyMoving(vehicle, body, body.InMotion);
+                return;
+            }
             CheckOrderCompletion(vehicle, body);
         }
 
@@ -4898,8 +4948,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                             wheel.TakeDamage(vehicle, ref damage, ignoreArmor: true);
                         }
                     }
-                    vehicle.animator?.SetBool(PropertyIds.Moving, false);
-                    vehicle.EventRegistry[VehicleEventDefOf.MoveStop].ExecuteEvents();
+                    NotifyMoving(vehicle, body, false);
                 }
                 return;
             }
@@ -5052,8 +5101,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             body.YawRateDeg = 0f;
 
             SyncDiscreteVehicleState(vehicle, body);
-            vehicle.animator?.SetBool(PropertyIds.Moving, false);
-            vehicle.EventRegistry[VehicleEventDefOf.MoveStop].ExecuteEvents();
+            NotifyMoving(vehicle, body, false);
 
             if (wasVfJob && vehicle.vehiclePather != null && DelegatePatherArrived != null)
             {

@@ -147,6 +147,8 @@
   <VehiclePhysics_AreaHint>Shift + Ziehen: Ziele hinzufügen</VehiclePhysics_AreaHint>
   <VehiclePhysics_Collision>Kollisionen erlauben</VehiclePhysics_Collision>
   <VehiclePhysics_CollisionHint>Nur für den nächsten Befehl. Niedrige Hindernisse überfahren und mit Gebäuden oder Felsen kollidieren. {0} + Rechtsklick für einen Befehl, {1} + Rechtsklick für einen Wegpunkt.</VehiclePhysics_CollisionHint>
+  <VehiclePhysics_DirectDriving>Direkt steuern</VehiclePhysics_DirectDriving>
+  <VehiclePhysics_DirectDrivingHint>W/S zum Vorwärts- und Rückwärtsfahren, A/D zum Lenken, Leertaste zum Bremsen. Esc zum Beenden. Kettenfahrzeuge können auf der Stelle drehen.</VehiclePhysics_DirectDrivingHint>
   <VehiclePhysics_SpeedLimit>Tempolimit</VehiclePhysics_SpeedLimit>
   <VehiclePhysics_SpeedLimitHint>Legt die Höchstgeschwindigkeit für Vorwärts- und Rückwärtsfahrt in Prozent fest.</VehiclePhysics_SpeedLimitHint>
   <VehiclePhysics_Full>Vollgas</VehiclePhysics_Full>

@@ -147,6 +147,8 @@
   <VehiclePhysics_AreaHint>Shift + arrastar para adicionar alvos</VehiclePhysics_AreaHint>
   <VehiclePhysics_Collision>Permitir colisões</VehiclePhysics_Collision>
   <VehiclePhysics_CollisionHint>Apenas na próxima ordem. Permite passar sobre obstáculos baixos e colidir com construções ou rochas. {0} + clique direito para uma ordem, {1} + clique direito para adicionar um ponto.</VehiclePhysics_CollisionHint>
+  <VehiclePhysics_DirectDriving>Direção manual</VehiclePhysics_DirectDriving>
+  <VehiclePhysics_DirectDrivingHint>W/S para avançar ou dar ré, A/D para virar, Espaço para frear. Esc para sair. Veículos de esteiras podem girar no lugar.</VehiclePhysics_DirectDrivingHint>
   <VehiclePhysics_SpeedLimit>Velocidade limite</VehiclePhysics_SpeedLimit>
   <VehiclePhysics_SpeedLimitHint>Arraste para definir a porcentagem da velocidade máxima em marcha à frente e em ré.</VehiclePhysics_SpeedLimitHint>
   <VehiclePhysics_Full>Velocidade máxima</VehiclePhysics_Full>

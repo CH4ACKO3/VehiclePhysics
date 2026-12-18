@@ -147,6 +147,8 @@
   <VehiclePhysics_AreaHint>Shift + рамка: добавить цели зоны</VehiclePhysics_AreaHint>
   <VehiclePhysics_Collision>Разрешить столкновения</VehiclePhysics_Collision>
   <VehiclePhysics_CollisionHint>Только для следующего приказа. Разрешает переезд низких препятствий и столкновения со зданиями и скалами. {0} + ПКМ для одного приказа, {1} + ПКМ добавляет точку пути.</VehiclePhysics_CollisionHint>
+  <VehiclePhysics_DirectDriving>Ручное управление</VehiclePhysics_DirectDriving>
+  <VehiclePhysics_DirectDrivingHint>W/S — вперёд и назад, A/D — поворот, пробел — тормоз, Esc — выход. Гусеничные машины могут разворачиваться на месте.</VehiclePhysics_DirectDrivingHint>
   <VehiclePhysics_SpeedLimit>Лимит скорости</VehiclePhysics_SpeedLimit>
   <VehiclePhysics_SpeedLimitHint>Задайте процент от максимальной скорости переднего и заднего хода.</VehiclePhysics_SpeedLimitHint>
   <VehiclePhysics_Full>Полный ход</VehiclePhysics_Full>

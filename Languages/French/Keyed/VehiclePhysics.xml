@@ -147,6 +147,8 @@
   <VehiclePhysics_AreaHint>Shift + glisser : ajouter les cibles</VehiclePhysics_AreaHint>
   <VehiclePhysics_Collision>Autoriser les collisions</VehiclePhysics_Collision>
   <VehiclePhysics_CollisionHint>Prochain ordre uniquement. Franchir les obstacles bas et heurter bâtiments et rochers. {0} + clic droit pour un ordre, {1} + clic droit pour ajouter une étape.</VehiclePhysics_CollisionHint>
+  <VehiclePhysics_DirectDriving>Conduite directe</VehiclePhysics_DirectDriving>
+  <VehiclePhysics_DirectDrivingHint>W/S pour avancer ou reculer, A/D pour tourner, Espace pour freiner. Échap pour quitter. Les chenillés peuvent pivoter sur place.</VehiclePhysics_DirectDrivingHint>
   <VehiclePhysics_SpeedLimit>Vitesse limite</VehiclePhysics_SpeedLimit>
   <VehiclePhysics_SpeedLimitHint>Faites glisser pour limiter la vitesse en marche avant et arrière en pourcentage du maximum.</VehiclePhysics_SpeedLimitHint>
   <VehiclePhysics_Full>Pleine vitesse</VehiclePhysics_Full>

@@ -147,6 +147,8 @@
   <VehiclePhysics_AreaHint>Shift + 拖拽框選：加入區域摧毀佇列</VehiclePhysics_AreaHint>
   <VehiclePhysics_Collision>碰撞碾壓</VehiclePhysics_Collision>
   <VehiclePhysics_CollisionHint>僅下一條指令。 開啟後允許碾壓低矮掩體並撞擊/推倒建築與山岩（按住 {0} + 右鍵可臨時生效；{1} + 右鍵追加路徑點）。</VehiclePhysics_CollisionHint>
+  <VehiclePhysics_DirectDriving>直接駕駛</VehiclePhysics_DirectDriving>
+  <VehiclePhysics_DirectDrivingHint>W/S 前進或倒車，A/D 轉向，空白鍵煞車，Esc 退出。履帶車可原地轉向。</VehiclePhysics_DirectDrivingHint>
   <VehiclePhysics_SpeedLimit>速限</VehiclePhysics_SpeedLimit>
   <VehiclePhysics_SpeedLimitHint>拖曳設定前進與倒車的最高速度百分比。</VehiclePhysics_SpeedLimitHint>
   <VehiclePhysics_Full>全速模式</VehiclePhysics_Full>
