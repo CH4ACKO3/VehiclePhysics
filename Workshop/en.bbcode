@@ -51,7 +51,7 @@ Crew damage defaults to zero in both modes. Raise it if you want hard impacts to
 Wheeled vehicles use a rotating top-down view by default. If a vehicle looks distorted, find its model under Textures and select Fixed (vanilla). This leaves handling unchanged.
 
 [h2]Mod compatibility[/h2]
-Vehicle Physics extends [b]Vehicle Framework (VF)[/b]. Load Harmony and VF first. Ground physics applies to wheeled and tracked vehicles. Ships keep their usual handling.
+Vehicle Physics extends [b]Vehicle Framework (VF)[/b]. Load Harmony and VF first.
 [list]
 [*][b]Combat Extended (CE)[/b]
 Tested with a RimWorld 1.7 port of CE. RimThunder’s Tiger E and T-80BVM can aim and fire on the move, using CE ammunition.
@@ -60,11 +60,21 @@ Interiors rotate smoothly with the hull. Pawns can board or disembark at low spe
 [*][b]Vanilla Vehicles Expanded (VVE) and Upgrades[/b]
 Performance upgrades affect speed and acceleration. Attachments such as extra fuel tanks turn with the hull.
 [*][b]Vehicles at Work / Automatic Parking[/b]
-VF handles automated hauling trips. Tested cargo pickups and deliveries as well as parking in assigned spots.
+VF handles automated hauling trips. Vehicles can pick up and deliver cargo or park in assigned spots.
 [*][b]VehicleRaid Framework[/b]
-Ground physics pauses when hover vehicles take off and resumes on landing. Raiders won’t deliberately ram walls with this mod alone. Load VMF before VehicleRaid Framework if you use both.
+Ground physics resumes when hover vehicles land. Load VMF before VehicleRaid Framework if you use both.
+[*][b]VVE Raid[/b]
+Raiding Bulldogs stop to fire when they engage a target.
 [*][b][url=https://steamcommunity.com/sharedfiles/filedetails/?id=3806470380]Bullet Sounds[/url][/b]
 Enable vehicle turret reverb in Bullet Sounds to let it handle the echo after each shot.
+[*][b]RimWorld Multiplayer[/b]
+One player reported that their teammate’s move orders landed away from the cursor and that vehicle animations were missing on the teammate’s screen.
+[*][b]Zombrex - 3D Ground Vehicles[/b]
+Both mods control how vehicles turn. I recommend using one at a time.
+[*][b]Hardened Raids[/b]
+Pathfinding for raiding vehicles is untested with this mod.
+[*][b]Perspective Shift[/b]
+Vehicles still use right-click orders. Direct driving controls aren’t integrated yet.
 [/list]
 
 [url=https://github.com/CH4ACKO3/VehiclePhysics]GitHub[/url]

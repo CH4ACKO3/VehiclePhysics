@@ -51,7 +51,7 @@
 轮式车默认使用俯视旋转。如果某款车看起来变形，可以在「贴图」中搜索车型，单独换回原版朝向。切换贴图不会改变操控。
 
 [h2]模组兼容性[/h2]
-Vehicle Physics 是 [b]Vehicle Framework（VF）[/b] 的扩展，需要先加载 Harmony 和 VF。地面物理适用于轮式和履带式载具，不接管船只航行。
+Vehicle Physics 是 [b]Vehicle Framework（VF）[/b] 的扩展，请先加载 Harmony 和 VF。
 [list]
 [*][b]Combat Extended（CE）[/b]
 在 RimWorld 1.7 的 CE 移植版上，RimThunder 的虎式 E 和 T-80BVM 可在行驶中瞄准和开火，正常消耗弹药。
@@ -60,11 +60,21 @@ Vehicle Physics 是 [b]Vehicle Framework（VF）[/b] 的扩展，需要先加载
 [*][b]Vanilla Vehicles Expanded（VVE）及 Upgrades[/b]
 改装会影响车速和加速度，加装的油箱等附件会跟随车体转动。
 [*][b]Vehicles at Work / Automatic Parking[/b]
-自动运输交给 VF 处理。实测过往返装卸货物和指定车位泊车。
+VF 负责自动运输，车辆可以往返装卸货物，也可以停入指定车位。
 [*][b]VehicleRaid Framework[/b]
-悬停车起飞后暂停地面物理，落地后恢复。本模组不会让敌方 AI 主动撞墙。与 VMF 同用时，请先加载 VMF。
+悬浮车落地后恢复地面物理。与 VMF 同用时，请先加载 VMF。
+[*][b]VVE Raid[/b]
+袭击队的 Bulldog 遇敌后会停车开火。
 [*][b][url=https://steamcommunity.com/sharedfiles/filedetails/?id=3806470380]子弹声音[/url][/b]
 开启该模组的载具炮声混响后，炮声尾音由它处理。
+[*][b]RimWorld Multiplayer（多人联机）[/b]
+有玩家反馈，队友下达移动指令时落点会偏离鼠标位置，也看不到载具动画。
+[*][b]Zombrex - 3D Ground Vehicles[/b]
+两个模组都会控制车体转向，建议择一使用。
+[*][b]Hardened Raids[/b]
+袭击载具的寻路兼容性待确认。
+[*][b]Perspective Shift[/b]
+目前仍用右键指挥载具，尚未接入直接驾驶。
 [/list]
 
 [url=https://github.com/CH4ACKO3/VehiclePhysics]GitHub[/url]
