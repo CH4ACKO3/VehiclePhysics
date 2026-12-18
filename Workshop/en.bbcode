@@ -50,4 +50,21 @@ Crew damage defaults to zero in both modes. Raise it if you want hard impacts to
 [b]Vehicle textures[/b]
 Wheeled vehicles use a rotating top-down view by default. If a vehicle looks distorted, find its model under Textures and select Fixed (vanilla). This leaves handling unchanged.
 
+[h2]Mod compatibility[/h2]
+Vehicle Physics extends [b]Vehicle Framework (VF)[/b]. Load Harmony and VF first. Ground physics applies to wheeled and tracked vehicles. Ships keep their usual handling.
+[list]
+[*][b]Combat Extended (CE)[/b]
+Tested with a RimWorld 1.7 port of CE. RimThunder’s Tiger E and T-80BVM can aim and fire on the move, using CE ammunition.
+[*][b]Vehicle Map Framework (VMF)[/b]
+Interiors rotate smoothly with the hull. Pawns can board or disembark at low speed and fire into or out of vehicles, including with CE enabled.
+[*][b]Vanilla Vehicles Expanded (VVE) and Upgrades[/b]
+Performance upgrades affect speed and acceleration. Attachments such as extra fuel tanks turn with the hull.
+[*][b]Vehicles at Work / Automatic Parking[/b]
+VF handles automated hauling trips. Tested cargo pickups and deliveries as well as parking in assigned spots.
+[*][b]VehicleRaid Framework[/b]
+Ground physics pauses when hover vehicles take off and resumes on landing. Raiders won’t deliberately ram walls with this mod alone. Load VMF before VehicleRaid Framework if you use both.
+[*][b][url=https://steamcommunity.com/sharedfiles/filedetails/?id=3806470380]Bullet Sounds[/url][/b]
+Enable vehicle turret reverb in Bullet Sounds to let it handle the echo after each shot.
+[/list]
+
 [url=https://github.com/CH4ACKO3/VehiclePhysics]GitHub[/url]
