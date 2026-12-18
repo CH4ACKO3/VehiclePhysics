@@ -15,8 +15,8 @@ namespace CH4AcKO3.VehicleTurretStabilizer
     /// <summary>
     /// Orthogonal Vehicle Order UI for land tracked/wheeled vehicles:
     /// - Default RMB / RMB-drag: Avoid obstacles + StopAtPose at continuous (x, z, headingDeg) [Green]
-    /// - Ctrl (or Shift if swapped) / Gizmo toggle: Collision/Crush Mode (widens reachability through walls &amp; rock) [Orange]
-    /// - Alt / Gizmo toggle: Full-Speed Mode (no pre-arrival braking + dashed braking-coast preview) [Red]
+    /// - Ctrl (or Shift if swapped) / one-shot gizmo: Collision/Crush Mode (widens reachability through walls &amp; rock) [Orange]
+    /// - Alt / one-shot gizmo: Full-Speed Mode (no pre-arrival braking + dashed braking-coast preview) [Red]
     /// - Shift (or Ctrl if swapped): Append queued waypoint leg (each leg keeps its own Collision/FullSpeed/Reverse flags)
     /// - Auto-Reverse: clicking behind within reverse range or dragging rear point while keeping front armor forward!
     /// - Live multi-leg path &amp; overshoot coast overlay rendered for selected vehicles.
@@ -198,6 +198,12 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             return Input.GetKey(KeyCode.LeftAlt) || Input.GetKey(KeyCode.RightAlt);
         }
 
+        private static void ConsumeOrderModifiers(VehiclePawn vehicle)
+        {
+            VehiclePhysicsBody body = VehiclePhysicsEngine.GetBody(vehicle);
+            body.ToggleCollisionMode = body.ToggleFullSpeedMode = false;
+        }
+
         private static void ReadActiveModifiers(VehiclePawn vehicle, out bool allowCollision, out bool fullSpeed, out bool appendQueue, out bool forceReverse)
         {
             bool swap = SmoothVehicleMod.Settings.swapShiftAndCtrlModifiers;
@@ -359,12 +365,10 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             if (multiIsLineDrag)
             {
                 Vector2 lineDir = dragVec / dragDist;
-                float minSpan = 0f;
-                for (int i = 0; i < n; i++)
-                {
-                    minSpan += profiles[i].HalfWidth * 2f + 1.0f;
-                }
-                minSpan -= profiles[0].HalfWidth + profiles[n - 1].HalfWidth + 1.0f;
+                // Slots are equidistant and assigned after spacing. Two wide hulls can end up adjacent.
+                float yaw = multiManualYawOffsetDeg * Mathf.Deg2Rad;
+                float extent = maxHalfW * Mathf.Abs(Mathf.Cos(yaw)) + maxHalfL * Mathf.Abs(Mathf.Sin(yaw));
+                float minSpan = Mathf.Max(2f * extent + 1f, maxHalfL + maxHalfW + 1.5f) * (n - 1);
                 Vector2 endPos = dragDist < minSpan ? multiStartPos + lineDir * Mathf.Max(0.1f, minSpan) : multiEndPos;
 
                 for (int i = 0; i < n; i++)
@@ -417,7 +421,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                 }
             }
 
-            // Pairwise 2-opt slot assignment minimizing total distance so vehicle paths don't cross
+            // Squared distance preserves lateral order on a line, even when rows start at different depths.
             int[] perm = new int[n];
             for (int i = 0; i < n; i++) perm[i] = i;
             for (int iter = 0; iter < n * n; iter++)
@@ -427,8 +431,8 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                 {
                     for (int j = i + 1; j < n; j++)
                     {
-                        float curCost = Vector2.Distance(anchors[i], rawSlots[perm[i]]) + Vector2.Distance(anchors[j], rawSlots[perm[j]]);
-                        float swapCost = Vector2.Distance(anchors[i], rawSlots[perm[j]]) + Vector2.Distance(anchors[j], rawSlots[perm[i]]);
+                        float curCost = (anchors[i] - rawSlots[perm[i]]).sqrMagnitude + (anchors[j] - rawSlots[perm[j]]).sqrMagnitude;
+                        float swapCost = (anchors[i] - rawSlots[perm[j]]).sqrMagnitude + (anchors[j] - rawSlots[perm[i]]).sqrMagnitude;
                         if (swapCost + 0.05f < curCost)
                         {
                             int tmp = perm[i];
@@ -460,7 +464,8 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                 }
 
                 ObbCollisionResult hit = VehicleOBBCollision.CheckPose(
-                    v.Map, v, slot, headingDeg, profiles[i].HalfWidth * 0.92f, profiles[i].HalfLength * 0.92f, allowRamDestructibles: allowCollision);
+                    v.Map, v, slot, headingDeg, profiles[i].HalfWidth * 0.92f, profiles[i].HalfLength * 0.92f, allowRamDestructibles: allowCollision,
+                    departing: multiVehicles);
                 bool clear = hit.Kind == ObbHitKind.Clear ||
                              (allowCollision && (hit.Kind == ObbHitKind.DestructibleObstacle || hit.Kind == ObbHitKind.OtherVehicle));
                 if (!clear && hit.PushNormal.sqrMagnitude > 0.001f)
@@ -477,7 +482,8 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                     {
                         Vector2 cand = slot + offsets[oi];
                         ObbCollisionResult retry = VehicleOBBCollision.CheckPose(
-                            v.Map, v, cand, headingDeg, profiles[i].HalfWidth * 0.92f, profiles[i].HalfLength * 0.92f, allowRamDestructibles: allowCollision);
+                            v.Map, v, cand, headingDeg, profiles[i].HalfWidth * 0.92f, profiles[i].HalfLength * 0.92f, allowRamDestructibles: allowCollision,
+                            departing: multiVehicles);
                         if (retry.Kind == ObbHitKind.Clear ||
                             (allowCollision && (retry.Kind == ObbHitKind.DestructibleObstacle || retry.Kind == ObbHitKind.OtherVehicle)))
                         {
@@ -533,6 +539,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                 };
                 if (VehiclePhysicsEngine.OrderMoveLeg(v, leg, appendQueue: vQueue, fromVfGoto: false))
                 {
+                    ConsumeOrderModifiers(v);
                     orderedAny = true;
                     FleckDef fleck = vFull ? FleckDefOf.FeedbackShoot : FleckDefOf.FeedbackGoto;
                     FleckMaker.Static(new Vector3(dest.x, 0f, dest.y), v.Map, fleck, 1f);
@@ -543,6 +550,27 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                 SoundDefOf.ColonistOrdered.PlayOneShotOnCamera();
             }
             instance.StopTargeting();
+        }
+
+        private static bool SnapPivot(VehiclePawn vehicle, VehiclePhysicsProfile profile, ref Vector2 origin)
+        {
+            if (!freeHasHeading || profile.DriveType != VehicleDriveType.Tracked) return false;
+            var body = VehiclePhysicsEngine.EnsureInitialized(vehicle);
+            if (body.MoveOwner == VehicleMoveOwner.VanillaVf || body.IsActiveOrCoasting ||
+                (origin - body.Pos).sqrMagnitude > 1f) return false;
+            origin = body.Pos;
+            return true;
+        }
+
+        private static bool PivotClear(VehiclePawn vehicle, VehiclePhysicsProfile profile, Vector2 center)
+        {
+            float start = VehiclePhysicsEngine.GetBody(vehicle).HeadingDeg;
+            float turn = Mathf.DeltaAngle(start, freeHeadingDeg);
+            int steps = Mathf.Max(1, Mathf.CeilToInt(Mathf.Abs(turn) / 5f));
+            for (int i = 1; i <= steps; i++)
+                if (VehicleOBBCollision.CheckPose(vehicle.Map, vehicle, center, start + turn * i / steps,
+                    profile.HalfWidth, profile.HalfLength).Kind != ObbHitKind.Clear) return false;
+            return true;
         }
 
         private static bool Orientation_TargeterUpdate_Prefix(VehicleOrientationController __instance)
@@ -631,7 +659,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
 
             ReadActiveModifiers(vehicle, out bool allowCollision, out bool fullSpeed, out bool appendQueue, out bool forceReverse);
 
-            // In Full-Speed mode (Alt or toggle), automatically lock onto and track the clicked target!
+            // In Full-Speed mode (Alt or gizmo), automatically lock onto and track the clicked target!
             Thing activeLock = null;
             Vector2 previewOrigin = freeOrigin;
             if (fullSpeed && freeLockedTarget != null && !freeLockedTarget.Destroyed && freeLockedTarget.Spawned && freeLockedTarget.Map == vehicle.Map)
@@ -651,11 +679,16 @@ namespace CH4AcKO3.VehicleTurretStabilizer
 
             bool effectiveCollision = allowCollision || (activeLock is Building || activeLock is VehiclePawn);
             VehiclePhysicsProfile profile = VehiclePhysicsEngine.GetCachedProfile(vehicle);
-            ObbCollisionResult hit = VehicleOBBCollision.CheckPose(
-                vehicle.Map, vehicle, previewOrigin, freeHeadingDeg, profile.HalfWidth * 0.92f, profile.HalfLength * 0.92f, allowRamDestructibles: effectiveCollision);
-            freePoseClear = activeLock != null ||
-                            hit.Kind == ObbHitKind.Clear ||
-                            (effectiveCollision && (hit.Kind == ObbHitKind.DestructibleObstacle || hit.Kind == ObbHitKind.OtherVehicle));
+            if (!effectiveCollision && !fullSpeed && !appendQueue && !forceReverse && SnapPivot(vehicle, profile, ref previewOrigin))
+                freePoseClear = PivotClear(vehicle, profile, previewOrigin);
+            else
+            {
+                ObbCollisionResult hit = VehicleOBBCollision.CheckPose(
+                    vehicle.Map, vehicle, previewOrigin, freeHeadingDeg, profile.HalfWidth * 0.92f, profile.HalfLength * 0.92f, allowRamDestructibles: effectiveCollision);
+                freePoseClear = activeLock != null ||
+                                hit.Kind == ObbHitKind.Clear ||
+                                (effectiveCollision && (hit.Kind == ObbHitKind.DestructibleObstacle || hit.Kind == ObbHitKind.OtherVehicle));
+            }
 
             DrawContinuousPosePreview(vehicle, previewOrigin, freeHeadingDeg, profile, freePoseClear, effectiveCollision, fullSpeed, appendQueue, forceReverse, freeHasHeading, activeLock);
             return false;
@@ -714,6 +747,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             bool effectiveCollision = allowCollision || (activeLock is Building || activeLock is VehiclePawn);
             VehiclePhysicsProfile profile = VehiclePhysicsEngine.GetCachedProfile(vehicle);
             float checkHeading = freeHeadingDeg;
+            bool pivot = !effectiveCollision && !fullSpeed && !appendQueue && !forceReverse && SnapPivot(vehicle, profile, ref freeOrigin);
             if (!freeHasHeading)
             {
                 Vector2 anchorPos = VehiclePhysicsEngine.TryGetContinuousPose(vehicle, out Vector2 vpPos, out _, out _)
@@ -727,7 +761,16 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             }
 
             // Validate pose: in Avoid mode reject blocked poses; in Collision mode (or Full-Speed target lock) allow ramming!
-            if (activeLock == null)
+            if (pivot)
+            {
+                if (!PivotClear(vehicle, profile, freeOrigin))
+                {
+                    Messages.Message("VF_CannotFit".Translate(vehicle), vehicle, MessageTypeDefOf.RejectInput, false);
+                    __instance.StopTargeting();
+                    return false;
+                }
+            }
+            else if (activeLock == null)
             {
                 ObbCollisionResult hit = VehicleOBBCollision.CheckPose(
                     map, vehicle, freeOrigin, checkHeading, profile.HalfWidth * 0.92f, profile.HalfLength * 0.92f, allowRamDestructibles: effectiveCollision);
@@ -755,6 +798,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             var leg = new VehicleNavLeg
             {
                 DestPos = freeOrigin,
+                PivotInPlace = pivot,
                 HasDestHeading = freeHasHeading && activeLock == null,
                 DestHeadingDeg = freeHeadingDeg,
                 AllowCollision = effectiveCollision,
@@ -765,6 +809,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
 
             if (VehiclePhysicsEngine.OrderMoveLeg(vehicle, leg, appendQueue: appendQueue, fromVfGoto: false))
             {
+                ConsumeOrderModifiers(vehicle);
                 FleckDef fleck = fullSpeed ? FleckDefOf.FeedbackShoot : FleckDefOf.FeedbackGoto;
                 FleckMaker.Static(new Vector3(freeOrigin.x, 0f, freeOrigin.y), map, fleck, 1f);
                 SoundDefOf.ColonistOrdered.PlayOneShotOnCamera();
@@ -813,16 +858,13 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                         Thing t = list[i];
                         if (t == null || t == self || t.Destroyed || !t.Spawned) continue;
 
-                        if (t is Pawn p && !p.Dead && !p.Flying)
+                        if (t is Pawn p && !p.Dead && !p.Flying && p.HostileTo(self))
                         {
                             Vector3 dp = p.DrawPos;
                             float dSq = (dp.x - clickPos.x) * (dp.x - clickPos.x) + (dp.z - clickPos.y) * (dp.z - clickPos.y);
-                            // Prefer exact-cell or closest pawn/vehicle (slight priority bonus to hostiles)
-                            bool hostile = self.Faction != null && p.Faction != null && p.Faction.HostileTo(self.Faction);
-                            float score = hostile ? dSq * 0.65f : dSq;
-                            if (score < bestPawnDistSq)
+                            if (dSq < bestPawnDistSq)
                             {
-                                bestPawnDistSq = score;
+                                bestPawnDistSq = dSq;
                                 bestPawn = p;
                             }
                         }
@@ -1243,7 +1285,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                     : Vector2.up;
                 float coast = VehiclePhysicsEngine.EstimateFullSpeedCoastDistance(vehicle);
                 DrawDashedLine(finalLeg.DestPos, finalLeg.DestPos + dir * coast, routeY, SimpleColor.Red, 0.65f, 0.45f, 0.12f);
-                if (finalLeg.TargetThing != null && !finalLeg.TargetThing.Destroyed && finalLeg.TargetThing.Spawned)
+                if (finalLeg.TargetThing != null && !finalLeg.TargetThing.Destroyed && finalLeg.TargetThing.Spawned && finalLeg.TargetThing.Map == vehicle.Map)
                 {
                     Vector3 tp = finalLeg.TargetThing.DrawPos;
                     DrawTargetLockMarker(new Vector2(tp.x, tp.z), overlayY + 0.02f, SimpleColor.Red, 0.78f);
@@ -1833,7 +1875,6 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                 action: delegate (LocalTargetInfo target)
                 {
                     if (!target.IsValid || vehicle.Destroyed || !vehicle.Spawned) return;
-                    Bootstrap.ClearTargetWithoutMemory(turret);
                     Bootstrap.SetManualAimOnly(turret, target);
                     Vector3 pt = target.HasThing && target.Thing != null ? target.Thing.DrawPos : target.CenterVector3;
                     FleckMaker.Static(pt, vehicle.Map, FleckDefOf.FeedbackGoto, 1f);

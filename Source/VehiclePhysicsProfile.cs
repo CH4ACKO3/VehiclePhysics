@@ -105,6 +105,13 @@ namespace CH4AcKO3.VehicleTurretStabilizer
 
         public static VehicleDriveType ClassifyDriveType(VehicleDef def)
         {
+            VehicleDriveType drive = NativeDriveType(def);
+            return drive == VehicleDriveType.Wheeled && !IsAircraft(def) && SmoothVehicleMod.Settings.wheelsAsTracks
+                ? VehicleDriveType.Tracked : drive;
+        }
+
+        public static VehicleDriveType NativeDriveType(VehicleDef def)
+        {
             if (def == null)
             {
                 return VehicleDriveType.Unsupported;
@@ -393,6 +400,35 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                 drivetrainHealth: drivetrainHealth);
         }
 
+        private static readonly Dictionary<(string key, string label), (bool engine, bool drive, bool suspension, bool wheel)> ComponentRoles = new();
+
+        private static (bool, bool, bool, bool) ComponentRole(string key, string label)
+        {
+            if (!ComponentRoles.TryGetValue((key, label), out var role))
+            {
+                bool isPureEngine = ContainsCI(key, "Engine") || ContainsCI(key, "Motor") ||
+                                    ContainsCI(key, "Reactor") || ContainsCI(label, "engine");
+                bool isDrivetrain = !isPureEngine && (
+                                    ContainsCI(key, "Transmission") || ContainsCI(key, "Gearbox") ||
+                                    ContainsCI(key, "DriveShaft") || ContainsCI(key, "Alternator") ||
+                                    ContainsCI(key, "Radiator") || ContainsCI(label, "transmission") ||
+                                    ContainsCI(label, "gearbox"));
+
+                bool isSusp = ContainsCI(key, "Suspension") || ContainsCI(key, "Shock") ||
+                              ContainsCI(key, "Bogie") || ContainsCI(key, "Spring") ||
+                              ContainsCI(label, "suspension");
+
+                bool isTrackOrWheel = ContainsCI(key, "Track") || ContainsCI(key, "Wheel") ||
+                                      ContainsCI(key, "Tire") || ContainsCI(key, "Tyre") ||
+                                      ContainsCI(key, "Sprocket") || ContainsCI(key, "Axle") ||
+                                      ContainsCI(label, "track") || ContainsCI(label, "wheel") ||
+                                      ContainsCI(label, "tire");
+                role = (isPureEngine, isDrivetrain, isSusp, isTrackOrWheel);
+                ComponentRoles.Add((key, label), role);
+            }
+            return role;
+        }
+
         private static void SampleComponentHealth(
             VehiclePawn vehicle,
             out float engineHealth,
@@ -432,23 +468,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                 float cur = Mathf.Clamp(c.Health, 0f, c.MaxHealth);
                 float max = c.MaxHealth;
 
-                bool isPureEngine = ContainsCI(key, "Engine") || ContainsCI(key, "Motor") ||
-                                    ContainsCI(key, "Reactor") || ContainsCI(label, "engine");
-                bool isDrivetrain = !isPureEngine && (
-                                    ContainsCI(key, "Transmission") || ContainsCI(key, "Gearbox") ||
-                                    ContainsCI(key, "DriveShaft") || ContainsCI(key, "Alternator") ||
-                                    ContainsCI(key, "Radiator") || ContainsCI(label, "transmission") ||
-                                    ContainsCI(label, "gearbox"));
-
-                bool isSusp = ContainsCI(key, "Suspension") || ContainsCI(key, "Shock") ||
-                              ContainsCI(key, "Bogie") || ContainsCI(key, "Spring") ||
-                              ContainsCI(label, "suspension");
-
-                bool isTrackOrWheel = ContainsCI(key, "Track") || ContainsCI(key, "Wheel") ||
-                                      ContainsCI(key, "Tire") || ContainsCI(key, "Tyre") ||
-                                      ContainsCI(key, "Sprocket") || ContainsCI(key, "Axle") ||
-                                      ContainsCI(label, "track") || ContainsCI(label, "wheel") ||
-                                      ContainsCI(label, "tire");
+                var (isPureEngine, isDrivetrain, isSusp, isTrackOrWheel) = ComponentRole(key, label);
 
                 if (isPureEngine)
                 {

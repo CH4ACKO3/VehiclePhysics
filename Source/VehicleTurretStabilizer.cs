@@ -197,6 +197,8 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                     prefix: new HarmonyMethod(typeof(Bootstrap), nameof(CompVehicleTurrets_PostExposeData_Prefix)),
                     postfix: new HarmonyMethod(typeof(Bootstrap), nameof(CompVehicleTurrets_PostExposeData_Postfix)));
 
+                VehicleHeadingEngine.PatchVehicleMapAngle(harmony);
+                VehicleMapBridge.PatchCoverHeight(harmony);
                 Log.Message("[CH4AcKO3.VehicleTurretStabilizer] Active: zero-reflection turret stabilizer & multi-mode smooth hull engine.");
             }
             catch (Exception ex)
@@ -406,6 +408,8 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                     harmony.Patch(mPredict, prefix: new HarmonyMethod(typeof(Bootstrap), nameof(Ce_PredictPawnPos_Prefix)));
                 }
 
+                if (mPredict == null) VehicleMapBridge.PatchPassengerLead(harmony, shiftRepType);
+
                 if (mMoveSpd != null || mPredict != null)
                 {
                     Log.Message("[SmoothVehicles] Combat Extended moving-vehicle enemy lead tracking enabled.");
@@ -563,12 +567,10 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             {
                 return;
             }
+            VehicleAreaDestruction.ClearQueue(turret);
+            ClearTargetWithoutMemory(turret);
             TurretStabilizerState state = GetState(turret);
             int curTick = Find.TickManager?.TicksGame ?? 0;
-            state.HasMemorizedTarget = false;
-            state.MemorizedTarget = LocalTargetInfo.Invalid;
-            state.MemorizedWasArcBlocked = false;
-            state.LastActiveTargetInfo = LocalTargetInfo.Invalid;
             state.ManualAimOnlyActive = true;
             state.ManualAimTargetInfo = target;
             state.HasLastTargetPos = true;
@@ -596,6 +598,13 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             state.MemorizedTarget = LocalTargetInfo.Invalid;
             state.MemorizedWasArcBlocked = false;
             state.LastActiveTargetInfo = LocalTargetInfo.Invalid;
+        }
+
+        internal static void ForgetQueuedTarget(VehicleTurret turret, Thing removed = null)
+        {
+            var target = GetState(turret).MemorizedTarget.Thing;
+            if (target != null && (removed != null ? target == removed : VehicleAreaDestruction.IsQueuedTarget(turret, target)))
+                ClearMemorizedTarget(turret);
         }
 
         public static void ClearTargetWithoutMemory(VehicleTurret turret)
@@ -649,15 +658,17 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             if (target.HasThing)
             {
                 Thing th = target.Thing;
-                if (th == null || th.Destroyed || !th.Spawned || th.Map != map)
+                if (th == null || th.Destroyed || !th.Spawned || !VehicleMapBridge.OnMap(th, map))
                 {
                     return false;
                 }
+                if (VehicleAreaDestruction.IsQueuedTarget(turret, th) &&
+                    !VehicleAreaDestruction.IsTargetAliveAndValid(map, turret.vehicle, th)) return false;
                 if (th is Pawn p && (p.Dead || p.Downed))
                 {
                     return false;
                 }
-                if (th.Position.Fogged(map))
+                if (th.Position.Fogged(th.Map))
                 {
                     return false;
                 }
@@ -712,6 +723,8 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             }
             if (!IsTargetStillViableForMemory(turret, droppedTarget, out Vector3 worldPos))
             {
+                if (state.HasMemorizedTarget && state.MemorizedTarget == droppedTarget)
+                    ClearMemorizedTarget(turret);
                 return;
             }
             // Memorize whenever a restricted-arc or child turret loses its target purely because it exited the firing arc!
@@ -766,7 +779,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             if (state.ManualAimTargetInfo.HasThing)
             {
                 Thing th = state.ManualAimTargetInfo.Thing;
-                if (th != null && !th.Destroyed && th.Spawned && th.Map == turret.vehicle.Map)
+                if (th != null && !th.Destroyed && th.Spawned && VehicleMapBridge.OnMap(th, turret.vehicle.Map))
                 {
                     worldPos = th.DrawPos;
                     return true;
@@ -891,7 +904,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             float maxRangeSq = maxRange * maxRange;
             IntVec3 origin = vehicle.Position;
 
-            var targets = map.attackTargetsCache.GetPotentialTargetsFor(vehicle);
+            var targets = VehicleMapBridge.Targets(vehicle);
             if (targets != null)
             {
                 for (int i = 0; i < targets.Count; i++)
@@ -899,9 +912,9 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                     var target = targets[i];
                     if (target == null || target.ThreatDisabled(vehicle)) continue;
                     Thing th = target.Thing;
-                    if (th == null || !th.Spawned || th.Destroyed) continue;
-                    if (th.Position.Fogged(map)) continue;
-                    if ((th.Position - origin).LengthHorizontalSquared <= maxRangeSq)
+                    if (th == null || !th.Spawned || th.Destroyed || !VehicleMapBridge.OnMap(th, map)) continue;
+                    if (th.Position.Fogged(th.Map)) continue;
+                    if ((VehicleMapBridge.Cell(th, map) - origin).LengthHorizontalSquared <= maxRangeSq)
                     {
                         state.CachedHostileInRange = true;
                         return true;
@@ -935,7 +948,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                 return false;
             }
 
-            var targets = map.attackTargetsCache.GetPotentialTargetsFor(vehicle);
+            var targets = VehicleMapBridge.Targets(vehicle);
             if (targets == null || targets.Count == 0)
             {
                 return false;
@@ -962,8 +975,8 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                 var atk = targets[i];
                 if (atk == null || atk.ThreatDisabled(vehicle)) continue;
                 Thing th = atk.Thing;
-                if (th == null || !th.Spawned || th.Destroyed || th.Map != map) continue;
-                if (th.Position.Fogged(map)) continue;
+                if (th == null || !th.Spawned || th.Destroyed || !VehicleMapBridge.OnMap(th, map)) continue;
+                if (th.Position.Fogged(th.Map)) continue;
                 if (th is Pawn p && (p.Dead || p.Downed)) continue;
 
                 Vector3 pos = th.DrawPos;
@@ -975,7 +988,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                 float anglePenalty = Mathf.Abs(Mathf.DeltaAngle(turret.TurretRotation, turretLoc.AngleToPoint(pos))) * 0.08f;
                 float score = distSq + anglePenalty * anglePenalty;
                 if (score >= bestScore) continue;
-                if (!flyOverhead && !GenSight.LineOfSight(turretCell, th.Position, map, skipFirstCell: true)) continue;
+                if (!flyOverhead && !VehicleMapBridge.CanSee(turretCell, th, map)) continue;
 
                 bestScore = score;
                 bestTarget = th;
@@ -1151,7 +1164,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                 Map map = vehicle?.Map;
                 if (map != null && vehicle.Faction != null)
                 {
-                    var targets = map.attackTargetsCache.GetPotentialTargetsFor(vehicle);
+                    var targets = VehicleMapBridge.Targets(vehicle);
                     if (targets != null && targets.Count > 0)
                     {
                         Vector3 origin = autoChild.TurretLocation;
@@ -1166,12 +1179,12 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                             var atk = targets[i];
                             if (atk == null || atk.ThreatDisabled(vehicle)) continue;
                             Thing th = atk.Thing;
-                            if (th == null || !th.Spawned || th.Destroyed || th.Map != map || th.Position.Fogged(map)) continue;
+                            if (th == null || !th.Spawned || th.Destroyed || !VehicleMapBridge.OnMap(th, map) || th.Position.Fogged(th.Map)) continue;
                             if (th is Pawn p && (p.Dead || p.Downed)) continue;
                             float dSq = (th.DrawPos - origin).MagnitudeHorizontalSquared();
                             if (dSq > maxRSq || dSq >= bestSq) continue;
                             if (!parent.AngleBetween(th.DrawPos)) continue;
-                            if (!GenSight.LineOfSight(originCell, th.Position, map, skipFirstCell: true)) continue;
+                            if (!VehicleMapBridge.CanSee(originCell, th, map)) continue;
                             bestSq = dSq;
                             best = th;
                         }
@@ -1301,7 +1314,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                 if (state.ManualAimTargetInfo.HasThing)
                 {
                     Thing th = state.ManualAimTargetInfo.Thing;
-                    if (th != null && !th.Destroyed && th.Spawned && th.Map == turret.vehicle.Map)
+                    if (th != null && !th.Destroyed && th.Spawned && VehicleMapBridge.OnMap(th, turret.vehicle.Map))
                     {
                         state.LastTargetWorldPos = th.DrawPos;
                         state.HasLastTargetPos = true;

@@ -287,7 +287,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             }
 
             Map map = vehicle.Map;
-            bool isTracked = p.DriveType == VehicleDriveType.Tracked;
+            bool isTracked = VehicleStatConverter.NativeDriveType(vehicle.VehicleDef) == VehicleDriveType.Tracked;
             bool twoWheeler = !isTracked && VehicleStatConverter.IsTwoWheeler(vehicle.VehicleDef);
             float lateralOff = twoWheeler ? 0f : p.HalfWidth * (isTracked ? 0.72f : 0.76f);
 

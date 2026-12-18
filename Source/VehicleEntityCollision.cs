@@ -280,10 +280,9 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             VehiclePawn instigator,
             Vector2 dir,
             float distanceCells,
-            float wallSlamBaseDamage)
+            float wallSlamBaseDamage, float damageScale)
         {
-            float damageScale = VehiclePhysicsEngine.GetBody(instigator).PawnDamageScale;
-            if (damageScale <= 0f || !ragdollAvailable || thing == null || !thing.Spawned || thing.Destroyed || thing is VehiclePawn)
+            if (!ragdollAvailable || thing == null || !thing.Spawned || thing.Destroyed || thing is VehiclePawn)
             {
                 return false;
             }
@@ -371,19 +370,22 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             }
         }
 
-        private static bool ProtectFriendly(VehiclePawn vehicle, Pawn target)
+        private static bool ProtectVehicle(VehiclePawn vehicle, Pawn target)
         {
-            if (SmoothVehicleMod.Settings.enableFriendlyCollisionDamage || vehicle?.Faction == null || target?.Faction == null)
-                return false;
-
-            return vehicle.Faction == target.Faction || vehicle.Faction.RelationKindWith(target.Faction) == FactionRelationKind.Ally;
+            return vehicle == null || target == null || !target.HostileTo(vehicle);
         }
 
         private static void ScaleFallbackDamage(Pawn pawn, VehiclePawn vehicle, ref (float pawnDamage, float vehicleDamage) __result)
         {
-            if (VehiclePhysicsEngine.Enabled && !SmoothVehicleMod.Settings.enableEntityCollisionPhysics &&
-                vehicle.Drafted && VehiclePhysicsEngine.SupportsPhysics(vehicle))
-                __result.pawnDamage *= ProtectFriendly(vehicle, pawn) ? 0f : VehiclePhysicsEngine.GetBody(vehicle).PawnDamageScale;
+            if (VehiclePhysicsEngine.Enabled &&
+                VehiclePhysicsEngine.SupportsPhysics(vehicle))
+            {
+                CollisionDamage damage = VehiclePhysicsEngine.GetBody(vehicle).Damage;
+                __result.pawnDamage *= pawn is VehiclePawn other
+                    ? (ProtectVehicle(vehicle, other) ? 0f : VehiclePhysicsEngine.GetBody(other).Damage.hull)
+                    : damage.PawnScale(vehicle, pawn);
+                __result.vehicleDamage *= damage.hull;
+            }
         }
 
         private static bool CheckForCollisions_Prefix(VehiclePawn __instance)
@@ -797,8 +799,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                         Vector3 slamPos = kb.Pawn.DrawPos;
                         float slamDmg = Mathf.Clamp(spd * 3.8f, 6f, 40f);
                         Thing inst = GetDriverOrVehicle(kb.Instigator);
-                        if (!ProtectFriendly(kb.Instigator, kb.Pawn))
-                            ApplyImpactDamage(kb.Pawn, slamDmg, 0.25f, inst, kb.DamageScale);
+                        ApplyImpactDamage(kb.Pawn, slamDmg, 0.25f, inst, kb.DamageScale);
                         if (!kb.Pawn.Dead && !kb.Pawn.Destroyed)
                         {
                             ApplyKnockdownState(kb.Pawn, inst, curTick, Mathf.RoundToInt(Mathf.Clamp(65f + spd * 10f, 65f, 165f)));
@@ -907,7 +908,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                 Drag = drag,
                 TicksRemaining = maxTicks,
                 ImpactSpeed = spd,
-                DamageScale = VehiclePhysicsEngine.GetBody(instigator).PawnDamageScale,
+                DamageScale = VehiclePhysicsEngine.GetBody(instigator).Damage.PawnScale(instigator, pawn),
                 HeavyLaunch = heavyLaunch
             });
         }
@@ -1000,7 +1001,8 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             }
 
             float pinAp = ComputeBluntArmorPen(massVehTon, closingSpeed, scaleMult: 0.95f, isTracked: p.DriveType == VehicleDriveType.Tracked);
-            ApplyImpactDamage(target, crushDmg, pinAp, instigator, body.PawnDamageScale);
+            float pawnScale = body.Damage.PawnScale(vehicle, target);
+            ApplyImpactDamage(target, crushDmg, pinAp, instigator, pawnScale);
             if (!target.Dead)
             {
                 if (isHeavyEntity)
@@ -1040,18 +1042,18 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             if (backingWall != null && !backingWall.Destroyed && backingWall.def.useHitPoints && backingWall.def.destroyable)
             {
                 float wallShock = Mathf.Clamp(crushDmg * 0.55f, 8f, 55f);
-                ApplyImpactDamage(backingWall, wallShock, 0.15f, instigator, body.BuildingDamageScale);
+                ApplyImpactDamage(backingWall, wallShock, 0.15f, instigator, body.Damage.BuildingScale(vehicle, backingWall));
             }
 
             // Hull recoil against the pinned mass + wall
-            if (SmoothVehicleMod.Settings.enableRamDamage)
+            if (body.Damage.hull > 0f)
             {
                 float hardness = isHeavyEntity ? 1.15f : 0.35f;
                 float selfDmg = Mathf.Clamp((kineticE * (0.25f + massRatioToVeh) * hardness * 2.2f) / (1f + vehBluntArmor * 1.5f), 0f, 32f);
                 if (selfDmg >= 1.5f)
                 {
-                    vehicle.TakeDamage(new DamageInfo(DamageDefOf.Blunt, selfDmg, 0.12f, -1f, target));
-                    body.TotalSelfDamageTaken += selfDmg;
+                    vehicle.TakeDamage(new DamageInfo(DamageDefOf.Blunt, selfDmg * body.Damage.hull, 0.12f, -1f, target));
+                    body.TotalSelfDamageTaken += selfDmg * body.Damage.hull;
                 }
             }
 
@@ -1062,7 +1064,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             }
 
             body.WallPinCrushCount++;
-            body.TotalDamageDealt += crushDmg * body.PawnDamageScale;
+            body.TotalDamageDealt += crushDmg * pawnScale;
             // Rhythmic 18-tick (~0.3s) sustained squeeze cadence so first pin knocks down without instant-killing
             body.RecentHitThingTicks[target.thingIDNumber] = curTick + 10;
             body.ForwardSpeed *= isHeavyEntity ? 0.14f : 0.30f;
@@ -1240,7 +1242,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             Vector2 preferredDir,
             float extraClearance,
             out Vector2 newPos,
-            float damageScale, VehiclePawn vehicle)
+            VehiclePawn vehicle)
         {
             // Always use the true logical cell center (never lagged DrawPos!) so ejection never snaps back inside OBB
             Vector3 logicalCenter = pawn.Position.ToVector3Shifted();
@@ -1323,7 +1325,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                 pawn.Position = destCell;
                 FinalizePawnDisplacement(pawn, preserveKnockdownJob: true);
                 // Domino chain-pushing / crowded-room crush when pushed into an occupied tile (attribute to vehicle/driver, NOT victim!)
-                PropagateCrowdPush(map, pawn, destCell, dir, Mathf.Max(step * 2.2f, 2.5f), damageScale, vehicle, Find.TickManager?.TicksGame ?? 0, depth: 0);
+                PropagateCrowdPush(map, pawn, destCell, dir, Mathf.Max(step * 2.2f, 2.5f), vehicle, Find.TickManager?.TicksGame ?? 0, depth: 0);
             }
             // Immediately clamp visual tweenedPos outside the hull so zero frame-lag clipping can occur!
             ClampPawnVisualOutsideObb(pawn, hullCenter, right, forward, halfW, halfL, pawnRadius, dir);
@@ -1342,7 +1344,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             IntVec3 cell,
             Vector2 pushDir,
             float pushSpeed,
-            float damageScale, VehiclePawn vehicle,
+            VehiclePawn vehicle,
             int curTick,
             int depth)
         {
@@ -1391,8 +1393,8 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                 {
                     continue;
                 }
-                if (ProtectFriendly(vehicle, other))
-                    continue;
+                float pawnScale = VehiclePhysicsEngine.GetBody(vehicle).Damage.PawnScale(vehicle, other);
+                if (pawnScale <= 0f) continue;
                 Thing instigator = GetDriverOrVehicle(vehicle);
                 if (LastCrowdPushTickByPawn.TryGetValue(other.thingIDNumber, out int prevCp) &&
                     curTick >= prevCp && curTick - prevCp < 10)
@@ -1431,19 +1433,19 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                     if (pushSpeed >= 2.4f)
                     {
                         float dominoDmg = Mathf.Clamp(3.5f + pushSpeed * 1.4f, 4f, 14f);
-                        ApplyImpactDamage(other, dominoDmg, 0.15f, instigator, damageScale);
+                        ApplyImpactDamage(other, dominoDmg, 0.15f, instigator, pawnScale);
                     }
                     if (!heavyOther && (pushSpeed >= 3.2f || nextOccupied))
                     {
                         ApplyKnockdownState(other, instigator, curTick, 75);
                     }
-                    PropagateCrowdPush(map, other, nextCell, dir, pushSpeed * 0.78f, damageScale, vehicle, curTick, depth + 1);
+                    PropagateCrowdPush(map, other, nextCell, dir, pushSpeed * 0.78f, vehicle, curTick, depth + 1);
                 }
                 else
                 {
                     // Completely jammed in a crowded room / against a wall with NO escape tile -> crowd crush & domino knockdown!
                     float crushDmg = Mathf.Clamp(7f + pushSpeed * 2.6f, 7f, 24f);
-                    ApplyImpactDamage(other, crushDmg, 0.25f, instigator, damageScale);
+                    ApplyImpactDamage(other, crushDmg, 0.25f, instigator, pawnScale);
                     if (!heavyOther)
                     {
                         ApplyKnockdownState(other, instigator, curTick, 105);
@@ -1622,7 +1624,9 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                     continue;
                 }
 
-                bool protectedTarget = ProtectFriendly(vehicle, target);
+                float pawnScale = target is VehiclePawn ? (ProtectVehicle(vehicle, target) ? 0f : 1f)
+                    : body.Damage.PawnScale(vehicle, target);
+                bool protectedTarget = pawnScale <= 0f;
                 bool allowCollision = ramming && !protectedTarget;
 
                 // Vehicle-to-Vehicle momentum collision & shut-off / parked vehicle shoving
@@ -1662,20 +1666,11 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                         continue;
                     }
 
-                    bool isFriendlyVeh = protectedTarget || (vehicle.Faction != null && otherVeh.Faction == vehicle.Faction);
-                    bool isHostileVeh = vehicle.Faction != null && otherVeh.Faction != null && vehicle.Faction.HostileTo(otherVeh.Faction);
-                    bool overrideVeh = !isFriendlyVeh && body.OverrideCrushThingIds.Contains(otherVeh.thingIDNumber);
-                    // In Avoid Mode (!allowCollision), protect friendly vehicles while ALWAYS allowing ramming/shoving hostile vehicles!
-                    bool canInteract = allowCollision || overrideVeh || isHostileVeh || (!isFriendlyVeh && speed > 1.65f);
-                    if (!canInteract)
+                    if (protectedTarget)
                     {
-                        if (protectedTarget || (isFriendlyVeh && speed > 0.35f))
-                        {
-                            blockedByProtected |= protectedTarget;
-                            blockedByHeavy = true;
-                            heavyReboundNormal = -travelDir;
-                            heavyReboundSpeed = 0.08f;
-                        }
+                        blockedByProtected = blockedByHeavy = true;
+                        heavyReboundNormal = -travelDir;
+                        heavyReboundSpeed = 0.08f;
                         continue;
                     }
 
@@ -1687,7 +1682,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                         if (!otherRollingAway)
                         {
                             blockedByHeavy = true;
-                            if (isHostileVeh) blockedByHostile = true;
+                            blockedByHostile = true;
                         }
                         continue;
                     }
@@ -1695,12 +1690,12 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                     body.RecentHitThingTicks[otherVeh.thingIDNumber] = curTick;
                     VehiclePhysicsEngine.RefreshFullSpeedCharge(body);
                     bool pushedClear = ResolveVehicleToVehicleImpact(
-                        vehicle, body, p, otherVeh, pos, travelDir, speed, massVehKg, vehBluntArmor, allowCollision || overrideVeh || isHostileVeh,
+                        vehicle, body, p, otherVeh, pos, travelDir, speed, massVehKg, vehBluntArmor, true,
                         out float vReb, out Vector2 vNorm, chainDepth: 0);
                     if (!pushedClear)
                     {
                         blockedByHeavy = true;
-                        if (isHostileVeh) blockedByHostile = true;
+                        blockedByHostile = true;
                         if (vReb > heavyReboundSpeed)
                         {
                             heavyReboundSpeed = vReb;
@@ -1756,15 +1751,13 @@ namespace CH4AcKO3.VehicleTurretStabilizer
 
                 float bodySize = Mathf.Max(0.15f, target.BodySize);
                 bool isKnockedDown = IsTemporarilyKnockedDown(target, curTick) || IsCeKnockedDown(target);
-                bool isFriendly = protectedTarget || (vehicle.Faction != null && target.Faction == vehicle.Faction);
-                bool isHostile = vehicle.Faction != null && target.Faction != null && vehicle.Faction.HostileTo(target.Faction);
 
                 // Check debounce BEFORE expensive GetStatValue (Mass / MoveSpeed / ArmorRating_Blunt) queries!
                 bool inDebounce = body.RecentHitThingTicks.TryGetValue(target.thingIDNumber, out int lastTick) && curTick - lastTick < 8;
                 if (inDebounce)
                 {
                     bool quickProne = target.Downed || isKnockedDown;
-                    if (quickProne && Mathf.Abs(localX) <= p.HalfWidth + 0.15f && Mathf.Abs(localZ) <= p.HalfLength + 0.15f)
+                    if (!protectedTarget && quickProne && Mathf.Abs(localX) <= p.HalfWidth + 0.15f && Mathf.Abs(localZ) <= p.HalfLength + 0.15f)
                     {
                         PinPronePawnUnderHull(target, instigator, curTick);
                     }
@@ -1779,7 +1772,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                         {
                             blockedByProtected |= protectedTarget;
                             blockedByHeavy = true;
-                            if (isHostile) blockedByHostile = true;
+                            if (!protectedTarget) blockedByHostile = true;
                         }
                     }
                     continue;
@@ -1806,7 +1799,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                     if (vRel <= 0.45f)
                     {
                         TryPushPawnClearOfHull(vehicle.Map, target, pos, right, forward,
-                            p.HalfWidth, p.HalfLength, pawnRadius, pawnKbVel.normalized, 0.15f, out _, body.PawnDamageScale, vehicle);
+                            p.HalfWidth, p.HalfLength, pawnRadius, pawnKbVel.normalized, 0.15f, out _, vehicle);
                         continue;
                     }
                     closingSpeed = vRel;
@@ -1820,10 +1813,10 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                 float kineticE = 0.5f * massVehTon * closingSpeed * closingSpeed;
 
                 // ===== DEDICATED WALL-PIN CRUSH CHECK (Standing or Heavy unit trapped between front hull & solid wall/rock) =====
-                // In Avoid Mode (!allowCollision), never wall-crush friendly pawns — gently nudge/stop instead!
+                // never wall-crush friendly pawns — gently nudge/stop instead!
                 bool frontPinGeometry = Mathf.Abs(localX) <= p.HalfWidth + 0.18f && Vector2.Dot(rel, travelDir) >= -p.HalfLength * 0.15f;
                 if (frontPinGeometry &&
-                    (!isFriendly || allowCollision) &&
+                    !protectedTarget &&
                     HasSolidBarrierBehind(vehicle.Map, tPos, travelDir, isHeavyEntity ? 1.55f : 1.20f, out Building backingWall) &&
                     (allowCollision || closingSpeed >= 1.2f))
                 {
@@ -1834,7 +1827,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                     if (!target.Dead && (backingWall == null || !backingWall.Destroyed))
                     {
                         blockedByHeavy = true;
-                        if (isHostile) blockedByHostile = true;
+                        if (!protectedTarget) blockedByHostile = true;
                         if (pReb > heavyReboundSpeed)
                         {
                             heavyReboundSpeed = pReb;
@@ -1854,12 +1847,12 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                         continue;
                     }
 
-                    // Strict friendly protection in Avoid Mode (!allowCollision): never crush downed/injured friendlies!
-                    if (!allowCollision && isFriendly)
+                    // never crush downed/injured friendlies!
+                    if (protectedTarget)
                     {
                         if (speed >= 0.20f)
                         {
-                            TryPushPawnClearOfHull(vehicle.Map, target, pos, right, forward, p.HalfWidth, p.HalfLength, pawnRadius, sideDir, 0.25f, out _, body.PawnDamageScale, vehicle);
+                            TryPushPawnClearOfHull(vehicle.Map, target, pos, right, forward, p.HalfWidth, p.HalfLength, pawnRadius, sideDir, 0.25f, out _, vehicle);
                             EnqueueKnockback(target, vehicle, sideDir, 1.3f, 6.5f, heavyLaunch: false);
                             body.EntityShoveCount++;
                         }
@@ -1914,10 +1907,10 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                     if (bodySize < 0.6f) crushDmg *= 0.85f;
 
                     float crushAp = ComputeBluntArmorPen(massVehTon, speed, scaleMult: 1.15f, isTracked: p.DriveType == VehicleDriveType.Tracked);
-                    ApplyImpactDamage(target, crushDmg, crushAp, instigator, body.PawnDamageScale);
+                    ApplyImpactDamage(target, crushDmg, crushAp, instigator, pawnScale);
                     body.RecentHitThingTicks[target.thingIDNumber] = curTick + nextPulseExtraTicks;
                     body.EntityOverrunCount++;
-                    body.TotalDamageDealt += crushDmg * body.PawnDamageScale;
+                    body.TotalDamageDealt += crushDmg * pawnScale;
                     if (speed >= 0.25f)
                     {
                         body.ForwardSpeed *= Mathf.Clamp(1f - massRatioToVeh * 0.35f, 0.84f, 0.99f);
@@ -1936,12 +1929,12 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                 // ===== REGIME 2: HEAVY / GIANT STANDING ENTITY (Centipede, Diabolus, Thrumbo, Elephant) =====
                 if (isHeavyEntity)
                 {
-                    if (!allowCollision && (isFriendly || (!isHostile && closingSpeed < 1.6f)))
+                    if (protectedTarget)
                     {
                         blockedByProtected |= protectedTarget;
                         blockedByHeavy = true;
                         heavyReboundNormal = -awayFromVeh;
-                        heavyReboundSpeed = isFriendly ? 0.10f : 0.25f;
+                        heavyReboundSpeed = 0.10f;
                         continue;
                     }
 
@@ -1959,7 +1952,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
 
                     // Rigid hull ejection with full pawnRadius clearance so giant Centipedes never overlap the front glacis!
                     bool ejected = TryPushPawnClearOfHull(vehicle.Map, target, pos, right, forward,
-                        p.HalfWidth, p.HalfLength, pawnRadius, shoveDir, 0.20f, out Vector2 ejectedPos, body.PawnDamageScale, vehicle);
+                        p.HalfWidth, p.HalfLength, pawnRadius, shoveDir, 0.20f, out Vector2 ejectedPos, vehicle);
                     float movedDuringEject = Vector2.Distance(tPos, ejectedPos);
                     float remDist = Mathf.Max(0f, totalMechDist - movedDuringEject);
 
@@ -1968,7 +1961,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                     int stunTicks = Mathf.RoundToInt(Mathf.Clamp(22f + mechPostSpd * 10f, 20f, 130f));
 
                     float mechAp = ComputeBluntArmorPen(massVehTon, closingSpeed, scaleMult: 1.10f, isTracked: p.DriveType == VehicleDriveType.Tracked);
-                    ApplyImpactDamage(target, mechDmg, mechAp, instigator, body.PawnDamageScale);
+                    ApplyImpactDamage(target, mechDmg, mechAp, instigator, pawnScale);
                     VehicleVfxAndAudio.PlayEntityImpactSound(vehicle, target, closingSpeed);
                     target.stances?.stunner?.StunFor(stunTicks, instigator, addBattleLog: false);
                     body.CollisionLoadBoost = Mathf.Max(body.CollisionLoadBoost, 0.68f);
@@ -1977,7 +1970,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                     if (ejected && remDist >= 0.35f)
                     {
                         Thing launchTarget = target.Dead ? (Thing)target.Corpse : target;
-                        bool usedRagdoll = remDist >= 1.25f && TryLaunchThingViaRagdollPhysics(launchTarget, vehicle, shoveDir, remDist, mechDmg * 0.45f);
+                        bool usedRagdoll = remDist >= 1.25f && TryLaunchThingViaRagdollPhysics(launchTarget, vehicle, shoveDir, remDist, mechDmg * 0.45f, pawnScale);
                         if (!usedRagdoll && !target.Dead)
                         {
                             EnqueueKnockback(target, vehicle, shoveDir, remDist, Mathf.Max(mechPostSpd, 3.5f), heavyLaunch: closingSpeed >= 3.2f);
@@ -1990,14 +1983,14 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                         kineticE * massRatioToVeh * mechHardness * 3.2f * (recoilMult / 0.1f) / (1f + vehBluntArmor * 1.4f),
                         0f,
                         45f);
-                    if (selfDmg >= 1.5f && SmoothVehicleMod.Settings.enableRamDamage)
+                    if (selfDmg >= 1.5f && body.Damage.hull > 0f)
                     {
-                        vehicle.TakeDamage(new DamageInfo(DamageDefOf.Blunt, selfDmg, 0.15f, -1f, target));
-                        body.TotalSelfDamageTaken += selfDmg;
+                        vehicle.TakeDamage(new DamageInfo(DamageDefOf.Blunt, selfDmg * body.Damage.hull, 0.15f, -1f, target));
+                        body.TotalSelfDamageTaken += selfDmg * body.Damage.hull;
                     }
 
                     body.HeavyClashCount++;
-                    body.TotalDamageDealt += mechDmg * body.PawnDamageScale;
+                    body.TotalDamageDealt += mechDmg * pawnScale;
                     // True momentum-conserving vehicle deceleration + ground-plowing impulse
                     if (ejected)
                     {
@@ -2014,7 +2007,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                     if (!ejected || (massVehKg < pawnMassKg * 2.2f && closingSpeed < 3.0f))
                     {
                         blockedByHeavy = true;
-                        if (isHostile) blockedByHostile = true;
+                        if (!protectedTarget) blockedByHostile = true;
                         heavyReboundNormal = -awayFromVeh;
                         heavyReboundSpeed = Mathf.Clamp(closingSpeed * 0.28f, 0.40f, 1.4f);
                     }
@@ -2022,16 +2015,14 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                 }
 
                 // ===== STAGE 1 / REGIME 3: FRIENDLY AVOID SIDESTEP OR LOW-SPEED SHOVE / KNOCKDOWN =====
-                // In Avoid Mode (!allowCollision), ALWAYS gently push/sidestep friendly pawns with ZERO damage!
-                // Friendly collision damage ONLY occurs when the player explicitly enables Collision Mode (Ctrl / toggle).
-                if (!allowCollision && isFriendly)
+                if (protectedTarget)
                 {
                     Vector2 shoveDir = HasClearSidestepCell(vehicle.Map, tPos, sideDir)
                         ? (sideDir * 0.90f + travelDir * 0.10f).normalized
                         : (HasClearSidestepCell(vehicle.Map, tPos, -sideDir)
                             ? (-sideDir * 0.90f + travelDir * 0.10f).normalized
                             : awayFromVeh);
-                    bool cleared = TryPushPawnClearOfHull(vehicle.Map, target, pos, right, forward, p.HalfWidth, p.HalfLength, pawnRadius, shoveDir, 0.35f, out _, body.PawnDamageScale, vehicle);
+                    bool cleared = TryPushPawnClearOfHull(vehicle.Map, target, pos, right, forward, p.HalfWidth, p.HalfLength, pawnRadius, shoveDir, 0.35f, out _, vehicle);
                     if (cleared)
                     {
                         float shoveDist = Mathf.Clamp(1.3f + speed * 0.20f, 1.2f, 2.4f);
@@ -2055,17 +2046,14 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                     if (canSidestep && HasClearSidestepCell(vehicle.Map, tPos, sideDir))
                     {
                         Vector2 shoveDir = (sideDir * 0.85f + travelDir * 0.15f).normalized;
-                        TryPushPawnClearOfHull(vehicle.Map, target, pos, right, forward, p.HalfWidth, p.HalfLength, pawnRadius, shoveDir, 0.25f, out _, body.PawnDamageScale, vehicle);
+                        TryPushPawnClearOfHull(vehicle.Map, target, pos, right, forward, p.HalfWidth, p.HalfLength, pawnRadius, shoveDir, 0.25f, out _, vehicle);
                         float shoveDist = Mathf.Clamp(1.25f + closingSpeed * 0.35f, 1.1f, 2.2f);
                         EnqueueKnockback(target, vehicle, shoveDir, shoveDist, Mathf.Max(speed * 1.4f + 4.0f, 6.8f), heavyLaunch: false);
 
-                        if (!isFriendly || allowCollision)
-                        {
-                            float bruise = Mathf.Clamp(2.5f + closingSpeed * 2.5f * massRatioToPawn, 2f, 10f);
-                            ApplyImpactDamage(target, bruise, 0.1f, instigator, body.PawnDamageScale);
-                            target.stances?.stunner?.StunFor(18, instigator, addBattleLog: false);
-                            body.TotalDamageDealt += bruise * body.PawnDamageScale;
-                        }
+                        float bruise = Mathf.Clamp(2.5f + closingSpeed * 2.5f * massRatioToPawn, 2f, 10f);
+                        ApplyImpactDamage(target, bruise, 0.1f, instigator, pawnScale);
+                        target.stances?.stunner?.StunFor(18, instigator, addBattleLog: false);
+                        body.TotalDamageDealt += bruise * pawnScale;
                         body.EntityShoveCount++;
                         body.ForwardSpeed *= 0.96f;
                     }
@@ -2074,10 +2062,10 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                         // Sluggish / crippled / cornered -> Stage 1 Knockdown right in front of the hull!
                         float bumpDmg = Mathf.Clamp((8f + massVehTon * (2.0f + closingSpeed * 2.0f)) / (1f + pawnArmor * 0.55f), 8f, 30f);
                         bool ejected = TryPushPawnClearOfHull(vehicle.Map, target, pos, right, forward,
-                            p.HalfWidth, p.HalfLength, pawnRadius, travelDir, 0.15f, out _, body.PawnDamageScale, vehicle);
+                            p.HalfWidth, p.HalfLength, pawnRadius, travelDir, 0.15f, out _, vehicle);
                         if (!ejected) bumpDmg *= 1.6f; // Wall-pin crush!
 
-                        ApplyImpactDamage(target, bumpDmg, 0.24f, instigator, body.PawnDamageScale);
+                        ApplyImpactDamage(target, bumpDmg, 0.24f, instigator, pawnScale);
                         ApplyKnockdownState(target, instigator, curTick, 95);
                         if (ejected && !target.Dead)
                         {
@@ -2085,7 +2073,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                         }
 
                         body.EntityKnockdownCount++;
-                        body.TotalDamageDealt += bumpDmg * body.PawnDamageScale;
+                        body.TotalDamageDealt += bumpDmg * pawnScale;
                         body.ForwardSpeed *= Mathf.Clamp(1f - massRatioToVeh * 0.45f, 0.86f, 0.98f);
                         VehiclePhysicsEngine.ApplyImpulse(vehicle, -travelDir, 0.08f);
                         VfxPrimitives.EmitImpactDustBurst(vehicle.Map, tPos3, travelDir, 0.95f, VfxPalette.DustSoil, puffCount: 2);
@@ -2107,7 +2095,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                     int kdTicks = Mathf.RoundToInt(Mathf.Clamp(95f + closingSpeed * 14f, 95f, 180f));
 
                     bool ejected = TryPushPawnClearOfHull(vehicle.Map, target, pos, right, forward,
-                        p.HalfWidth, p.HalfLength, pawnRadius, travelDir, 0.15f, out Vector2 ejectedPos, body.PawnDamageScale, vehicle);
+                        p.HalfWidth, p.HalfLength, pawnRadius, travelDir, 0.15f, out Vector2 ejectedPos, vehicle);
                     float movedDuringEject = Vector2.Distance(tPos, ejectedPos);
                     float remDist = Mathf.Max(0f, totalKdDist - movedDuringEject);
                     if (!ejected)
@@ -2116,14 +2104,14 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                     }
 
                     float bumpAp = ComputeBluntArmorPen(massVehTon, closingSpeed, scaleMult: 0.85f, isTracked: p.DriveType == VehicleDriveType.Tracked);
-                    ApplyImpactDamage(target, bumperDmg, bumpAp, instigator, body.PawnDamageScale);
+                    ApplyImpactDamage(target, bumperDmg, bumpAp, instigator, pawnScale);
                     VehicleVfxAndAudio.PlayEntityImpactSound(vehicle, target, closingSpeed);
                     ApplyKnockdownState(target, instigator, curTick, kdTicks);
                     if (ejected && remDist >= 0.30f)
                     {
                         Thing launchTarget = target.Dead ? (Thing)target.Corpse : target;
                         bool usedRagdoll = ragdollAvailable && remDist >= 1.15f &&
-                            TryLaunchThingViaRagdollPhysics(launchTarget, vehicle, travelDir, remDist, bumperDmg * 0.6f);
+                            TryLaunchThingViaRagdollPhysics(launchTarget, vehicle, travelDir, remDist, bumperDmg * 0.6f, pawnScale);
                         if (!usedRagdoll && !target.Dead)
                         {
                             EnqueueKnockback(target, vehicle, travelDir, remDist, Mathf.Max(kdSpd, 3.2f), heavyLaunch: false);
@@ -2131,7 +2119,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                     }
 
                     body.EntityKnockdownCount++;
-                    body.TotalDamageDealt += bumperDmg * body.PawnDamageScale;
+                    body.TotalDamageDealt += bumperDmg * pawnScale;
                     body.ForwardSpeed = dirSign * Mathf.Max(0f, Mathf.Abs(body.ForwardSpeed) - vehDv);
                     VehiclePhysicsEngine.ApplyImpulse(vehicle, -travelDir, 0.11f);
                 }
@@ -2148,7 +2136,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                     totalLaunchDist = Mathf.Min(totalLaunchDist, 5.8f);
 
                     bool ejected = TryPushPawnClearOfHull(vehicle.Map, target, pos, right, forward,
-                        p.HalfWidth, p.HalfLength, pawnRadius, launchDir, 0.20f, out Vector2 ejectedPos, body.PawnDamageScale, vehicle);
+                        p.HalfWidth, p.HalfLength, pawnRadius, launchDir, 0.20f, out Vector2 ejectedPos, vehicle);
                     float movedDuringEject = Vector2.Distance(tPos, ejectedPos);
                     float remDist = Mathf.Max(0f, totalLaunchDist - movedDuringEject);
 
@@ -2157,14 +2145,14 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                     int kdTicks = Mathf.RoundToInt(Mathf.Clamp(95f + closingSpeed * 16f, 95f, 195f));
 
                     float launchAp = ComputeBluntArmorPen(massVehTon, closingSpeed, scaleMult: 0.95f, isTracked: p.DriveType == VehicleDriveType.Tracked);
-                    ApplyImpactDamage(target, impactDmg, launchAp, instigator, body.PawnDamageScale);
+                    ApplyImpactDamage(target, impactDmg, launchAp, instigator, pawnScale);
                     VehicleVfxAndAudio.PlayEntityImpactSound(vehicle, target, closingSpeed);
                     ApplyKnockdownState(target, instigator, curTick, kdTicks);
 
                     if (ejected && remDist >= 0.35f)
                     {
                         Thing launchTarget = target.Dead ? (Thing)target.Corpse : target;
-                        bool usedRagdoll = remDist >= 1.15f && TryLaunchThingViaRagdollPhysics(launchTarget, vehicle, launchDir, remDist, Mathf.Clamp(closingSpeed * 4.2f, 12f, 44f));
+                        bool usedRagdoll = remDist >= 1.15f && TryLaunchThingViaRagdollPhysics(launchTarget, vehicle, launchDir, remDist, Mathf.Clamp(closingSpeed * 4.2f, 12f, 44f), pawnScale);
                         if (!usedRagdoll && !target.Dead)
                         {
                             EnqueueKnockback(target, vehicle, launchDir, remDist, Mathf.Max(launchSpd, 4.0f), heavyLaunch: true);
@@ -2172,7 +2160,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                     }
 
                     body.EntityLaunchCount++;
-                    body.TotalDamageDealt += impactDmg * body.PawnDamageScale;
+                    body.TotalDamageDealt += impactDmg * pawnScale;
                     body.ForwardSpeed = dirSign * Mathf.Max(0f, Mathf.Abs(body.ForwardSpeed) - vehDv);
                     VehiclePhysicsEngine.ApplyImpulse(vehicle, -travelDir, Mathf.Clamp(0.09f + closingSpeed * 0.015f, 0.09f, 0.24f));
                 }
@@ -2249,15 +2237,12 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                 float dmgToOther = Mathf.Clamp(Mathf.Pow(relE, 0.72f) * 3.2f * (0.45f + otherRatio) / (1f + otherArmorNorm * 0.65f), 2.5f, 72f);
                 float dmgToSelf = Mathf.Clamp(Mathf.Pow(relE, 0.72f) * 2.5f * (0.45f + selfRatio) / (1f + selfArmorNorm * 0.65f), 1.5f, 56f);
 
-                if (SmoothVehicleMod.Settings.enableRamDamage)
-                {
-                    VehicleCollisionPhysics.ApplyVehicleStructuralShock(other, self, dmgToOther, otherArmor, 1.15f, 1.15f, effectiveRelSpeed);
-                    VehicleCollisionPhysics.ApplyVehicleStructuralShock(self, other, dmgToSelf, selfArmor, 1.15f, 1.15f, effectiveRelSpeed);
-                    float v2vImpulse = (selfMassTon * impulseDvSelf) * 2.0f + dmgToSelf * 1.1f;
-                    VehicleCollisionPhysics.TriggerImpactCameraShake(self, v2vImpulse, dmgToSelf, isSustainedPush: false);
-                    VehicleCollisionPhysics.ApplyCrewImpactShock(other, impulseDvOther, dmgToOther, self);
-                    VehicleCollisionPhysics.ApplyCrewImpactShock(self, impulseDvSelf, dmgToSelf, other);
-                }
+                VehicleCollisionPhysics.ApplyVehicleStructuralShock(other, self, dmgToOther, otherArmor, 1.15f, 1.15f, effectiveRelSpeed);
+                VehicleCollisionPhysics.ApplyVehicleStructuralShock(self, other, dmgToSelf, selfArmor, 1.15f, 1.15f, effectiveRelSpeed);
+                float v2vImpulse = (selfMassTon * impulseDvSelf) * 2.0f + dmgToSelf * 1.1f;
+                VehicleCollisionPhysics.TriggerImpactCameraShake(self, v2vImpulse, dmgToSelf, isSustainedPush: false);
+                VehicleCollisionPhysics.ApplyCrewImpactShock(other, impulseDvOther, dmgToOther, self);
+                VehicleCollisionPhysics.ApplyCrewImpactShock(self, impulseDvSelf, dmgToSelf, other);
 
                 VehicleVfxAndAudio.PlayVehicleCrashSound(self, new Vector3(bumperContact.x, 0f, bumperContact.y), effectiveRelSpeed, heavy: effectiveRelSpeed >= 4.0f || dmgToOther >= 25f);
                 if (effectiveRelSpeed >= 2.2f)
@@ -2286,8 +2271,8 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                 }
 
                 selfBody.HeavyClashCount++;
-                selfBody.TotalDamageDealt += dmgToOther;
-                selfBody.TotalSelfDamageTaken += dmgToSelf;
+                selfBody.TotalDamageDealt += dmgToOther * VehiclePhysicsEngine.GetBody(other).Damage.hull;
+                selfBody.TotalSelfDamageTaken += dmgToSelf * selfBody.Damage.hull;
                 selfReboundSpd = Mathf.Clamp(impulseDvSelf * 0.55f, 0.25f, 2.1f);
                 VfxPrimitives.EmitImpactDustBurst(self.Map, other.DrawPos, pushDir, 2.0f, VfxPalette.StoneDebris, puffCount: 4);
                 return false;
@@ -2324,7 +2309,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                     // Unified Chain Resolution:
                     // 1) If another vehicle C is behind B -> recursively chain-push C (up to depth 2)!
                     if (blockedBehind && behindHit.Kind == ObbHitKind.OtherVehicle && behindHit.HitThing is VehiclePawn thirdVeh &&
-                        thirdVeh != self && thirdVeh != other && chainDepth < 2 && !ProtectFriendly(other, thirdVeh) && !ProtectFriendly(self, thirdVeh))
+                        thirdVeh != self && thirdVeh != other && chainDepth < 2 && !ProtectVehicle(other, thirdVeh) && !ProtectVehicle(self, thirdVeh))
                     {
                         bool thirdMoved = ResolveVehicleToVehicleImpact(
                             other, otherBody, otherProf, thirdVeh, nudgedOtherPos, pushDir, shoveSpeed,
@@ -2352,11 +2337,11 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                         selfBody.TotalDamageDealt += wallRes.TargetDamage;
 
                         // Active pusher A also absorbs reaction compression from sandwiching B against an unyielding wall/rock
-                        if (!wallRes.CanPassThrough && wallRes.VehicleSelfDamage >= 1.5f && SmoothVehicleMod.Settings.enableRamDamage)
+                        if (!wallRes.CanPassThrough && wallRes.VehicleSelfDamage >= 1.5f && selfBody.Damage.hull > 0f)
                         {
                             float pusherRecoil = wallRes.VehicleSelfDamage * 0.42f;
                             VehicleCollisionPhysics.ApplyVehicleStructuralShock(self, other, pusherRecoil, selfArmor, 1.25f, 1.35f, shoveSpeed);
-                            selfBody.TotalSelfDamageTaken += pusherRecoil;
+                            selfBody.TotalSelfDamageTaken += pusherRecoil * selfBody.Damage.hull;
                         }
 
                         if (wallRes.CanPassThrough)

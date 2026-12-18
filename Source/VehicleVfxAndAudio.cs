@@ -1022,7 +1022,8 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             TerrainPhysicsSample terrain,
             Vector2 right,
             Vector2 forward,
-            int curTick)
+            int curTick,
+            bool engineRunning)
         {
             if (vehicle == null || !vehicle.Spawned || vehicle.Map == null)
             {
@@ -1037,9 +1038,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
 
             Map map = vehicle.Map;
             bool isElectric = vehicle.CompFueledTravel?.Props?.electricPowered == true;
-            bool engineRunning = vehicle.Drafted && vehicle.CanMoveFinal && !body.BoggedInDeepWater &&
-                                 (vehicle.CompFueledTravel == null || !vehicle.CompFueledTravel.EmptyTank) &&
-                                 body.EnginePowerOutput > 0.04f;
+            engineRunning &= body.EnginePowerOutput > 0.04f;
 
             bool vfxOn = SmoothVehicleMod.Settings.enableWindDustAndExhaust;
 

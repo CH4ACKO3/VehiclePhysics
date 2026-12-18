@@ -76,6 +76,32 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             }
         }
 
+        internal static void PatchVehicleMapAngle(Harmony harmony)
+        {
+            var utility = AccessTools.TypeByName("VehicleMapFramework.VehicleMapUtility");
+            if (utility == null) return;
+            var angle = AccessTools.Method(utility, "get_FullAngle", new[] { typeof(VehiclePawn) });
+            if (angle?.ReturnType == typeof(float) && angle.IsStatic)
+                harmony.Patch(angle, postfix: new HarmonyMethod(typeof(VehicleHeadingEngine), nameof(AlignVehicleMap)));
+        }
+
+        private static void AlignVehicleMap(VehiclePawn __0, ref float __result)
+        {
+            if (!__0.Spawned) return;
+            bool ready = States.TryGetValue(__0, out var state) && state.Initialized;
+            if (ready && state.ActiveMode == HullRenderMode.Fixed) return;
+
+            // Several simulation ticks can run between render snapshots.
+            float heading;
+            if (!UnityData.IsInMainThread || !VehiclePhysicsEngine.TryGetContinuousPose(__0, out _, out heading, out _))
+            {
+                if (!ready || __0.Map != Find.CurrentMap) return;
+                heading = state.VisualHeadingSnapshot;
+            }
+            else if (!ready && ResolveRenderMode(__0, out _) == HullRenderMode.Fixed) return;
+            __result = ClampAngle360(__result + (heading - __0.FullRotation.AsAngle));
+        }
+
         public static HullHeadingState GetState(VehiclePawn vehicle)
         {
             return States.GetOrCreateValue(vehicle);
@@ -110,25 +136,21 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             return state.HoverComp != null && hoverIsAirborneGetter(state.HoverComp);
         }
 
+        internal static bool CanConfigureHull(VehicleDef def)
+        {
+            if (def == null || VehicleStatConverter.IsAircraft(def) || def.graphicData?.drawRotated == false ||
+                VehicleStatConverter.NativeDriveType(def) == VehicleDriveType.Unsupported) return false;
+            var ext = def.GetModExtension<SmoothVehicleExtension>();
+            return ext?.disableSmoothHull != true && (ext?.renderMode != null || def.properties.diagonalRotation);
+        }
+
         public static HullRenderMode ResolveRenderMode(VehiclePawn vehicle, out DirectionalSpritePack pack)
         {
             pack = null;
-            if (vehicle == null || vehicle.VehicleDef == null || IsAirborneHover(vehicle) || VehicleStatConverter.IsAircraft(vehicle.VehicleDef))
-            {
+            if (vehicle == null || IsAirborneHover(vehicle) || !CanConfigureHull(vehicle.VehicleDef))
                 return HullRenderMode.Fixed;
-            }
-            if (vehicle.VehicleDef.graphicData != null && !vehicle.VehicleDef.graphicData.drawRotated)
-            {
-                return HullRenderMode.Fixed;
-            }
 
-            SmoothVehicleExtension ext = vehicle.VehicleDef.GetModExtension<SmoothVehicleExtension>();
-            if (ext != null && ext.disableSmoothHull)
-            {
-                return HullRenderMode.Fixed;
-            }
-
-            HullRenderMode desired = ext?.renderMode ?? SmoothVehicleMod.Settings.defaultRenderMode;
+            HullRenderMode desired = SmoothVehicleMod.Settings.HullMode(vehicle.VehicleDef);
             if (desired == HullRenderMode.Fixed)
             {
                 return HullRenderMode.Fixed;
@@ -144,18 +166,9 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                 desired = SmoothVehicleMod.Settings.fallbackRenderMode;
             }
 
-            // Respect non-diagonal 2.5D vehicles (e.g. bicycles/motorcycles) and non-land vehicles unless explicitly overridden
-            if (ext?.renderMode == null)
-            {
-                if (!vehicle.VehicleDef.properties.diagonalRotation)
-                {
-                    return HullRenderMode.Fixed;
-                }
-                if (desired == HullRenderMode.RealtimeAffine25D && vehicle.VehicleDef.type != VehicleType.Land)
-                {
-                    return HullRenderMode.TopDown360;
-                }
-            }
+            if (desired == HullRenderMode.RealtimeAffine25D && vehicle.VehicleDef.type != VehicleType.Land &&
+                vehicle.VehicleDef.GetModExtension<SmoothVehicleExtension>()?.renderMode == null)
+                return HullRenderMode.TopDown360;
 
             return desired;
         }
@@ -419,8 +432,11 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             VehicleVfxAndAudio.ClearCaches();
             VehicleTrackMarkRenderer.ClearAll();
             VehiclePhysicsEngine.ClearSessionState();
+            LongEventHandler.ExecuteWhenFinished(VehiclePhysicsEngine.WarmPathFinder);
             VehicleOrderUI.ClearSessionState();
         }
+
+        public override void GameComponentTick() => VehiclePhysicsEngine.ReclaimPaths();
 
         public override void GameComponentUpdate()
         {
@@ -428,6 +444,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             {
                 return;
             }
+            VehiclePhysicsEngine.UpdateSearchClock(Find.TickManager.Paused);
             Map map = Find.CurrentMap;
             if (map?.mapPawns == null)
             {

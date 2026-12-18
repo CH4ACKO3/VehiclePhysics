@@ -59,6 +59,10 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                 Log.Warning("[SmoothVehicles] Could not find VehicleRenderer.ParallelGetPreRenderResults.");
             }
 
+            harmony.Patch(AccessTools.Method(typeof(GraphicOverlay), nameof(GraphicOverlay.DynamicDrawPhaseAt)),
+                prefix: new HarmonyMethod(typeof(SmoothHullRenderer), nameof(UpgradeOverlay_Prefix)),
+                postfix: new HarmonyMethod(typeof(SmoothHullRenderer), nameof(UpgradeOverlay_Postfix)));
+
             // Hook VehicleRenderer.Draw (main thread) to submit the 2-triangle GPU-sheared side-skirt quad
             var mDraw = AccessTools.Method(typeof(VehicleRenderer), "Draw");
             if (mDraw != null)
@@ -827,6 +831,43 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             return true;
         }
 
+        private static bool UsesSouthDeck(VehiclePawn vehicle, HullRenderMode mode) =>
+            mode == HullRenderMode.RealtimeAffine25D &&
+            AffineCache.TryGetValue(vehicle.VehicleDef, out RealtimeAffineGeometry geom) &&
+            geom.UseSouthTopDeck && ((Graphic)vehicle.VehicleGraphic).MatSouth != null;
+
+        private static void UpgradeOverlay_Prefix(GraphicOverlay __instance, ref TransformData transformData,
+            out TransformData? __state)
+        {
+            __state = null;
+            VehiclePawn vehicle = __instance.Vehicle;
+            if (vehicle == null || !vehicle.Spawned ||
+                !vehicle.DrawTracker.overlayRenderer.ExtraOverlays.Contains(__instance))
+                return;
+
+            HullHeadingState state = VehicleHeadingEngine.GetState(vehicle);
+            if (!state.Initialized || state.ActiveMode == HullRenderMode.Fixed)
+                return;
+
+            // VF shares the same transform with all renderers. Keep its own overlay animation and draw offsets.
+            __state = transformData;
+            if (state.ActiveMode == HullRenderMode.NearestRotate)
+                transformData = new TransformData(transformData.position, new Rot8(Mathf.Clamp(state.SelectedIndex, 0, 3)),
+                    transformData.rotation + state.ResidualRotation);
+            else if (UsesSouthDeck(vehicle, state.ActiveMode))
+                transformData = new TransformData(transformData.position, Rot8.South,
+                    transformData.rotation + state.VisualHeadingSnapshot + 180f);
+            else
+                transformData = new TransformData(transformData.position, Rot8.North,
+                    transformData.rotation + state.VisualHeadingSnapshot);
+        }
+
+        private static void UpgradeOverlay_Postfix(ref TransformData transformData, TransformData? __state)
+        {
+            if (__state.HasValue)
+                transformData = __state.Value;
+        }
+
         private static bool ParallelGetPreRenderResults_Prefix(
             VehicleRenderer __instance,
             ref TransformData transformData,
@@ -860,12 +901,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
 
             if (mode == HullRenderMode.TopDown360 || mode == HullRenderMode.RealtimeAffine25D)
             {
-                bool useSouth = mode == HullRenderMode.RealtimeAffine25D &&
-                                AffineCache.TryGetValue(vehicle.VehicleDef, out RealtimeAffineGeometry geom) &&
-                                geom.UseSouthTopDeck &&
-                                ((Graphic)graphic).MatSouth != null;
-
-                if (useSouth)
+                if (UsesSouthDeck(vehicle, mode))
                 {
                     mat = ((Graphic)graphic).MatSouth;
                     mesh = ((Graphic)graphic).MeshAt(Rot4.South);

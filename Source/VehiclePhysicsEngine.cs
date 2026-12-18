@@ -1,4 +1,5 @@
 using System;
+using Stopwatch = System.Diagnostics.Stopwatch;
 using System.Collections.Generic;
 using System.Runtime.CompilerServices;
 using CH4AcKO3.ImmersionCore.Vfx;
@@ -44,6 +45,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
     {
         public Vector2 DestPos;
         public bool HasDestHeading;
+        internal bool PivotInPlace;
         public float DestHeadingDeg;
         public bool AllowCollision;
         public bool FullSpeedArrival;
@@ -84,10 +86,8 @@ namespace CH4AcKO3.VehicleTurretStabilizer
 
         // Active navigation & multi-leg waypoint queue
         public bool HasActiveOrder;
-        public float BuildingDamageScale => HasActiveOrder && CurrentLeg.AllowCollision
-            ? SmoothVehicleMod.Settings.ramBuildingDamage : SmoothVehicleMod.Settings.normalBuildingDamage;
-        public float PawnDamageScale => HasActiveOrder && CurrentLeg.AllowCollision
-            ? SmoothVehicleMod.Settings.ramPawnDamage : SmoothVehicleMod.Settings.normalPawnDamage;
+        public CollisionDamage Damage => HasActiveOrder && (CurrentLeg.AllowCollision || CurrentLeg.FullSpeedArrival)
+            ? SmoothVehicleMod.Settings.ram : SmoothVehicleMod.Settings.normal;
         public VehicleNavLeg CurrentLeg;
         public bool EnteringQueuedTurn;
         public readonly List<VehicleNavLeg> QueuedLegs = new(16);
@@ -121,11 +121,27 @@ namespace CH4AcKO3.VehicleTurretStabilizer
         public int WaypointIndex;
         public bool LocalDetour;
         public bool WaitingForRoute, ApproachingVehicle;
-        public int NextRouteCheck, NextReplan, RouteDeadline;
+        internal IEnumerator<bool> Planning;
+        public int YieldUntil, NextSafetyCheck, YieldTicks;
+        public bool RetriedApproach;
+
+        internal void DropPlan()
+        {
+            Planning?.Dispose();
+            Planning = null;
+        }
+        public int NextRouteCheck, NextReplan, TrafficDeadline;
+        public Vector2 TrafficOrigin;
+        internal long SearchDeadline;
+        internal bool NoPath, Retried;
         public IntVec3 LastRouteCell;
         public Vector2 LastRoutePos;
         public float LastRouteSpeed;
         public bool AligningFinalHeading;
+        public int ParkingGear; // Signed arc index. The sign selects the starting gear.
+        public float FirstTurnEnd, LastTurnStart;
+        public float ParkingArcLeft => Mathf.Abs(Mathf.DeltaAngle(HeadingDeg, CurrentLeg.DestHeadingDeg))
+            - (Mathf.Abs(ParkingGear) == 1 ? FirstTurnEnd : Mathf.Abs(ParkingGear) == 2 ? LastTurnStart : 0f);
         public ArrivalDriftPhase DriftPhase;
         public int DriftFlickTicks;
         public float DriftTurnSign;
@@ -134,7 +150,8 @@ namespace CH4AcKO3.VehicleTurretStabilizer
         public TerrainPhysicsSample CachedStationaryTerrain = new TerrainPhysicsSample(1f, 1f, 1f);
         public float ClosestWaypointDistance, BestApproachAngle;
         public int ProgressWaypoint, TicksWithoutProgress;
-        public int ReverseLockTicks;
+        public int ReverseLockTicks, BackoffTicks;
+        public bool PullForward;
         public int StuckTicks;
 
         // Full-speed / collision pass-through telemetry & state
@@ -164,6 +181,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
 
         public void ResetTransientNavigationState(bool clearBlockedAndHistory = false)
         {
+            DropPlan();
             MoveOwner = VehicleMoveOwner.None;
             HasActiveOrder = false;
             CurrentLeg.AllowCollision = false;
@@ -174,12 +192,14 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             HandbrakeCells = -1;
             FromVfGotoJob = false;
             AligningFinalHeading = false;
+            ParkingGear = 0;
             DriftPhase = ArrivalDriftPhase.None;
             DriftFlickTicks = 0;
             CompletedArrivalDrift = false;
             Waypoints.Clear();
             WaypointIndex = 0;
             WaitingForRoute = false;
+            SearchDeadline = TrafficDeadline = 0;
             OverrideCrushThingIds.Clear();
             PassiveCoastTicks = 0;
             PassiveChainForceTicks = 0;
@@ -257,10 +277,74 @@ namespace CH4AcKO3.VehicleTurretStabilizer
     {
         private const float FixedDt = 1f / 60f;
         private const float WheelGripLimit = 2.45f;
+        private const float BaseParkingSpeed = 1.8f;
 
         private static readonly ConditionalWeakTable<VehiclePawn, VehiclePhysicsBody> Bodies = new();
         private static readonly List<Thing> ScratchCollisionTargets = new(32);
-        private static readonly List<Vector2> ScratchRawNodes = new(128);
+        // Disposing an unfinished VF receipt calls JobHandle.Complete. Retire it without waiting.
+        private static readonly Queue<((int map, VehicleDef def) key, IPathPromise request)> retiredPaths = new();
+        // VF reuses one snapshot and two summed-area tables per map and vehicle definition.
+        private static readonly Dictionary<(int map, VehicleDef def), IPathPromise> activeSearches = new();
+
+        // Warm one VF grid at load without issuing an order or keeping the route.
+        internal static void WarmPathFinder()
+        {
+            if (!Enabled) return;
+            try
+            {
+                foreach (var map in Find.Maps)
+                {
+                    var system = map.GetCachedMapComponent<VehiclePathingSystem>();
+                    var finder = system?.PathFinder;
+                    if (finder == null || finder is VehiclePathFinder) continue;
+                    foreach (var vehicle in VehiclesOn(map))
+                    {
+                        if (!vehicle.Spawned || !SupportsPhysics(vehicle)) continue;
+                        var key = (map.uniqueID, vehicle.VehicleDef);
+                        var grid = system[vehicle.VehicleDef].VehiclePathGrid;
+                        foreach (var offset in GenAdj.CardinalDirections)
+                        {
+                            var end = vehicle.Position + offset;
+                            if (!grid.Walkable(end)) continue;
+                            var ctx = PathSettings.For(vehicle);
+                            ctx.search = PathSettings.GridSetting.None;
+                            var request = finder.RequestPath(vehicle.Position.ToPathNode(), end.ToPathNode(), ctx);
+                            if (request == null) break;
+                            activeSearches[key] = request;
+                            retiredPaths.Enqueue((key, request));
+                            return;
+                        }
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                Log.Warning($"[VehiclePhysics] Path finder warmup skipped: {ex.Message}");
+            }
+        }
+
+        internal static void ReclaimPaths()
+        {
+            int count = Math.Min(retiredPaths.Count, 8);
+            while (count-- > 0)
+            {
+                var (key, request) = retiredPaths.Dequeue();
+                ReleasePath(key, request);
+            }
+        }
+
+        private static void ReleasePath((int map, VehicleDef def) key, IPathPromise request)
+        {
+            if (!request.IsCompleted)
+            {
+                retiredPaths.Enqueue((key, request));
+                return;
+            }
+            if (activeSearches.TryGetValue(key, out var current) && ReferenceEquals(current, request))
+                activeSearches.Remove(key);
+            request.Dispose();
+        }
+
         private static readonly List<VehicleNavLeg> ScratchManeuverLegs = new(4);
         private static readonly float[] WallNudgeTries = { 0.85f, 0.50f };
 
@@ -330,6 +414,8 @@ namespace CH4AcKO3.VehicleTurretStabilizer
 
         internal static void ClearSessionState()
         {
+            activeSearches.Clear();
+            pauseStart = pausedTime = 0;
             vehicleMap = null;
             mapVehicles.Clear();
             cachedFootprintCount = 0;
@@ -523,6 +609,8 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                 prefix: new HarmonyMethod(typeof(VehiclePhysicsEngine), nameof(AwaitOrders_TryGiveJob_Prefix)),
                 postfix: new HarmonyMethod(typeof(VehiclePhysicsEngine), nameof(AwaitOrders_TryGiveJob_Postfix)));
 
+            Patch(harmony, AccessTools.DeclaredMethod(typeof(VehiclePawn), nameof(VehiclePawn.DeSpawn)),
+                postfix: new HarmonyMethod(typeof(VehiclePhysicsEngine), nameof(VehicleDespawned_Postfix)));
             Patch(harmony, AccessTools.Method(typeof(VehiclePathFollower), nameof(VehiclePathFollower.Notify_Teleported)),
                 postfix: new HarmonyMethod(typeof(VehiclePhysicsEngine), nameof(NotifyTeleported_Postfix)));
 
@@ -1039,7 +1127,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             float finalHeading = leg.HasDestHeading ? leg.DestHeadingDeg : body.HeadingDeg;
 
             // Only nudge away from obstacles when NOT in collision/crush mode
-            if (!leg.AllowCollision && !body.FromVfGotoJob)
+            if (!leg.PivotInPlace && !leg.AllowCollision && !body.FromVfGotoJob)
             {
                 ObbCollisionResult destHit = VehicleOBBCollision.CheckPose(
                     map, vehicle, leg.DestPos, finalHeading, body.Profile.HalfWidth * 0.92f, body.Profile.HalfLength * 0.92f, false);
@@ -1068,14 +1156,18 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             CollectAlreadyTouchingObstacles(vehicle, body, activateIntendedDir, body.OverrideCrushThingIds);
 
             bool isFinalLeg = body.QueuedLegs.Count == 0;
+            body.DropPlan();
+            body.NextSafetyCheck = body.YieldUntil = body.YieldTicks = body.BackoffTicks = 0;
+            body.RetriedApproach = body.PullForward = false;
             body.ProgressWaypoint = -1;
             body.WaitingForRoute = false;
+            body.SearchDeadline = 0;
             bool hasRoute = BuildSmoothWaypoints(vehicle, body, leg, isFinalLeg);
             body.LastRouteCell = vehicle.Position;
             body.LastRoutePos = body.Pos;
             body.LastRouteSpeed = body.ForwardSpeed;
-            body.WaitingForRoute = !hasRoute && !leg.AllowCollision && leg.TargetThing == null;
-            body.NextRouteCheck = body.NextReplan = body.RouteDeadline = 0;
+            body.WaitingForRoute = !hasRoute;
+            body.NextRouteCheck = body.NextReplan = body.TrafficDeadline = 0;
 
             body.CurrentLeg = leg;
             body.EnteringQueuedTurn = false;
@@ -1084,7 +1176,8 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             body.HasActiveOrder = true;
             body.HandbrakeCells = -1;
             body.BrakingToHalt = false;
-            body.AligningFinalHeading = false;
+            body.AligningFinalHeading = leg.PivotInPlace;
+            body.ParkingGear = 0;
             body.DriftPhase = ArrivalDriftPhase.None;
             body.DriftFlickTicks = 0;
             body.CompletedArrivalDrift = false;
@@ -1207,7 +1300,8 @@ namespace CH4AcKO3.VehicleTurretStabilizer
         private static void RefreshProfileIfNeeded(VehiclePawn vehicle, VehiclePhysicsBody body)
         {
             int tick = Find.TickManager?.TicksGame ?? 0;
-            if (body.Profile.DriveType == VehicleDriveType.Unsupported || tick - body.ProfileCacheTick >= 10)
+            if (body.Profile.DriveType == VehicleDriveType.Unsupported || tick - body.ProfileCacheTick >= 10 ||
+                body.Profile.DriveType != VehicleStatConverter.ClassifyDriveType(vehicle.VehicleDef))
             {
                 body.Profile = VehicleStatConverter.ComputeLiveProfile(vehicle, body);
                 body.ProfileCacheTick = tick;
@@ -1224,19 +1318,15 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             }
             bool displaced = (body.Pos - body.LastRoutePos).sqrMagnitude >= 1f;
             bool speedChanged = Mathf.Abs(body.ForwardSpeed - body.LastRouteSpeed) > 2f;
+            if (body.BackoffTicks > 0 && !displaced) return;
             if (!displaced && !speedChanged && tick < body.NextRouteCheck) return;
             body.NextRouteCheck = tick + (body.WaitingForRoute ? 30 : 10);
 
-            if (body.RouteDeadline != 0 && tick >= body.RouteDeadline && RouteBlocked(vehicle, body, 48f))
-            {
-                OrderBrakeStop(vehicle);
-                return;
-            }
             if (!displaced && !speedChanged && tick < body.NextReplan)
             {
                 // While stranded, detect a reopened straight path without repeating a full map search.
                 if (!body.WaitingForRoute || (body.CurrentLeg.DestPos - body.Pos).sqrMagnitude > 48f * 48f ||
-                    RouteBlocked(vehicle, body, 48f)) return;
+                    body.Waypoints.Count == 0 || RouteBlocked(vehicle, body, 48f)) return;
             }
             if (!displaced && !body.WaitingForRoute)
             {
@@ -1245,19 +1335,170 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                 if (!RouteBlocked(vehicle, body, horizon)) return;
             }
 
-            body.ReverseLockTicks = 0;
+            body.PullForward = false;
+            body.BackoffTicks = body.ReverseLockTicks = 0;
             body.AligningFinalHeading = false;
             body.EnteringQueuedTurn = false;
-            if (Mathf.Abs(body.ForwardSpeed) > 4f)
+            if (Mathf.Abs(body.ForwardSpeed) > 4f && !body.ApproachingVehicle)
             {
                 body.WaitingForRoute = true;
                 body.NextRouteCheck = body.NextReplan = tick + 2;
                 return;
             }
             body.WaitingForRoute = !BuildSmoothWaypoints(vehicle, body, body.CurrentLeg, body.QueuedLegs.Count == 0);
-            if (!body.WaitingForRoute) body.RouteDeadline = 0;
-            else if (body.RouteDeadline == 0) body.RouteDeadline = tick + 480;
+            if (body.Planning != null) return;
+            body.SearchDeadline = 0;
+            if (body.WaitingForRoute) StartTrafficWait(body, tick);
             body.NextReplan = tick + (body.WaitingForRoute ? 180 : body.ApproachingVehicle ? 10 : 45);
+        }
+
+        private static void StartTrafficWait(VehiclePhysicsBody body, int tick)
+        {
+            if (body.TrafficDeadline != 0) return;
+            body.TrafficOrigin = body.Pos;
+            body.TrafficDeadline = tick + 480;
+        }
+
+        private static bool ConflictAhead(VehiclePawn vehicle, VehiclePhysicsBody body, TerrainPhysicsSample terrain,
+            bool reverse, out Vector2? parked)
+        {
+            parked = null;
+            var p = body.Profile;
+            float speed = body.Velocity.magnitude;
+            VehicleOBBCollision.ComputeObbAxes(body.HeadingDeg, out _, out var forward);
+            Vector2 travel = speed > 0.2f ? body.Velocity / speed :
+                (reverse ? -forward : forward);
+            float stopping = speed * speed / (2f * Mathf.Max(0.1f, p.MaxBrakeDecel * terrain.BrakeGrip));
+            float range = Mathf.Min(36f, stopping + 0.15f * speed + 0.55f);
+            // Sweep the braking arc, including the outside corner of a turning hull.
+            if (speed > 0.65f)
+            {
+                float yaw = body.YawRateDeg / speed;
+                Vector2 pos = body.Pos;
+                int steps = Mathf.Clamp(Mathf.CeilToInt(range / 0.55f), 1, 48);
+                for (int i = 1; i <= steps; i++)
+                {
+                    float turn = yaw * range * (i - 0.5f) / steps * Mathf.Deg2Rad;
+                    float c = Mathf.Cos(turn), s = Mathf.Sin(turn);
+                    pos += new Vector2(travel.x * c + travel.y * s, travel.y * c - travel.x * s) * (range / steps);
+                    var hit = VehicleOBBCollision.CheckPose(vehicle.Map, vehicle, pos,
+                        body.HeadingDeg + yaw * range * i / steps, p.HalfWidth, p.HalfLength, ignoreVehicles: true);
+                    if (hit.Kind != ObbHitKind.Clear && hit.HitThing is not Building_Door) return true;
+                }
+            }
+
+            foreach (var other in VehiclesOn(vehicle.Map))
+            {
+                if (other == vehicle || !other.Spawned || other.Flying || other.Map != vehicle.Map) continue;
+                if (!TryGetContinuousPose(other, out var center, out float heading, out _))
+                {
+                    var tc = other.TrueCenter();
+                    center = new Vector2(tc.x, tc.z);
+                    heading = other.FullRotation.AsAngle;
+                }
+                Vector2 delta = center - body.Pos;
+                if (delta.sqrMagnitude > 64f * 64f || Vector2.Dot(travel, delta) <= 0f) continue;
+                TryGetVelocity(other, out _, out var velocity);
+                float alignment = Vector2.Dot(velocity.normalized, travel);
+                bool crossing = velocity.sqrMagnitude > 0.25f && Mathf.Abs(alignment) < 0.7f;
+                float probeSpeed = Mathf.Max(speed, 1f);
+                float horizon = Mathf.Clamp(range / probeSpeed + (crossing ? 0.65f : 0.25f), 0.55f, 3f);
+                // Do not project the current gear past the next stop.
+                if (body.ParkingGear != 0 && velocity.sqrMagnitude < 0.04f)
+                    horizon = Mathf.Min(horizon, Mathf.Max(stopping, body.ParkingArcLeft * Mathf.Deg2Rad * p.MinTurnRadius) / probeSpeed);
+                // Leave a stopped leader room to reverse out of a blocked turn.
+                if (!reverse && velocity.sqrMagnitude < 0.04f && Bodies.TryGetValue(other, out var leader) &&
+                    leader.HasActiveOrder && (leader.BackoffTicks > 0 || leader.TrafficDeadline != 0 || leader.WaitingForRoute))
+                    horizon += 3f / probeSpeed;
+                Vector2 closing = travel * probeSpeed - velocity;
+                float closest = Mathf.Clamp(Vector2.Dot(delta, closing) / Mathf.Max(0.01f, closing.sqrMagnitude), 0f, horizon);
+                VehicleStatConverter.GetHullHalfExtents(other.VehicleDef, out float w, out float l);
+                float radius = p.HalfLength + p.HalfWidth + w + l + 1f;
+                if ((delta - closing * closest).sqrMagnitude > radius * radius) continue;
+                // A consistent right of way prevents both drivers repeatedly braking and restarting.
+                if (crossing && vehicle.thingIDNumber < other.thingIDNumber && speed > 1f &&
+                    Bodies.TryGetValue(other, out var ob) && ob.HasActiveOrder && !ob.CurrentLeg.AllowCollision &&
+                    Vector2.Dot(velocity, delta) < 0f && delta.magnitude > radius) continue;
+                int samples = Mathf.Clamp(Mathf.CeilToInt(horizon * closing.magnitude / 0.7f), 2, 48);
+                for (int i = 1; i <= samples; i++)
+                {
+                    float time = horizon * i / samples;
+                    if (VehicleOBBCollision.IntersectsObb(body.Pos + closing * time, body.HeadingDeg,
+                        p.HalfWidth + 0.15f, p.HalfLength + 0.35f, center, heading, w, l, out _, out _))
+                    {
+                        if (velocity.sqrMagnitude < 0.04f) parked = center;
+                        return true;
+                    }
+                }
+            }
+            return false;
+        }
+
+        // Two adjacent hulls may have room to pull apart but not to pivot in place.
+        private static bool TryClearTurn(VehiclePawn vehicle, VehiclePhysicsBody body, Vector2 other, int tick)
+        {
+            if (body.RetriedApproach || body.BackoffTicks != 0 || body.CurrentLeg.TargetThing != null ||
+                body.Profile.DriveType != VehicleDriveType.Tracked || body.AligningFinalHeading) return false;
+            VehicleOBBCollision.ComputeObbAxes(body.HeadingDeg, out _, out var forward);
+            bool pull = Vector2.Dot(body.Pos - other, forward) > 0f;
+            Vector2 end = body.Pos + forward * (pull ? 3f : -3f);
+            if (!VehicleOBBCollision.IsCorridorClear(vehicle.Map, vehicle, body.Pos, end,
+                body.Profile.HalfWidth, body.Profile.HalfLength, 0f)) return false;
+            StartTrafficWait(body, tick);
+            body.PullForward = pull;
+            body.BackoffTicks = 60;
+            body.RetriedApproach = true;
+            body.WaitingForRoute = false;
+            body.NextSafetyCheck = 0;
+            return true;
+        }
+
+        private static void HandleStoppedTraffic(VehiclePawn vehicle, VehiclePhysicsBody body, int tick,
+            bool reverse, Vector2? parked)
+        {
+            body.YieldTicks += 3;
+            if (body.YieldTicks == 36) StartTrafficWait(body, tick);
+            if (parked.HasValue && body.YieldTicks == 72 && TryClearTurn(vehicle, body, parked.Value, tick)) return;
+            if (!parked.HasValue || reverse || body.CurrentLeg.ForceReverse || body.RetriedApproach) return;
+
+            if (body.YieldTicks == 36)
+            {
+                if (body.Profile.DriveType == VehicleDriveType.Tracked)
+                    body.RetriedApproach = TryPassStoppedVehicle(vehicle, body, parked.Value);
+                else if (body.ReverseLockTicks == 0)
+                    body.ReverseLockTicks = 60;
+            }
+            else if (body.YieldTicks == 72)
+            {
+                body.RetriedApproach = true;
+                body.BackoffTicks = 60;
+            }
+        }
+
+        // A route can clear the hull but still intersect the safety margin at launch.
+        private static bool TryPassStoppedVehicle(VehiclePawn vehicle, VehiclePhysicsBody body, Vector2 center)
+        {
+            if (body.WaypointIndex >= body.Waypoints.Count) return false;
+            var p = body.Profile;
+            Vector2 next = body.Waypoints[body.WaypointIndex];
+            Vector2 dir = (next - body.Pos).normalized;
+            Vector2 side = new Vector2(dir.y, -dir.x);
+            if (Vector2.Dot(center - body.Pos, side) > 0f) side = -side;
+            float lead = Mathf.Max(6f, p.HalfLength * 2f);
+            if ((next - body.Pos).sqrMagnitude < lead * lead) return false;
+            for (int i = 1; i <= 3; i++)
+            {
+                Vector2 via = body.Pos + dir * lead + side * (i * 2f);
+                if (!VehicleOBBCollision.IsCorridorClear(vehicle.Map, vehicle, body.Pos, via,
+                        p.HalfWidth, p.HalfLength, 0.55f) ||
+                    !VehicleOBBCollision.IsCorridorClear(vehicle.Map, vehicle, via,
+                        Vector2.MoveTowards(via, next, 14f), p.HalfWidth, p.HalfLength, 0.35f)) continue;
+                body.Waypoints.Insert(body.WaypointIndex, via);
+                body.LocalDetour = true;
+                body.ProgressWaypoint = -1;
+                return true;
+            }
+            return false;
         }
 
         private static bool RouteBlocked(VehiclePawn vehicle, VehiclePhysicsBody body, float horizon)
@@ -1301,6 +1542,11 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             float pivot = Mathf.Sqrt(hw * hw + hl * hl) + 0.5f;
             bool approach = parking && (body.Profile.DriveType == VehicleDriveType.Wheeled ||
                 VehicleOBBCollision.CheckPose(map, vehicle, destPos, 0f, pivot, pivot).Kind != ObbHitKind.Clear);
+            if (!leg.AllowCollision && (destPos - startPos).sqrMagnitude > 64f * 64f)
+            {
+                BeginSearch(body, PlanRoute(vehicle, body, leg, isFinalLeg, approach, null));
+                return false;
+            }
             if (approach &&
                 LocalVehiclePlanner.TryPark(vehicle, body, leg, startPos, body.HeadingDeg))
             {
@@ -1337,115 +1583,304 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                 return true;
             }
 
-            // In Avoid Mode, if the direct path is blocked specifically by another parked vehicle (which VF's grid PathFinder ignores!),
-            // insert a clean lateral bypass waypoint around the blocking vehicle!
+            // Moving traffic needs a different response from a parked vehicle or a wall.
+            Vector2? obstacle = null;
             if (!leg.AllowCollision &&
-                TryBuildVehicleBypassDetour(map, vehicle, body, startPos, destPos, hw, hl, overrideIds, leg, isFinalLeg, out bool wait))
+                TryBuildVehicleBypassDetour(map, vehicle, body, startPos, destPos, hw, hl, overrideIds, leg, isFinalLeg, out bool wait, out obstacle))
             {
                 return !wait;
             }
 
-            // Global route via VF's native PathFinder around mountains, walls, and rivers
+            BeginSearch(body, PlanRoute(vehicle, body, leg, isFinalLeg, approach, obstacle));
+            return false;
+        }
+
+        // Exclude pause time without scaling the search allowance with game speed.
+        private static long pauseStart, pausedTime;
+        private static long SearchTime => (pauseStart != 0 ? pauseStart : Stopwatch.GetTimestamp()) - pausedTime;
+
+        internal static void UpdateSearchClock(bool paused)
+        {
+            if (paused == (pauseStart != 0)) return;
+            if (paused) pauseStart = Stopwatch.GetTimestamp();
+            else
+            {
+                pausedTime += Stopwatch.GetTimestamp() - pauseStart;
+                pauseStart = 0;
+            }
+        }
+
+        private static void BeginSearch(VehiclePhysicsBody body, IEnumerable<bool> plan)
+        {
+            if (body.SearchDeadline == 0)
+            {
+                body.SearchDeadline = SearchTime + Stopwatch.Frequency * 3 / 2;
+                body.Retried = false;
+            }
+            body.NoPath = false;
+            body.Planning = plan.GetEnumerator();
+        }
+
+        // Share the main-thread allowance across vehicles and accelerated game ticks.
+        // A running slice cannot be interrupted, so also cap the work in each slice.
+        private static int planningFrame = -1, frameRequests;
+        private static long planningTime, sliceStart;
+        private static readonly long FrameBudget = Stopwatch.Frequency / 800; // 1.25 ms
+        private static readonly long SliceBudget = Stopwatch.Frequency / 4000; // 0.25 ms
+
+        private static bool SliceUsed()
+        {
+            long elapsed = Stopwatch.GetTimestamp() - sliceStart;
+            return elapsed >= SliceBudget || planningTime + elapsed >= FrameBudget;
+        }
+
+        private static void AdvancePlan(VehiclePawn vehicle, VehiclePhysicsBody body, int tick)
+        {
+            if (planningFrame != Time.frameCount)
+            {
+                planningFrame = Time.frameCount;
+                frameRequests = 0;
+                planningTime = 0;
+            }
+            if (planningTime >= FrameBudget) return;
+            long started = sliceStart = System.Diagnostics.Stopwatch.GetTimestamp();
+            bool success = false;
             try
             {
-                VehiclePathingSystem sys = map.GetCachedMapComponent<VehiclePathingSystem>();
-                IPathFinder<PathSettings> finder = sys?.PathFinder;
-                if (finder != null)
+                if (body.Planning.MoveNext())
                 {
-                    IntVec3 startCell = vehicle.Position;
-                    IntVec3 endCell = new IntVec3(
-                        Mathf.Clamp(Mathf.FloorToInt(destPos.x), 1, map.Size.x - 2),
-                        0,
-                        Mathf.Clamp(Mathf.FloorToInt(destPos.y), 1, map.Size.z - 2));
-
-                    PathSettings ctx = PathSettings.For(vehicle);
-                    ctx.search = leg.AllowCollision ? PathSettings.GridSetting.BreachWalls : PathSettings.GridSetting.None;
-                    ctx.rotation = vehicle.FullRotation;
-
-                    CoreLib.PathFinding.Path corePath = finder.FindPath(startCell.ToPathNode(), endCell.ToPathNode(), ctx);
-                    if (corePath != null && corePath.IsValid)
-                    {
-                        using VehiclePath vPath = VehiclePath.FromCoreLibPath(corePath);
-                        if (vPath != null && vPath.IsValid && vPath.Nodes.Count > 0)
-                        {
-                            ScratchRawNodes.Clear();
-                            ScratchRawNodes.Add(startPos);
-                            for (int i = vPath.Nodes.Count - 1; i >= 0; i--)
-                            {
-                                IntVec3 n = vPath.Nodes[i];
-                                Vector2 p = new Vector2(n.x + 0.5f, n.z + 0.5f);
-                                if ((p - ScratchRawNodes[ScratchRawNodes.Count - 1]).sqrMagnitude > 0.25f)
-                                {
-                                    ScratchRawNodes.Add(p);
-                                }
-                            }
-                            ScratchRawNodes[ScratchRawNodes.Count - 1] = destPos;
-
-                            // Push raw intermediate grid nodes gently away from adjacent walls BEFORE String Pulling
-                            // so Avoid-Mode routes swing cleanly around corners instead of scraping walls!
-                            if (!leg.AllowCollision && ScratchRawNodes.Count > 2)
-                            {
-                                NudgeWaypointsAwayFromWalls(map, vehicle, ScratchRawNodes, hw, hl, overrideIds);
-                            }
-
-                            // OBB String Pulling with inflated wall clearance margin
-                            int anchor = 0;
-                            while (anchor < ScratchRawNodes.Count - 1)
-                            {
-                                int farthest = anchor + 1;
-                                int blockedStep = 0;
-                                for (int probe = ScratchRawNodes.Count - 1; probe > anchor + 1; probe--)
-                                {
-                                    bool clear = leg.AllowCollision
-                                        ? IsCorridorFreeOfImpassableTerrain(map, ScratchRawNodes[anchor], ScratchRawNodes[probe])
-                                        : VehicleOBBCollision.IsCorridorClear(map, vehicle, ScratchRawNodes[anchor], ScratchRawNodes[probe], hw, hl, 0.48f, overrideIds, ref blockedStep);
-                                    if (clear)
-                                    {
-                                        farthest = probe;
-                                        break;
-                                    }
-                                }
-                                Vector2 wp = ScratchRawNodes[farthest];
-                                if (farthest == ScratchRawNodes.Count - 1)
-                                {
-                                    Vector2 prevAnchor = body.Waypoints.Count > 0 ? body.Waypoints[body.Waypoints.Count - 1] : startPos;
-                                    AppendWithWheeledApproachPrePoint(map, vehicle, body, prevAnchor, wp, leg, isFinalLeg);
-                                }
-                                else
-                                {
-                                    body.Waypoints.Add(wp);
-                                }
-                                anchor = farthest;
-                            }
-
-                            if (!leg.AllowCollision && body.Waypoints.Count > 1)
-                            {
-                                NudgeWaypointsAwayFromWalls(map, vehicle, body.Waypoints, hw, hl, overrideIds);
-                            }
-
-                            if (body.Waypoints.Count is > 1 and <= 24 && !leg.AllowCollision && !leg.FullSpeedArrival && !leg.ForceReverse &&
-                                leg.TargetThing == null && overrideIds == null &&
-                                ((destPos - startPos).sqrMagnitude <= 48f * 48f ||
-                                 (body.Waypoints[0] - startPos).sqrMagnitude <= 28f * 28f) &&
-                                LocalVehiclePlanner.TryPlan(vehicle, body, destPos, approach ? leg : null))
-                            {
-                                body.LocalDetour = true;
-                            }
-                            if (body.Waypoints.Count > 0)
-                            {
-                                return true;
-                            }
-                        }
-                    }
+                    if (!body.Planning.Current) return;
+                    success = SearchTime < body.SearchDeadline;
                 }
             }
             catch (Exception ex)
             {
-                Log.Warning($"[SmoothVehicles] Path fallback for {vehicle.LabelShort}: {ex.Message}");
+                Log.Warning($"[VehiclePhysics] Route for {vehicle.LabelShort}: {ex.Message}");
             }
+            finally
+            {
+                planningTime += System.Diagnostics.Stopwatch.GetTimestamp() - started;
+            }
+            body.DropPlan();
+            body.WaitingForRoute = !success;
+            if (success)
+            {
+                body.NextRouteCheck = tick + 8;
+                body.NextReplan = tick + 20;
+                body.SearchDeadline = 0;
+                body.ProgressWaypoint = -1;
+                return;
+            }
+            body.Waypoints.Clear();
+            if (!body.NoPath && body.Retried && !body.RetriedApproach && body.TrafficDeadline != 0 &&
+                body.Velocity.sqrMagnitude < 0.04f && !body.CurrentLeg.ForceReverse &&
+                body.CurrentLeg.TargetThing == null && body.Profile.DriveType == VehicleDriveType.Wheeled)
+            {
+                VehicleOBBCollision.ComputeObbAxes(body.HeadingDeg, out _, out var front);
+                if (VehicleOBBCollision.IsCorridorClear(vehicle.Map, vehicle, body.Pos, body.Pos - front * 3f,
+                    body.Profile.HalfWidth, body.Profile.HalfLength, 0f))
+                {
+                    body.WaitingForRoute = false;
+                    body.BackoffTicks = 70;
+                    body.RetriedApproach = true;
+                    body.NextSafetyCheck = 0;
+                    return;
+                }
+            }
+            if ((body.NoPath && body.Velocity.sqrMagnitude < 0.04f) || SearchTime >= body.SearchDeadline ||
+                body.CurrentLeg.AllowCollision || body.CurrentLeg.FullSpeedArrival)
+            {
+                OrderBrakeStop(vehicle);
+                return;
+            }
+            body.NextRouteCheck = body.NextReplan = tick + (body.Retried ? 30 : 8);
+            body.Retried = true;
+        }
 
-            body.Waypoints.Add(destPos);
-            return false;
+        // False yields control until the next tick. True publishes a complete, checked route.
+        private static IEnumerable<bool> PlanRoute(VehiclePawn vehicle, VehiclePhysicsBody body,
+            VehicleNavLeg leg, bool final, bool approach, Vector2? obstacle)
+        {
+            Map map = vehicle.Map;
+            var origin = body.Pos;
+            bool local = !leg.AllowCollision && !leg.FullSpeedArrival && !leg.ForceReverse &&
+                (leg.DestPos - origin).sqrMagnitude <= 48f * 48f;
+            var p = body.Profile;
+            float hw = p.HalfWidth, hl = p.HalfLength;
+            if (!leg.AllowCollision && (leg.DestPos - origin).sqrMagnitude > 64f * 64f)
+            {
+                // Keep long, open roads straight without scanning the entire map on mouse-up.
+                Vector2 start = origin;
+                while ((leg.DestPos - start).sqrMagnitude > 0.01f)
+                {
+                    var endPoint = Vector2.MoveTowards(start, leg.DestPos, 40f);
+                    if (!VehicleOBBCollision.IsCorridorClear(map, vehicle, start, endPoint, hw, hl, 0.48f,
+                        body.OverrideCrushThingIds)) break;
+                    start = endPoint;
+                    if ((leg.DestPos - start).sqrMagnitude <= 0.01f)
+                    {
+                        if ((body.Pos - origin).sqrMagnitude > 1f) yield break;
+                        AppendWithWheeledApproachPrePoint(map, vehicle, body, origin, leg.DestPos, leg, final);
+                        yield return true;
+                        yield break;
+                    }
+                    if (SliceUsed()) yield return false;
+                }
+            }
+            // Find the nearer end of a short obstruction. This point only guides the arc search.
+            if (local && obstacle.HasValue)
+            {
+                var delta = leg.DestPos - origin;
+                var right = new Vector2(delta.y, -delta.x).normalized;
+                var heading = Mathf.Atan2(delta.x, delta.y) * Mathf.Rad2Deg;
+                float side = Vector2.Dot(obstacle.Value - origin, right) > 0f ? -1f : 1f;
+                for (int i = 0; i < 24; i++, side = -side)
+                {
+                    var point = obstacle.Value + right * (side * (hw + 1.5f + i / 2));
+                    if (VehicleOBBCollision.CheckPose(map, vehicle, point, heading, hw + 1f, hl + 0.5f).Kind
+                        != ObbHitKind.Clear) continue;
+                    body.Waypoints.Add(point);
+                    break;
+                }
+            }
+            if (local && body.Waypoints.Count > 0)
+            {
+                body.Waypoints.Add(leg.DestPos);
+                foreach (bool found in LocalVehiclePlanner.TryPlan(vehicle, body, leg.DestPos, approach ? leg : null, 80))
+                {
+                    if (found)
+                    {
+                        if ((body.Pos - origin).sqrMagnitude > 1f || RouteBlocked(vehicle, body, 12f)) yield break;
+                        body.LocalDetour = true;
+                        yield return true;
+                        yield break;
+                    }
+                    if (SliceUsed()) yield return false;
+                }
+                body.Waypoints.Clear();
+                yield return false;
+            }
+            // Don't starve the first request behind route cleanup. Reserve extra time for a second.
+            var key = (map.uniqueID, vehicle.VehicleDef);
+            while (frameRequests >= 2 || (frameRequests != 0 && planningTime >= 2 * SliceBudget) ||
+                (activeSearches.TryGetValue(key, out var previous) && !previous.IsCompleted))
+                yield return false;
+            frameRequests++;
+            origin = body.Pos;
+            var finder = map.GetCachedMapComponent<VehiclePathingSystem>()?.PathFinder;
+            if (finder == null) yield break;
+            var end = new IntVec3(Mathf.Clamp((int)leg.DestPos.x, 1, map.Size.x - 2), 0,
+                Mathf.Clamp((int)leg.DestPos.y, 1, map.Size.z - 2));
+            var ctx = PathSettings.For(vehicle);
+            ctx.search = leg.AllowCollision ? PathSettings.GridSetting.BreachWalls : PathSettings.GridSetting.None;
+            ctx.rotation = vehicle.FullRotation;
+            var request = finder.RequestPath(vehicle.Position.ToPathNode(), end.ToPathNode(), ctx);
+            if (request == null) yield break;
+            activeSearches[key] = request;
+            List<Vector2> nodes;
+            try
+            {
+                do { yield return false; } while (!request.IsCompleted);
+                var raw = request.GetPath();
+                using var lease = raw as IDisposable;
+                if (raw == null || !raw.IsValid)
+                {
+                    body.NoPath = true;
+                    yield break;
+                }
+                // Read CoreLib's (x, z) pairs directly instead of materializing two more path lists.
+                var cells = raw.Nodes;
+                nodes = new List<Vector2>(cells.Count + 1) { origin };
+                for (int i = cells.Count - 1; i >= 0; i--)
+                {
+                    var n = cells[i];
+                    var point = new Vector2(n.x + 0.5f, n.y + 0.5f);
+                    if ((point - nodes[^1]).sqrMagnitude > 0.25f) nodes.Add(point);
+                }
+            }
+            finally
+            {
+                ReleasePath(key, request);
+            }
+            if (nodes.Count < 2) yield break;
+            nodes[^1] = leg.DestPos;
+            if (!leg.AllowCollision)
+            {
+                for (int i = 1; i < nodes.Count - 1; i += 16)
+                {
+                    NudgeWaypointsAwayFromWalls(map, vehicle, nodes, hw, hl, body.OverrideCrushThingIds, i);
+                    if (SliceUsed()) yield return false;
+                }
+            }
+            int probes = 0;
+            bool connected = true;
+            for (int anchor = 0; anchor < nodes.Count - 1;)
+            {
+                int blockedStep = 0, next = anchor;
+                // Bound each string-pull probe. Never silently accept a blocked adjacent cell.
+                for (int i = Math.Min(nodes.Count - 1, anchor + 40); i > anchor; i--)
+                {
+                    if (++probes > 6)
+                    {
+                        probes = 1;
+                        if (SliceUsed()) yield return false;
+                    }
+                    bool clear = leg.AllowCollision
+                        ? IsCorridorFreeOfImpassableTerrain(map, nodes[anchor], nodes[i])
+                        : VehicleOBBCollision.IsCorridorClear(map, vehicle, nodes[anchor], nodes[i],
+                            hw, hl, i == anchor + 1 ? 0f : 0.48f, body.OverrideCrushThingIds, ref blockedStep);
+                    if (clear) { next = i; break; }
+                }
+                if (next == anchor && anchor > 0 && !leg.AllowCollision)
+                {
+                    // VF can hug a corner tighter than the hull permits. Shift the turn, checking both legs.
+                    Vector2 prev = body.Waypoints.Count > 1 ? body.Waypoints[^2] : origin;
+                    int exit = Math.Min(nodes.Count - 1, anchor + 10);
+                    Vector2 d = (nodes[exit] - prev).normalized;
+                    Vector2 right = new Vector2(d.y, -d.x);
+                    for (int k = 0; k < 16; k++)
+                    {
+                        float offset = (k % 2 == 0 ? 1f : -1f) * (2f + 2f * (k % 8 / 2));
+                        Vector2 via = nodes[anchor] + right * offset;
+                        Vector2 entry = k < 8 ? prev : Vector2.MoveTowards(nodes[anchor], prev, hl + 2f);
+                        if (SliceUsed()) yield return false;
+                        if (!VehicleOBBCollision.IsCorridorClear(map, vehicle, entry, via, hw, hl, 0.35f, body.OverrideCrushThingIds) ||
+                            !VehicleOBBCollision.IsCorridorClear(map, vehicle, via, nodes[exit], hw, hl, 0.35f, body.OverrideCrushThingIds)) continue;
+                        if (entry != prev)
+                        {
+                            body.Waypoints[^1] = entry;
+                            body.Waypoints.Add(via);
+                        }
+                        else body.Waypoints[^1] = via;
+                        nodes[anchor] = via;
+                        next = exit;
+                        break;
+                    }
+                }
+                if (next == anchor)
+                {
+                    connected = false;
+                    body.Waypoints.Add(leg.DestPos);
+                    break;
+                }
+                if (next == nodes.Count - 1)
+                    AppendWithWheeledApproachPrePoint(map, vehicle, body, nodes[anchor], leg.DestPos, leg, final);
+                else body.Waypoints.Add(nodes[next]);
+                anchor = next;
+            }
+            bool wheelApproach = p.DriveType == VehicleDriveType.Wheeled && !leg.AllowCollision &&
+                !leg.ForceReverse && !leg.FullSpeedArrival && (leg.DestPos - origin).sqrMagnitude <= 80f * 80f;
+            if ((local || wheelApproach) && (!connected || body.Waypoints.Count is > 1 and <= 24))
+            {
+                foreach (bool found in LocalVehiclePlanner.TryPlan(vehicle, body, leg.DestPos, approach ? leg : null))
+                {
+                    if (found) { body.LocalDetour = connected = true; break; }
+                    if (SliceUsed()) yield return false;
+                }
+            }
+            if (!connected || (body.Pos - origin).sqrMagnitude > 1f ||
+                (!leg.AllowCollision && RouteBlocked(vehicle, body, 12f))) yield break;
+            yield return true;
         }
 
         private static void CollectAlreadyTouchingObstacles(VehiclePawn vehicle, VehiclePhysicsBody body, Vector2 intendedDir, HashSet<int> outIds)
@@ -1506,7 +1941,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             List<Vector2> pts,
             float halfW,
             float halfL,
-            HashSet<int> overrideIds)
+            HashSet<int> overrideIds, int first)
         {
             if (map == null || pts == null || pts.Count < 2) return;
             int searchR = Mathf.Clamp(Mathf.CeilToInt(Mathf.Max(halfW, halfL) + 1.2f), 2, 4);
@@ -1514,7 +1949,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             float clearRadius = Mathf.Max(halfW, 1.0f) + 1.15f;
 
             // Only adjust intermediate points (keep final destination exact!)
-            for (int idx = 0; idx < pts.Count - 1; idx++)
+            for (int idx = first; idx < Math.Min(pts.Count - 1, first + 16); idx++)
             {
                 Vector2 p = pts[idx];
                 int cx = Mathf.FloorToInt(p.x);
@@ -1526,6 +1961,9 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                     for (int dx = -searchR; dx <= searchR; dx++)
                     {
                         if (dx == 0 && dz == 0) continue;
+                        // Cells outside the repulsion radius cannot move this waypoint.
+                        Vector2 away = p - new Vector2(cx + dx + 0.5f, cz + dz + 0.5f);
+                        if (away.sqrMagnitude >= clearRadius * clearRadius) continue;
                         IntVec3 c = new IntVec3(cx + dx, 0, cz + dz);
                         if (!c.InBounds(map)) continue;
 
@@ -1560,7 +1998,6 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                         }
 
                         if (!solid) continue;
-                        Vector2 away = p - new Vector2(c.x + 0.5f, c.z + 0.5f);
                         float d = away.magnitude;
                         if (d > 0.05f && d < clearRadius)
                         {
@@ -1606,8 +2043,9 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             float halfL,
             HashSet<int> overrideIds,
             VehicleNavLeg leg,
-            bool isFinalLeg, out bool wait)
+            bool isFinalLeg, out bool wait, out Vector2? obstacle)
         {
+            obstacle = null;
             wait = false;
             Vector2 delta = destPos - startPos;
             float dist = delta.magnitude;
@@ -1627,12 +2065,15 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                 }
                 if (h.Kind != ObbHitKind.Clear)
                 {
-                    return false; // Wall/terrain blocks first — let full global PathFinder handle it
+                    if (h.Kind != ObbHitKind.OutOfBounds)
+                        obstacle = new Vector2(h.HitCell.x + 0.5f, h.HitCell.z + 0.5f);
+                    return false;
                 }
             }
             if (blocker == null) return false;
 
             bool moving = TryGetVelocity(blocker, out _, out var velocity) && velocity.sqrMagnitude > 0.04f;
+            bool ordered = Bodies.TryGetValue(blocker, out var other) && other.HasActiveOrder;
             Vector2 blockerCenter = TryGetContinuousPose(blocker, out Vector2 bp, out _, out _)
                 ? bp
                 : new Vector2(blocker.TrueCenter().x, blocker.TrueCenter().z);
@@ -1640,11 +2081,39 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             Vector2 dir = delta / dist;
             Vector2 perp = new Vector2(dir.y, -dir.x);
 
+            if (ordered && Vector2.Dot(other.CurrentLeg.DestPos - blockerCenter, dir) < -1f &&
+                Mathf.Abs(Vector2.Dot(other.CurrentLeg.DestPos - blockerCenter, perp)) < halfW + blockerRad &&
+                dist > 12f)
+            {
+                // Opposing traffic passes on its own right, with a straight section through the meeting point.
+                float offset = halfW + blockerRad + 0.8f;
+                float lead = Mathf.Min(dist * 0.34f, Mathf.Max(7f, offset * 2.8f));
+                Vector2 enter = startPos + dir * lead + perp * offset;
+                Vector2 leave = destPos - dir * lead + perp * offset;
+                if (VehicleOBBCollision.IsCorridorClear(map, vehicle, startPos, enter, halfW, halfL, 0.18f) &&
+                    VehicleOBBCollision.IsCorridorClear(map, vehicle, enter, leave, halfW, halfL, 0.18f) &&
+                    VehicleOBBCollision.IsCorridorClear(map, vehicle, leave, destPos, halfW, halfL, 0.18f))
+                {
+                    body.Waypoints.Add(enter);
+                    body.Waypoints.Add(leave);
+                    body.Waypoints.Add(destPos);
+                    body.LocalDetour = true;
+                    return true;
+                }
+            }
+            if (ordered || moving)
+            {
+                // Moving blockers are handled by the predictive speed controller.
+                body.Waypoints.Add(destPos);
+                body.ApproachingVehicle = true;
+                return true;
+            }
+
             float bestCost = float.MaxValue;
             Vector2 bestDetour = Vector2.zero;
             bool found = false;
 
-            for (int oi = 0; oi < 2 && !found && !moving; oi++)
+            for (int oi = 0; oi < 2 && !found; oi++)
             {
                 float off = halfW + blockerRad + (oi == 0 ? 1.25f : 2.45f);
                 for (int side = -1; side <= 1; side += 2)
@@ -1667,12 +2136,16 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             if (!found)
             {
                 body.Waypoints.Add(destPos);
+                if (dist < 7f && leg.HasDestHeading &&
+                    VehicleOBBCollision.IsCorridorClear(map, vehicle, startPos, destPos, halfW, halfL, 0f))
+                    return true;
                 float gap = Vector2.Distance(startPos, blockerCenter) - halfL - blockerRad;
                 float braking = 3f + body.ForwardSpeed * body.ForwardSpeed / Mathf.Max(1f, body.Profile.MaxBrakeDecel);
                 wait = gap <= braking || body.WaitingForRoute;
                 body.ApproachingVehicle = !wait;
                 return true;
             }
+            body.LocalDetour = true;
             body.Waypoints.Add(bestDetour);
             AppendWithWheeledApproachPrePoint(map, vehicle, body, bestDetour, destPos, leg, isFinalLeg);
             return true;
@@ -2027,16 +2500,14 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             if (body.BoggedInDeepWater && curTick - body.LastStationaryTerrainTick >= 15)
             {
                 body.LastStationaryTerrainTick = curTick;
-                body.CachedStationaryTerrain = SmoothVehicleMod.Settings.enableTerrainGripPhysics
-                    ? VehicleEnvironmentPhysics.SampleTerrainPhysics(vehicle.Map, body.Pos, body.Profile.DriveType)
-                    : new TerrainPhysicsSample(1f, 1f, 1f);
+                body.CachedStationaryTerrain = VehicleEnvironmentPhysics.SampleTerrainPhysics(vehicle.Map, body.Pos, body.Profile.DriveType);
                 if (!body.CachedStationaryTerrain.IsDeepWater)
                 {
                     body.BoggedInDeepWater = false; // Rescued via bridge/terrain change!
                 }
             }
 
-            UpdateStationaryEnginePower(vehicle, body);
+            bool engineRunning = UpdateStationaryEnginePower(vehicle, body);
 
             // Stationary idle exhaust, damaged-engine smoke/sparks, and dynamic engine audio (cached terrain sample every 15 ticks!)
             if (vehicle.Drafted || body.Profile.EngineHealth < 0.72f)
@@ -2045,12 +2516,12 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                 if (curTick - body.LastStationaryTerrainTick >= 15)
                 {
                     body.LastStationaryTerrainTick = curTick;
-                    body.CachedStationaryTerrain = SmoothVehicleMod.Settings.enableTerrainGripPhysics
+                    body.CachedStationaryTerrain = SmoothVehicleMod.Settings.TerrainGripActive
                         ? VehicleEnvironmentPhysics.SampleTerrainPhysics(vehicle.Map, body.Pos, body.Profile.DriveType)
                         : new TerrainPhysicsSample(1f, 1f, 1f);
                 }
                 VehicleOBBCollision.ComputeObbAxes(body.HeadingDeg, out Vector2 idleRight, out Vector2 idleFwd);
-                VehicleVfxAndAudio.TickVehicleAtmosphere(vehicle, body, body.Profile, body.CachedStationaryTerrain, idleRight, idleFwd, curTick);
+                VehicleVfxAndAudio.TickVehicleAtmosphere(vehicle, body, body.Profile, body.CachedStationaryTerrain, idleRight, idleFwd, curTick, engineRunning);
             }
 
             // Even when parked/stationary, keep any prone pawn pinned under the hull from standing up & apply static weight pressure!
@@ -2158,6 +2629,15 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             return false;
         }
 
+        private static void VehicleDespawned_Postfix(VehiclePawn __instance)
+        {
+            if (!Bodies.TryGetValue(__instance, out var body)) return;
+            body.Initialized = false;
+            body.HasContinuousPose = false;
+            body.LastMap = null;
+            body.ResetTransientNavigationState(clearBlockedAndHistory: true);
+        }
+
         private static void NotifyTeleported_Postfix(VehiclePathFollower __instance)
         {
             if (__instance?.vehicle == null)
@@ -2251,13 +2731,39 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             VehiclePhysicsProfile p = body.Profile;
             if (p.DriveType == VehicleDriveType.Unsupported)
             {
+                body.DropPlan();
                 body.HasActiveOrder = false;
                 body.BrakingToHalt = false;
                 return;
             }
 
-            if (body.HasActiveOrder && !body.CurrentLeg.AllowCollision && !body.CurrentLeg.FullSpeedArrival &&
-                body.CurrentLeg.TargetThing == null && body.DriftPhase == ArrivalDriftPhase.None)
+            if (body.HasActiveOrder && body.TrafficDeadline != 0)
+            {
+                // A new route or backing away from the same corner isn't forward progress.
+                Vector2 progress = body.Pos - body.TrafficOrigin;
+                if (body.ParkingGear == 0 && body.BackoffTicks == 0 && progress.sqrMagnitude >= 16f &&
+                    Vector2.Dot(progress, body.CurrentLeg.DestPos - body.TrafficOrigin) >= 0f)
+                {
+                    body.TrafficDeadline = 0;
+                    body.YieldTicks = 0;
+                    body.RetriedApproach = false;
+                }
+                else if (curTick >= body.TrafficDeadline) OrderBrakeStop(vehicle);
+            }
+            if (body.HasActiveOrder && body.SearchDeadline != 0 && SearchTime >= body.SearchDeadline)
+                OrderBrakeStop(vehicle);
+            else if (body.HasActiveOrder && body.Planning != null)
+            {
+                if (vehicle.Position != body.LastRouteCell && !body.CurrentLeg.AllowCollision)
+                {
+                    body.DropPlan();
+                    body.NextRouteCheck = body.NextReplan = curTick;
+                    CheckRoute(vehicle, body, curTick);
+                }
+                else AdvancePlan(vehicle, body, curTick);
+            }
+            else if (body.HasActiveOrder && !body.CurrentLeg.AllowCollision && !body.CurrentLeg.FullSpeedArrival &&
+                body.CurrentLeg.TargetThing == null && body.DriftPhase == ArrivalDriftPhase.None && body.ParkingGear == 0)
                 CheckRoute(vehicle, body, curTick);
 
             body.PrevPos = body.Pos;
@@ -2267,7 +2773,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             if (body.HasActiveOrder && body.CurrentLeg.TargetThing != null && !body.PassedFullSpeedTarget)
             {
                 Thing t = body.CurrentLeg.TargetThing;
-                if (t.Destroyed || !t.Spawned || (t is Pawn tp && (tp.Dead || tp.Flying)))
+                if (t.Destroyed || !t.Spawned || t.Map != vehicle.Map || (t is Pawn tp && (tp.Dead || tp.Flying || !tp.HostileTo(vehicle))))
                 {
                     body.CurrentLeg.TargetThing = null;
                     body.LastTrackedTargetId = -1;
@@ -2353,7 +2859,9 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             }
             // Sample terrain physics FIRST so driver braking distance & cornering speed adapt to sand/mud/snow/ice/rain!
             float prevFwdSpeed = body.ForwardSpeed;
-            TerrainPhysicsSample terrainSample = SmoothVehicleMod.Settings.enableTerrainGripPhysics
+            TerrainPhysicsSample terrainSample = !SmoothVehicleMod.Settings.enableTerrainEffects
+                ? new TerrainPhysicsSample(1f, 1f, 1f)
+                : SmoothVehicleMod.Settings.enableTerrainGripPhysics
                 ? VehicleEnvironmentPhysics.SampleTerrainPhysics(vehicle.Map, body.Pos, p.DriveType)
                 : new TerrainPhysicsSample(VehicleOBBCollision.SampleTerrainDragMultiplier(vehicle.Map, body.Pos, vehicle.VehicleDef), 1f, 1f);
             body.CachedStationaryTerrain = terrainSample;
@@ -2400,10 +2908,52 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                 brake = 1f;
             }
 
+            if (body.HasActiveOrder && !body.WaitingForRoute && !body.CurrentLeg.PivotInPlace && !body.CurrentLeg.AllowCollision &&
+                !body.CurrentLeg.FullSpeedArrival && body.DriftPhase == ArrivalDriftPhase.None)
+            {
+                if (body.BackoffTicks > 0)
+                {
+                    desiredYawRate = 0f;
+                    throttle = body.PullForward ? 0.7f : -0.7f;
+                    brake = 0f;
+                    // Clear the corner first, then turn the nose toward the goal, not the blocked waypoint.
+                    Vector2 goal = body.CurrentLeg.DestPos - body.Pos;
+                    float angle = Mathf.DeltaAngle(body.HeadingDeg, Mathf.Atan2(goal.x, goal.y) * Mathf.Rad2Deg);
+                    desiredSteerDeg = body.BackoffTicks > 36 ? 0f : -Mathf.Clamp(angle, -p.MaxSteerDeg, p.MaxSteerDeg);
+                }
+                if (curTick >= body.NextSafetyCheck)
+                {
+                    body.NextSafetyCheck = curTick + 3;
+                    bool reverse = throttle < 0f || (throttle == 0f && body.CurrentLeg.ForceReverse);
+                    if (ConflictAhead(vehicle, body, terrainSample, reverse, out var parked))
+                    {
+                        body.YieldUntil = curTick + 6;
+                        if (body.ParkingGear == 0 && body.Velocity.sqrMagnitude < 0.04f && body.CurrentLeg.TargetThing == null)
+                            HandleStoppedTraffic(vehicle, body, curTick, reverse, parked);
+                    }
+                    else if (curTick >= body.YieldUntil) body.YieldTicks = 0;
+                }
+                if (curTick < body.YieldUntil)
+                {
+                    throttle = 0f;
+                    brake = 1f;
+                    overdrive = false;
+                }
+                else if (body.BackoffTicks > 0 && (body.PullForward ? body.ForwardSpeed > 0.5f : body.ForwardSpeed < -0.5f) &&
+                    (--body.BackoffTicks == 0 || (body.Pos - body.TrafficOrigin).sqrMagnitude > 20f))
+                {
+                    body.BackoffTicks = 0;
+                    body.PullForward = false;
+                    body.WaitingForRoute = true;
+                    body.NextReplan = body.NextRouteCheck = curTick + 12;
+                }
+            }
+
             // 3. Integrate longitudinal & lateral inertia + Tracked/Wheeled terrain drag/grip + foliage resistance + water physics
 
             // Sync deep-water bogged/flooded status (clears automatically if a recovery vehicle pushes it back onto shallow/shore!)
-            if (terrainSample.IsDeepWater)
+            if (terrainSample.IsDeepWater || (body.BoggedInDeepWater && !SmoothVehicleMod.Settings.TerrainGripActive &&
+                VehicleEnvironmentPhysics.SampleTerrainPhysics(vehicle.Map, body.Pos, p.DriveType).IsDeepWater))
             {
                 if (!body.BoggedInDeepWater)
                 {
@@ -2434,6 +2984,8 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             }
 
             // 3. Single unified Newtonian rigid-body integration (zero forced velocity/position overrides!)
+            if (!SmoothVehicleMod.Settings.enableTerrainEffects) body.LastFoliageDrag = 0f;
+            float friction = SmoothVehicleMod.Settings.groundFriction;
             float totalDragMult = terrainSample.RollingDragMult + body.LastFoliageDrag;
             float engineTopSpeed = (overdrive ? p.MaxSpeed * 1.18f : p.MaxSpeed) * terrainSample.MaxSpeedMult;
             float maxSpd = engineTopSpeed;
@@ -2538,14 +3090,14 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             if (body.SpeedLimit < 1f && !passiveCoasting)
             {
                 // Ease down to a lower setting without cancelling momentum in one tick.
-                float decel = p.MaxBrakeDecel * Mathf.Clamp(terrainSample.LateralGripMult, 0.55f, 1.15f) * FixedDt;
+                float decel = p.MaxBrakeDecel * terrainSample.BrakeGrip * FixedDt;
                 maxSpd = Mathf.Min(maxSpd, Mathf.Max(p.MaxSpeed * terrainSample.MaxSpeedMult * body.SpeedLimit, body.ForwardSpeed - decel));
                 maxRevSpd = Mathf.Min(maxRevSpd, Mathf.Max(maxRevSpd * body.SpeedLimit, -body.ForwardSpeed - decel));
             }
             float accelCmd = 0f;
             if (brake > 0.01f)
             {
-                float brakeGrip = Mathf.Clamp(terrainSample.LateralGripMult, 0.55f, 1.15f) * (handbrakeDrift ? 0.78f : 1.0f);
+                float brakeGrip = terrainSample.BrakeGrip * (handbrakeDrift ? 0.78f : 1.0f);
                 float decel = p.MaxBrakeDecel * brake * brakeGrip;
                 if (Mathf.Abs(body.ForwardSpeed) <= decel * FixedDt)
                 {
@@ -2581,7 +3133,10 @@ namespace CH4AcKO3.VehicleTurretStabilizer
 
             if (Mathf.Abs(body.ForwardSpeed) > 0.001f)
             {
-                float drag = (p.RollingDrag * totalDragMult) + p.QuadDrag * body.ForwardSpeed * body.ForwardSpeed;
+                float rollingDrag = Mathf.Abs(throttle) <= 0.05f
+                    ? terrainSample.RollingDragMult * friction + body.LastFoliageDrag
+                    : totalDragMult;
+                float drag = (p.RollingDrag * rollingDrag) + p.QuadDrag * body.ForwardSpeed * body.ForwardSpeed;
                 if (Mathf.Abs(throttle) > 0.05f && brake <= 0.01f && vehicle.CanMoveFinal)
                 {
                     float activeLimit = throttle > 0f ? maxSpd : maxRevSpd;
@@ -2591,7 +3146,12 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                     }
                 }
                 float dragDv = drag * FixedDt;
-                if (Mathf.Abs(accelCmd) < 0.05f && Mathf.Abs(body.ForwardSpeed) <= dragDv)
+                if (brake > 0.01f && Mathf.Abs(body.ForwardSpeed) <= dragDv + Mathf.Abs(accelCmd) * FixedDt)
+                {
+                    body.ForwardSpeed = 0f;
+                    accelCmd = 0f;
+                }
+                else if (Mathf.Abs(accelCmd) < 0.05f && Mathf.Abs(body.ForwardSpeed) <= dragDv)
                 {
                     body.ForwardSpeed = 0f;
                 }
@@ -2613,7 +3173,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             {
                 float omegaRad = body.YawRateDeg * Mathf.Deg2Rad;
                 float centAcc = -body.ForwardSpeed * omegaRad;
-                float gripLimit = (p.DriveType == VehicleDriveType.Wheeled ? WheelGripLimit : 3.55f) * terrainSample.LateralGripMult;
+                float gripLimit = (p.DriveType == VehicleDriveType.Wheeled ? WheelGripLimit : 3.55f) * terrainSample.LateralGripMult * friction;
                 float excessCent = Mathf.Abs(centAcc) - gripLimit;
                 if (excessCent > 0f)
                 {
@@ -2628,13 +3188,13 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             // Kinetic sliding lateral friction (lowered when handbrake-locked or already drifting)
             bool isDrifting = handbrakeDrift || Mathf.Abs(body.LateralSpeed) > 0.65f;
             float latFrictionMult = passiveCoasting ? 0.35f : (handbrakeDrift ? 0.44f : (isDrifting ? 0.54f : 1.0f));
-            float latDamp = p.LateralFriction * latFrictionMult * terrainSample.LateralGripMult * FixedDt;
+            float latDamp = p.LateralFriction * latFrictionMult * terrainSample.LateralGripMult * friction * FixedDt;
             if (Mathf.Abs(body.LateralSpeed) <= latDamp) body.LateralSpeed = 0f;
             else body.LateralSpeed -= Mathf.Sign(body.LateralSpeed) * latDamp;
 
             // Update live engine power output & load-scaled fuel multiplier
             float realLongAccelForPower = (body.ForwardSpeed - prevFwdSpeed) / FixedDt;
-            UpdateMovingEnginePower(vehicle, body, p, throttle, brake, overdrive, totalDragMult, realLongAccelForPower, engineTopSpeed);
+            bool engineRunning = UpdateMovingEnginePower(vehicle, body, p, throttle, brake, overdrive, totalDragMult, realLongAccelForPower, engineTopSpeed);
 
             // 5. Proposed continuous position
             body.Velocity = forward * body.ForwardSpeed + right * body.LateralSpeed;
@@ -2646,7 +3206,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             }
 
             // Load-responsive exhaust, damaged-engine smoke/sparks, snow/mud/rain spray & dynamic engine audio
-            VehicleVfxAndAudio.TickVehicleAtmosphere(vehicle, body, p, terrainSample, right, forward, curTick);
+            VehicleVfxAndAudio.TickVehicleAtmosphere(vehicle, body, p, terrainSample, right, forward, curTick, engineRunning);
 
             if (terrainSample.IsWater && vehicle.Map != null)
             {
@@ -2719,12 +3279,55 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                 }
             }
 
+            bool clearPose = false;
+            // A newly placed wall or a vehicle entering from the side can invalidate a plan between checks.
+            if (body.HasActiveOrder && !body.CurrentLeg.AllowCollision && !body.CurrentLeg.FullSpeedArrival)
+            {
+                var contact = VehicleOBBCollision.CheckPose(vehicle.Map, vehicle, proposedPos, nextHeading,
+                    p.HalfWidth, p.HalfLength, checkGatePassage: true);
+                clearPose = contact.Kind == ObbHitKind.Clear;
+                if (contact.Kind != ObbHitKind.Clear && contact.HitThing is not Building_Door &&
+                    !VehicleOBBCollision.IsStrictlySeparatingMove(vehicle.Map, vehicle, body.Pos, body.HeadingDeg,
+                        proposedPos, nextHeading, p.HalfWidth, p.HalfLength, false, null))
+                {
+                    body.ForwardSpeed = body.LateralSpeed = body.YawRateDeg = 0f;
+                    body.Velocity = Vector2.zero;
+                    StartTrafficWait(body, curTick);
+                    if (body.ParkingGear != 0 || body.CurrentLeg.PivotInPlace) { OrderBrakeStop(vehicle); return; }
+                    if (!body.WaitingForRoute && p.DriveType == VehicleDriveType.Tracked)
+                    {
+                        Vector2 obstacle = new Vector2(contact.HitCell.x + 0.5f, contact.HitCell.z + 0.5f);
+                        if (contact.HitThing is VehiclePawn other && TryGetContinuousPose(other, out var center, out _, out _))
+                            obstacle = center;
+                        if (TryClearTurn(vehicle, body, obstacle, curTick)) return;
+                    }
+                    if (p.DriveType == VehicleDriveType.Wheeled && !body.WaitingForRoute && body.BackoffTicks == 0 &&
+                        !body.CurrentLeg.ForceReverse && body.CurrentLeg.TargetThing == null && throttle > 0f &&
+                        contact.Kind != ObbHitKind.OtherVehicle && !body.RetriedApproach)
+                    {
+                        body.RetriedApproach = true;
+                        body.BackoffTicks = 88;
+                        body.NextSafetyCheck = 0;
+                        return;
+                    }
+                    body.BackoffTicks = 0;
+                    body.PullForward = false;
+                    if (!body.WaitingForRoute)
+                    {
+                        body.WaitingForRoute = true;
+                        body.NextRouteCheck = body.NextReplan = curTick + (body.RetriedApproach ? 30 : 5);
+                    }
+                    return;
+                }
+            }
+
             // 6. OBB collision check & continuous physical collision/overrun resolution (TickActiveKnockbacks already ran in PatherTick_Prefix)
             bool blockedByTree = false;
             bool blockedByChunk = false;
             float treeReboundSpd = 0f;
             Vector2 treeReboundNormal = -forward;
-            if (curTick - body.LastPlantCheckTick >= 2 || Mathf.Abs(body.ForwardSpeed) > 1.5f)
+            if (SmoothVehicleMod.Settings.enableTerrainEffects &&
+                (curTick - body.LastPlantCheckTick >= 2 || Mathf.Abs(body.ForwardSpeed) > 1.5f))
             {
                 body.LastPlantCheckTick = curTick;
                 float plantDrag = VehicleEnvironmentPhysics.ProcessPlantsAndTrees(
@@ -2745,9 +3348,20 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                 vehicle, body, p, proposedPos, nextHeading, right, forward, curTick,
                 out float heavyReboundSpd, out Vector2 heavyReboundNormal, out bool blockedByHostileEntity, out bool blockedByProtected);
 
+            if (blockedByProtected && body.HasActiveOrder && !body.CurrentLeg.AllowCollision &&
+                !body.CurrentLeg.FullSpeedArrival && body.CurrentLeg.TargetThing == null)
+            {
+                // The entity pass can catch a turning corner missed by the grid broad phase.
+                body.ForwardSpeed = body.LateralSpeed = body.YawRateDeg = 0f;
+                body.Velocity = Vector2.zero;
+                body.YieldUntil = curTick + 6;
+                StartTrafficWait(body, curTick);
+                return;
+            }
+
             bool allowCollision = (body.HasActiveOrder && body.CurrentLeg.AllowCollision) || passiveChain;
             HashSet<int> overrideIds = body.OverrideCrushThingIds.Count > 0 ? body.OverrideCrushThingIds : null;
-            ObbCollisionResult hit = VehicleOBBCollision.CheckPose(
+            ObbCollisionResult hit = clearPose ? default : VehicleOBBCollision.CheckPose(
                 vehicle.Map, vehicle, proposedPos, nextHeading, p.HalfWidth, p.HalfLength,
                 allowRamDestructibles: allowCollision, overrideCrushIds: overrideIds, checkGatePassage: !allowCollision);
 
@@ -2781,7 +3395,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             // Prevents stalled / engine-dead / parked vehicles sitting next to a wall from taking continuous phantom overlap damage!
             bool runCollisionSolver = hasMotion ||
                                       (canActivelyPush && (allowCollision || hasOverrideContact) && (hit.Kind == ObbHitKind.DestructibleObstacle || body.HasActiveOrder));
-            bool blockedByWall = false;
+            bool blockedByWall = false, protectedWall = false;
             if (runCollisionSolver)
             {
                 ProcessContinuousPhysicsCollisions(
@@ -2789,7 +3403,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                     allowAllDestructibles: allowCollision,
                     canActivelyPush: canActivelyPush,
                     overrideCrushIds: overrideIds,
-                    out blockedByWall, out float wallRebSpd, out Vector2 wallRebNormal);
+                    out blockedByWall, out protectedWall, out float wallRebSpd, out Vector2 wallRebNormal);
 
                 if (blockedByWall)
                 {
@@ -2813,7 +3427,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             // through deep-water edges (with heavy hydrodynamic drag + splashes), flooding once submerged instead of
             // getting stuck against an invisible riverbank wall!
             bool enteringOrInDeepWater = false;
-            if (hit.Kind == ObbHitKind.ImpassableTerrain && vehicle.Map != null && hit.HitCell.InBounds(vehicle.Map))
+            if (SmoothVehicleMod.Settings.TerrainGripActive && hit.Kind == ObbHitKind.ImpassableTerrain && vehicle.Map != null && hit.HitCell.InBounds(vehicle.Map))
             {
                 TerrainDef hitTerr = vehicle.Map.terrainGrid.TerrainAt(hit.HitCell);
                 if (hitTerr != null && hitTerr.IsWater)
@@ -2832,11 +3446,8 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             }
 
             bool isHostileOtherVeh = hit.Kind == ObbHitKind.OtherVehicle &&
-                                     hit.HitThing is VehiclePawn hov &&
-                                     vehicle.Faction != null && hov.Faction != null &&
-                                     vehicle.Faction.HostileTo(hov.Faction);
-            bool shovingOtherVehicle = hit.Kind == ObbHitKind.OtherVehicle && !blockedBySurvivingTall &&
-                                       (allowCollision || isHostileOtherVeh || (overrideIds != null && hit.HitThing != null && overrideIds.Contains(hit.HitThing.thingIDNumber)));
+                                     hit.HitThing is VehiclePawn hov && hov.HostileTo(vehicle);
+            bool shovingOtherVehicle = isHostileOtherVeh && !blockedBySurvivingTall;
             Vector2 intendedDir = body.HasActiveOrder && body.CurrentLeg.ForceReverse ? -forward : forward;
             bool separatingEscape = false;
             bool separatingFull = false;
@@ -2896,9 +3507,9 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             }
             else if (body.HasActiveOrder &&
                      ((allowCollision && (blockedByProtected || hit.Kind == ObbHitKind.IndestructibleWall)) ||
-                      (body.BuildingDamageScale <= 0f && (blockedByWall || hit.HitThing is Building && hit.Kind == ObbHitKind.DestructibleObstacle)) ||
-                      (!SmoothVehicleMod.Settings.enableRamDamage &&
-                       (blockedByTree || blockedByWall || hit.Kind == ObbHitKind.DestructibleObstacle))))
+                      (blockedByWall && protectedWall) ||
+                      (hit.HitThing is Building wall && hit.Kind == ObbHitKind.DestructibleObstacle &&
+                       body.Damage.BuildingScale(vehicle, wall) <= 0f)))
             {
                 // End the order at contact and let CheckOrderCompletion emit MoveStop.
                 OrderBrakeStop(vehicle);
@@ -2969,7 +3580,6 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                     hit.HitThing is Building wallBld &&
                     !wallBld.Destroyed &&
                     !(wallBld is Building_Door) &&
-                    SmoothVehicleMod.Settings.enableRamDamage &&
                     (!body.RecentHitThingTicks.TryGetValue(wallBld.thingIDNumber, out int wLast) || curTick - wLast >= 12))
                 {
                     body.RecentHitThingTicks[wallBld.thingIDNumber] = curTick;
@@ -2987,13 +3597,13 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                     float wallScrape = Mathf.Clamp((ke * (willSlide ? 1.4f : 2.6f)) / Mathf.Pow(hardness, 0.7f), 2f, willSlide ? 24f : 60f);
                     if (VehicleCollisionPhysics.IsNaturalRock(wallBld)) wallScrape *= 0.25f;
 
-                    wallScrape *= body.BuildingDamageScale;
+                    wallScrape *= body.Damage.BuildingScale(vehicle, wallBld);
                     if (wallScrape >= 2f && wallBld.def.destroyable && wallBld.def.useHitPoints)
                     {
                         wallBld.TakeDamage(new DamageInfo(DamageDefOf.Blunt, wallScrape, 0.25f, -1f, vehicle));
                     }
                     VehicleCollisionPhysics.ApplyVehicleStructuralShock(vehicle, wallBld, selfScrape, rawArmor, hardness, willSlide ? 0.95f : 1.35f, effSpd);
-                    body.TotalSelfDamageTaken += selfScrape;
+                    body.TotalSelfDamageTaken += selfScrape * body.Damage.hull;
                     VehicleCollisionPhysics.TriggerImpactCameraShake(vehicle, massTon * effSpd * 1.3f + selfScrape, selfScrape, isSustainedPush: false);
                     if (!willSlide && effSpd >= 2.2f)
                     {
@@ -3011,7 +3621,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                 else
                 {
                     if (hit.HitThing != null && hit.HitThing.def != null && hit.HitThing.def.destroyable &&
-                        !(hit.HitThing is VehiclePawn hv1 && vehicle.Faction != null && hv1.Faction == vehicle.Faction))
+                        !(hit.HitThing is VehiclePawn hv1 && !hv1.HostileTo(vehicle)))
                     {
                         body.LastBlockedThingIds.Add(hit.HitThing.thingIDNumber);
                     }
@@ -3053,7 +3663,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                 if (body.StuckTicks > 70 && body.HasActiveOrder)
                 {
                     if (hit.HitThing != null && hit.HitThing.def != null && hit.HitThing.def.destroyable &&
-                        !(hit.HitThing is VehiclePawn hv2 && vehicle.Faction != null && hv2.Faction == vehicle.Faction))
+                        !(hit.HitThing is VehiclePawn hv2 && !hv2.HostileTo(vehicle)))
                     {
                         body.LastBlockedThingIds.Add(hit.HitThing.thingIDNumber);
                     }
@@ -3062,7 +3672,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             }
 
             // 7. Vanilla pawn run-over fallback (only when our physical entity collision engine is disabled)
-            if (!SmoothVehicleMod.Settings.enableEntityCollisionPhysics && body.PawnDamageScale > 0f &&
+            if (!SmoothVehicleMod.Settings.enableEntityCollisionPhysics &&
                 VehicleMod.settings.main.runOverPawns &&
                 (allowCollision || Mathf.Abs(body.ForwardSpeed) > 2.2f) &&
                 curTick - body.LastCollisionCheckTick >= 6)
@@ -3081,10 +3691,11 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             body.LastRouteCell = vehicle.Position;
             body.LastRoutePos = body.Pos;
             body.LastRouteSpeed = body.ForwardSpeed;
+            if (!body.HasActiveOrder) body.DropPlan();
             if (body.HasActiveOrder && body.WaitingForRoute) return;
 
             // Stop an unreachable approach even if the wheels keep moving.
-            if (body.HasActiveOrder && p.DriveType == VehicleDriveType.Wheeled &&
+            if (body.HasActiveOrder && body.ParkingGear == 0 && p.DriveType == VehicleDriveType.Wheeled &&
                 !body.CurrentLeg.FullSpeedArrival && body.CurrentLeg.TargetThing == null &&
                 !body.CurrentLeg.AllowCollision && body.DriftPhase == ArrivalDriftPhase.None &&
                 body.WaypointIndex < body.Waypoints.Count)
@@ -3103,9 +3714,17 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                     body.BestApproachAngle = next ? angle : Mathf.Min(angle, body.BestApproachAngle);
                     body.TicksWithoutProgress = 0;
                 }
-                else if (++body.TicksWithoutProgress >= 240)
+                else if (curTick >= body.YieldUntil && ++body.TicksWithoutProgress >= 240)
                 {
-                    OrderBrakeStop(vehicle);
+                    if (body.RetriedApproach) OrderBrakeStop(vehicle);
+                    else
+                    {
+                        StartTrafficWait(body, curTick);
+                        body.RetriedApproach = true;
+                        body.ProgressWaypoint = -1;
+                        body.WaitingForRoute = true;
+                        body.NextRouteCheck = body.NextReplan = curTick + 1;
+                    }
                 }
             }
 
@@ -3167,7 +3786,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                     return false;
                 }
 
-                float aSlideEst = Mathf.Max(1.6f, 0.50f * (p.MaxBrakeDecel * 0.78f + p.LateralFriction * 0.44f));
+                float aSlideEst = Mathf.Max(1.6f, 0.50f * SmoothVehicleMod.Settings.groundFriction * (p.MaxBrakeDecel * 0.78f + p.LateralFriction * 0.44f));
                 float dTrigger = (worldSpeed * worldSpeed) / (2f * aSlideEst) + worldSpeed * 0.16f;
                 if (distToFinal > dTrigger + 0.35f)
                 {
@@ -3233,13 +3852,13 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             if (cosine >= 0.866f) return; // Leave gentle bends alone.
 
             // Slow to cornering speed before handing off to the next leg.
-            float grip = Mathf.Clamp(terrain.LateralGripMult, 0.28f, 1.15f);
+            float grip = terrain.CornerGrip;
             float radius = Mathf.Max(p.MinTurnRadius, 1.35f);
             float cornerSpeed = Mathf.Min(p.MaxYawRateDeg * Mathf.Deg2Rad * radius,
                 Mathf.Sqrt(p.LateralFriction * grip * radius * 0.54f));
             float target = Mathf.Lerp(p.MaxSpeed, cornerSpeed, Mathf.InverseLerp(0.866f, 0f, cosine));
             float remaining = Mathf.Max(0f, incoming.magnitude - HandoffDistance(p));
-            float decel = p.MaxBrakeDecel * Mathf.Max(0.55f, grip);
+            float decel = p.MaxBrakeDecel * terrain.BrakeGrip;
             float limit = Mathf.Sqrt(target * target + 2f * decel * 0.72f * remaining);
             float excess = body.ForwardSpeed - limit;
             if (excess < -0.25f) return;
@@ -3290,7 +3909,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             }
 
             // Final pose differential pivot alignment
-            if (!noPreBrake && body.AligningFinalHeading)
+            if (body.AligningFinalHeading && (!noPreBrake || body.CurrentLeg.PivotInPlace))
             {
                 brake = 1f;
                 float err = Mathf.DeltaAngle(body.HeadingDeg, body.CurrentLeg.DestHeadingDeg);
@@ -3325,7 +3944,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                 ? Mathf.Atan2(toTarget.x, toTarget.y) * Mathf.Rad2Deg
                 : body.HeadingDeg;
 
-            float terrainBrakeGrip = Mathf.Clamp(terrainSample.LateralGripMult, 0.55f, 1.15f);
+            float terrainBrakeGrip = terrainSample.BrakeGrip;
             float effBrakeDecel = Mathf.Max(0.6f, p.MaxBrakeDecel * terrainBrakeGrip);
             float slipExtraDist = Mathf.Abs(body.LateralSpeed) > 0.35f ? Mathf.Abs(body.LateralSpeed) * 0.45f : 0f;
             float finalHeadingErr = body.CurrentLeg.HasDestHeading
@@ -3341,7 +3960,8 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                 bool isFinalWp = body.WaypointIndex >= body.Waypoints.Count - 1;
                 bool smoothRevRollAlign = isFinalWp && body.CurrentLeg.HasDestHeading && Mathf.Abs(finalHeadingErr) <= 58f;
 
-                bool closeOrPassed = isFinalWp && ((distToFinal <= 0.82f) || (distToFinal <= 1.35f && absRevErr > 75f));
+                // Outside arrival tolerance, keep turning until the destination is actually behind us.
+                bool closeOrPassed = isFinalWp && ((distToFinal <= 0.82f) || (distToFinal <= 1.35f && absRevErr > 90f));
                 if (closeOrPassed && !noPreBrake)
                 {
                     // Near destination: finish small-angle heading alignment WHILE braking so reverse stops cleanly with zero micro-pivot!
@@ -3400,7 +4020,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                     return;
                 }
 
-                if (smoothRevRollAlign && !noPreBrake && distToFinal <= 3.0f)
+                if (smoothRevRollAlign && !noPreBrake && distToFinal <= 3.0f && absRevErr < 75f)
                 {
                     float alignBlend = Mathf.InverseLerp(3.0f, 0.70f, distToFinal);
                     float destRearAngle = VehicleHeadingEngine.ClampAngle360(body.CurrentLeg.DestHeadingDeg + 180f);
@@ -3503,7 +4123,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
 
             // Arrival deadband: on small-angle smooth roll-in, finish aligning heading WHILE braking so speed & heading settle together
             // (zero stop-then-pivot micro-adjustment!); on large angles (>58 deg), brake cleanly and let AligningFinalHeading pivot in place.
-            if (isFinalStep && (distToFinal <= 0.82f || (distToFinal <= 1.35f && absErr > 70f) || body.CompletedArrivalDrift))
+            if (isFinalStep && (distToFinal <= 0.82f || (distToFinal <= 1.35f && absErr > 90f) || body.CompletedArrivalDrift))
             {
                 if (smoothRollAlign && Mathf.Abs(finalHeadingErr) > 1.2f && !body.CompletedArrivalDrift)
                 {
@@ -3562,7 +4182,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                 return;
             }
 
-            if (smoothRollAlign && distToFinal <= 3.0f)
+            if (smoothRollAlign && distToFinal <= 3.0f && absErr < 70f)
             {
                 // Continuously blend steering from waypoint bearing into DestHeadingDeg over the final 3 cells of roll-in
                 float alignBlend = Mathf.InverseLerp(3.0f, 0.70f, distToFinal);
@@ -3609,7 +4229,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
 
             // Terrain-aware cornering speed cap (sand/mud/snow/ice reduce speed in turns so tracked hulls don't skate wide!)
             float gripLimitScale = Mathf.Sqrt(Mathf.Clamp(terrainSample.LateralGripMult, 0.30f, 1.0f));
-            if (absErr > 78f)
+            if (absErr > 78f || (body.LocalDetour && !body.CurrentLeg.AllowCollision && absErr > 38f))
             {
                 if (body.ForwardSpeed > 0.6f) brake = 0.85f;
                 else throttle = 0f;
@@ -3633,6 +4253,36 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             else
             {
                 throttle = 1f;
+            }
+        }
+
+        // Three alternating arcs rotate a wheeled hull around its parking spot.
+        private static void AlignWheels(VehiclePhysicsBody body, VehiclePhysicsProfile p, float error,
+            float decel, float grip, out float throttle, out float brake, out float steer)
+        {
+            int phase = Mathf.Abs(body.ParkingGear);
+            float gear = Mathf.Sign(body.ParkingGear) * (phase == 2 ? -1f : 1f);
+            float remaining = body.ParkingArcLeft;
+            steer = gear * Mathf.Sign(error) * p.MaxSteerDeg;
+            throttle = 0f;
+            brake = 1f;
+            float speed = Mathf.Abs(body.ForwardSpeed);
+            if (remaining <= 1f)
+            {
+                if (speed < 0.05f && phase < 3) body.ParkingGear += (int)Mathf.Sign(body.ParkingGear);
+                return;
+            }
+            if (Mathf.Abs(body.SteerAngleDeg - steer) > 3f) return;
+            float distance = remaining * Mathf.Deg2Rad * p.MinTurnRadius;
+            // Longer wheelbases can cover more ground at the same yaw rate.
+            float parkingSpeed = Mathf.Clamp(p.MinTurnRadius * 0.25f, BaseParkingSpeed, 3f);
+            if (parkingSpeed > BaseParkingSpeed)
+                parkingSpeed = Mathf.Min(parkingSpeed, Mathf.Sqrt(WheelGripLimit * grip * p.MinTurnRadius));
+            float limit = Mathf.Min(parkingSpeed, Mathf.Sqrt(2f * decel * distance));
+            if (speed < limit)
+            {
+                brake = 0f;
+                throttle = gear * 0.5f;
             }
         }
 
@@ -3680,12 +4330,18 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                 ? Mathf.Atan2(toTarget.x, toTarget.y) * Mathf.Rad2Deg
                 : body.HeadingDeg;
 
-            float terrainBrakeGrip = Mathf.Clamp(terrainSample.LateralGripMult, 0.55f, 1.15f);
+            float terrainBrakeGrip = terrainSample.BrakeGrip;
             float effBrakeDecel = Mathf.Max(0.6f, p.MaxBrakeDecel * terrainBrakeGrip);
-            float terrainLatGrip = Mathf.Clamp(terrainSample.LateralGripMult, 0.28f, 1.15f);
+            float terrainLatGrip = terrainSample.CornerGrip;
             float wheelFinalHeadingErr = body.CurrentLeg.HasDestHeading
                 ? Mathf.DeltaAngle(body.HeadingDeg, body.CurrentLeg.DestHeadingDeg)
                 : 0f;
+
+            if (body.ParkingGear != 0)
+            {
+                AlignWheels(body, p, wheelFinalHeadingErr, effBrakeDecel, terrainLatGrip, out throttle, out brake, out desiredSteerDeg);
+                return;
+            }
 
             // Explicit or Auto-detected Reverse Driving for Wheeled Ackermann!
             // Includes smooth Bezier curve-in, terminal heading blend, terrain-aware braking/cornering & overshoot creep-forward!
@@ -3910,6 +4566,10 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             }
 
             float ld = Mathf.Max(1.4f, distToTarget);
+            // Steer into the outgoing segment before a distant waypoint pulls us wide of the corner.
+            if (!body.CurrentLeg.AllowCollision && !body.CurrentLeg.FullSpeedArrival &&
+                body.CurrentLeg.TargetThing == null && (body.LocalDetour || !isFinalLeg))
+                ld = Mathf.Min(ld, Mathf.Max(lookahead, p.MinTurnRadius));
             if (body.EnteringQueuedTurn)
             {
                 if (absAlpha < 12f)
@@ -3943,8 +4603,8 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                 ? Mathf.Sqrt((p.LateralFriction * terrainLatGrip * 0.54f) / absCurv)
                 : p.MaxSpeed;
             cornerMaxSpd = Mathf.Clamp(cornerMaxSpd, p.MaxSpeed * 0.24f, p.MaxSpeed);
-            // Prevent sustained sliding around intermediate waypoints on fast vehicles.
-            if ((noPreBrake || body.EnteringQueuedTurn) && absCurv > 0.02f)
+            // Limit cornering by the same lateral acceleration that starts tire slip.
+            if (absCurv > 0.02f)
                 cornerMaxSpd = Mathf.Min(cornerMaxSpd, Mathf.Sqrt(WheelGripLimit * terrainLatGrip / absCurv));
 
             if (isFinalLeg && !noPreBrake && body.Waypoints.Count == 1 && body.CurrentLeg.HasDestHeading &&
@@ -4070,11 +4730,11 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             bool allowAllDestructibles,
             bool canActivelyPush,
             HashSet<int> overrideCrushIds,
-            out bool blockedBySurvivingTall,
+            out bool blockedBySurvivingTall, out bool protectedWall,
             out float maxReboundSpd,
             out Vector2 bestReboundNormal)
         {
-            blockedBySurvivingTall = false;
+            blockedBySurvivingTall = protectedWall = false;
             maxReboundSpd = 0f;
             bestReboundNormal = -forward;
 
@@ -4130,6 +4790,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                             body.LastBlockedThingIds.Add(target.thingIDNumber);
                         }
                         blockedBySurvivingTall = true;
+                        protectedWall |= body.Damage.BuildingScale(vehicle, target) <= 0f;
                     }
                     continue;
                 }
@@ -4148,6 +4809,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                     if (!validLowSpeedPush)
                     {
                         blockedBySurvivingTall = true;
+                        protectedWall |= body.Damage.BuildingScale(vehicle, target) <= 0f;
                         continue;
                     }
                     isSustainedPush = true;
@@ -4193,6 +4855,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                         body.LastBlockedThingIds.Add(target.thingIDNumber);
                     }
                     blockedBySurvivingTall = true;
+                    protectedWall |= body.Damage.BuildingScale(vehicle, target) <= 0f;
                     if (res.ReboundSpeed > maxReboundSpd)
                     {
                         maxReboundSpd = res.ReboundSpeed;
@@ -4243,12 +4906,21 @@ namespace CH4AcKO3.VehicleTurretStabilizer
 
             float distFinal = Vector2.Distance(body.Pos, body.CurrentLeg.DestPos);
 
-            // Intermediate queued leg: transition smoothly without stopping on same-gear corners,
-            // or slow down cleanly at gear-reversal K-turn cusps before shifting F<->R.
+            if (body.CurrentLeg.PivotInPlace && body.QueuedLegs.Count > 0 &&
+                (Mathf.Abs(Mathf.DeltaAngle(body.HeadingDeg, body.CurrentLeg.DestHeadingDeg)) > 2f ||
+                 Mathf.Abs(body.YawRateDeg) > 10f)) return;
+
+            if (body.ParkingGear != 0)
+            {
+                float error = Mathf.Abs(Mathf.DeltaAngle(body.HeadingDeg, body.CurrentLeg.DestHeadingDeg));
+                if (error > 2f || body.Velocity.sqrMagnitude > 0.01f) return;
+                if (distFinal > 1.55f) { OrderBrakeStop(vehicle); return; }
+                if (body.QueuedLegs.Count == 0) { CompleteArrival(vehicle, body); return; }
+            }
             if (body.QueuedLegs.Count > 0)
             {
                 bool gearChangeCusp = body.CurrentLeg.ForceReverse != body.QueuedLegs[0].ForceReverse;
-                float handoffDist = gearChangeCusp ? 1.55f : HandoffDistance(body.Profile);
+                float handoffDist = gearChangeCusp || body.ParkingGear != 0 ? 1.55f : HandoffDistance(body.Profile);
                 float curSpeed = body.Velocity.magnitude;
                 VehicleOBBCollision.ComputeObbAxes(body.HeadingDeg, out _, out Vector2 cuspFwd);
                 float cuspDirSign = (body.CurrentLeg.ForceReverse || body.Reversing) ? -1f : 1f;
@@ -4350,6 +5022,21 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                 bool settledDrift = body.CompletedArrivalDrift && speedAbs <= 0.65f;
                 if ((distFinal <= arriveTol && speedAbs <= 0.50f) || (slightlyPassedDest && speedAbs <= 0.50f) || settledDrift)
                 {
+                    if (!body.CurrentLeg.AllowCollision && !settledDrift && finalHeadingErrAbs > 30f)
+                    {
+                        // Symmetric three-point turn. Equal outer arcs cancel the middle arc's displacement.
+                        float half = finalHeadingErrAbs * 0.5f;
+                        float split = Mathf.Asin(Mathf.Sin(half * Mathf.Deg2Rad) * 0.5f) * Mathf.Rad2Deg;
+                        body.FirstTurnEnd = half + split;
+                        body.LastTurnStart = half - split;
+                        body.ParkingGear = Vector2.Dot(toDest, curFwd) >= 0f ? 1 : -1;
+                        body.BackoffTicks = 0;
+                        // Allow for the full steering arc plus braking and gear changes.
+                        float arcLength = finalHeadingErrAbs * Mathf.Deg2Rad * body.Profile.MinTurnRadius;
+                        int driveTicks = Mathf.CeilToInt(arcLength / (BaseParkingSpeed * FixedDt));
+                        body.TrafficDeadline = Find.TickManager.TicksGame + Mathf.Clamp(driveTicks + 360, 600, 1800);
+                        return;
+                    }
                     CompleteArrival(vehicle, body);
                 }
             }
@@ -4470,7 +5157,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
 
         // ==================== ENGINE POWER & LOAD-SCALED FUEL CONSUMPTION ====================
 
-        private static void UpdateStationaryEnginePower(VehiclePawn vehicle, VehiclePhysicsBody body)
+        private static bool UpdateStationaryEnginePower(VehiclePawn vehicle, VehiclePhysicsBody body)
         {
             bool engineRunning = vehicle != null && vehicle.Spawned && vehicle.Drafted && vehicle.CanMoveFinal && !body.BoggedInDeepWater &&
                                  (vehicle.CompFueledTravel == null || !vehicle.CompFueledTravel.EmptyTank);
@@ -4480,9 +5167,10 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             body.FuelBurnMultiplier = engineRunning
                 ? (isElectric ? 0.04f : Mathf.Max(0.12f, body.EnginePowerOutput))
                 : 0.0f;
+            return engineRunning;
         }
 
-        private static void UpdateMovingEnginePower(
+        private static bool UpdateMovingEnginePower(
             VehiclePawn vehicle,
             VehiclePhysicsBody body,
             VehiclePhysicsProfile p,
@@ -4499,7 +5187,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             {
                 body.EnginePowerOutput = 0f;
                 body.FuelBurnMultiplier = 0f;
-                return;
+                return false;
             }
 
             float speedAbs = Mathf.Abs(body.ForwardSpeed);
@@ -4555,6 +5243,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                 float pwr = body.EnginePowerOutput;
                 body.FuelBurnMultiplier = Mathf.Clamp(pwr <= 1.0f ? pwr : 1.0f + (pwr - 1.0f) * 1.18f, 0.04f, 1.85f);
             }
+            return true;
         }
 
         private static void Fuel_ShouldConsumeNow_Postfix(CompFueledTravel __instance, ref bool __result)
@@ -4717,7 +5406,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             }
 
             Vector2 samplePos = hasBody ? body.Pos : new Vector2(vehicle.DrawPos.x, vehicle.DrawPos.z);
-            TerrainPhysicsSample liveTerrain = SmoothVehicleMod.Settings.enableTerrainGripPhysics
+            TerrainPhysicsSample liveTerrain = SmoothVehicleMod.Settings.TerrainGripActive
                 ? VehicleEnvironmentPhysics.SampleTerrainPhysics(vehicle.Map, samplePos, prof.DriveType)
                 : new TerrainPhysicsSample(1f, 1f, 1f);
             if (hasBody)

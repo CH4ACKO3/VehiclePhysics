@@ -17,21 +17,11 @@
   <VehiclePhysics_Fallback>回退模式</VehiclePhysics_Fallback>
   <VehiclePhysics_Echoes>彈道、槍炮遠近尾音與洞穴聲場</VehiclePhysics_Echoes>
   <VehiclePhysics_Mixer>空間聲場模擬與音訊混合</VehiclePhysics_Mixer>
-  <VehiclePhysics_Overview>FxScript 預設: {0} 個    |    已啟用資源包: {1}/{2}</VehiclePhysics_Overview>
-  <VehiclePhysics_Systems>核心子系統</VehiclePhysics_Systems>
   <VehiclePhysics_Smoke>煙霧與粒子特效</VehiclePhysics_Smoke>
-  <VehiclePhysics_SmokeHint>啟用多執行緒粒子模擬和受屋頂、牆體遮擋的煙霧效果。</VehiclePhysics_SmokeHint>
-  <VehiclePhysics_SmokeBackend>當前煙霧後端: {0} ({1})</VehiclePhysics_SmokeBackend>
   <VehiclePhysics_Listen>空間聲場與 Alt+L 格子監聽</VehiclePhysics_Listen>
-  <VehiclePhysics_ListenHint>啟用聲場模擬與渲染分離架構，支援多普勒飛掠音效及 Alt+L 監聽任意格子聲音。</VehiclePhysics_ListenHint>
-  <VehiclePhysics_AudioBackend>當前聲場後端: {0} ({1})</VehiclePhysics_AudioBackend>
   <VehiclePhysics_Global>全域性控制</VehiclePhysics_Global>
   <VehiclePhysics_Pause>暫停煙霧與特效（Alt+Shift+V）</VehiclePhysics_Pause>
   <VehiclePhysics_PauseHint>暫停煙霧和特效繪製，保留獨立聲場。</VehiclePhysics_PauseHint>
-  <VehiclePhysics_Loaded>已載入資源包: {0} 個    |    FxScript 動態預設: {1} 個</VehiclePhysics_Loaded>
-  <VehiclePhysics_Retry>重試已暫停資源包</VehiclePhysics_Retry>
-  <VehiclePhysics_Suspended>{0} [故障已暫停]</VehiclePhysics_Suspended>
-  <VehiclePhysics_ModuleId>模組 ID: {0}</VehiclePhysics_ModuleId>
   <VehiclePhysics_Timings>主執行緒: {0} ms   |   渲染執行緒: {1} ms   |   工作執行緒: {2} ms</VehiclePhysics_Timings>
   <VehiclePhysics_Monitor>顯示遊戲內右上角效能監控浮窗 (快捷鍵 Alt+P)</VehiclePhysics_Monitor>
   <VehiclePhysics_MonitorHint>開啟後在地圖右上角以低開銷形式實時顯示各執行緒與各資源包耗時（4Hz 重新整理，零 GC 分配）。</VehiclePhysics_MonitorHint>
@@ -51,11 +41,12 @@
   <VehiclePhysics_Lights>動態光照</VehiclePhysics_Lights>
   <VehiclePhysics_Steam>熱浪與霧氣</VehiclePhysics_Steam>
   <VehiclePhysics_Sound>空間聲場與音效</VehiclePhysics_Sound>
+  <VehiclePhysics_BulletSoundsNotice>本模組內建的聲場已移除，請使用效果更好的社群模組&lt;color=#80CFFF&gt;[子彈聲音]&lt;/color&gt;</VehiclePhysics_BulletSoundsNotice>
   <VehiclePhysics_Weather>煙霧與天氣</VehiclePhysics_Weather>
   <VehiclePhysics_Reflections>光影與水面反射</VehiclePhysics_Reflections>
   <VehiclePhysics_Extensions>擴充套件模組</VehiclePhysics_Extensions>
   <VehiclePhysics_Occlusion>通用世界聲場遮擋與距離衰減</VehiclePhysics_Occlusion>
-  <VehiclePhysics_Recorded>火炮與彈道實錄音效資源包 (CC0)</VehiclePhysics_Recorded>
+  <VehiclePhysics_Recorded>火炮與彈道實錄音效</VehiclePhysics_Recorded>
   <VehiclePhysics_Hud>ImmersionCore [煙霧與聲場]  主:{0}ms  渲:{1}ms  異:{2}ms</VehiclePhysics_Hud>
   <VehiclePhysics_PeakPrefix>ms (峰值</VehiclePhysics_PeakPrefix>
   <VehiclePhysics_ErrorPrefix>[故障:</VehiclePhysics_ErrorPrefix>
@@ -81,11 +72,15 @@
   <VehiclePhysics_PackUpdate>資源包更新</VehiclePhysics_PackUpdate>
   <VehiclePhysics_Script>FxScript 宣告式效果編排</VehiclePhysics_Script>
   <VehiclePhysics_Draw>粒子/光斑網格提交</VehiclePhysics_Draw>
-  <VehiclePhysics_PhysicsTab>物理與碰撞</VehiclePhysics_PhysicsTab>
-  <VehiclePhysics_ControlsTab>炮塔穩像與控制</VehiclePhysics_ControlsTab>
-  <VehiclePhysics_RenderTab>渲染與載具特效</VehiclePhysics_RenderTab>
-  <VehiclePhysics_SmokeTab>煙霧與聲場</VehiclePhysics_SmokeTab>
-  <VehiclePhysics_ModulesTab>模組與效能</VehiclePhysics_ModulesTab>
+  <VehiclePhysics_PhysicsTab>駕駛</VehiclePhysics_PhysicsTab>
+  <VehiclePhysics_ControlsTab>炮塔與控制</VehiclePhysics_ControlsTab>
+  <VehiclePhysics_FindModel>搜尋車型</VehiclePhysics_FindModel>
+  <VehiclePhysics_TextureTab>貼圖</VehiclePhysics_TextureTab>
+  <VehiclePhysics_WheelsGroup>輪式載具</VehiclePhysics_WheelsGroup>
+  <VehiclePhysics_TracksGroup>履帶載具</VehiclePhysics_TracksGroup>
+  <VehiclePhysics_Inherit>恢復預設</VehiclePhysics_Inherit>
+  <VehiclePhysics_WheelsAsTracks>輪式載具使用履帶式尋路和操控</VehiclePhysics_WheelsAsTracks>
+  <VehiclePhysics_SmokeTab>特效</VehiclePhysics_SmokeTab>
   <VehiclePhysics_Driving>運動學與駕駛物理</VehiclePhysics_Driving>
   <VehiclePhysics_Inertia>啟用陸地載具慣性與連續運動學引擎</VehiclePhysics_Inertia>
   <VehiclePhysics_InertiaHint>啟用真實的加減速、懸掛與航向慣性積分。</VehiclePhysics_InertiaHint>
@@ -93,25 +88,30 @@
   <VehiclePhysics_DriftHint>關閉時小角度平滑弧線駛入、大角度到位後自旋；開啟後會嘗試大幅度甩尾手剎入位。</VehiclePhysics_DriftHint>
   <VehiclePhysics_Suspension>啟用懸掛點頭與開火後坐力</VehiclePhysics_Suspension>
   <VehiclePhysics_SuspensionHint>按彈藥口徑與車重計算後坐力衝量、懸掛俯仰回彈與地面揚塵。</VehiclePhysics_SuspensionHint>
+  <VehiclePhysics_TerrainEffects>地形影響</VehiclePhysics_TerrainEffects>
+  <VehiclePhysics_TerrainEffectsHint>關閉後，地形不再影響車速與抓地力，車輛也不會輾壓植被和地面物品。單位和建築碰撞仍由各自設定控制。</VehiclePhysics_TerrainEffectsHint>
   <VehiclePhysics_Grip>啟用履帶/輪式地形阻力與抓地差異</VehiclePhysics_Grip>
   <VehiclePhysics_GripHint>沙地、泥濘、雪地、冰面、涉水及雨水會動態影響打滑、阻力與最高車速。</VehiclePhysics_GripHint>
+  <VehiclePhysics_GroundFriction>地面摩擦力倍率</VehiclePhysics_GroundFriction>
+  <VehiclePhysics_ImpactTab>碰撞與輾壓</VehiclePhysics_ImpactTab>
+  <VehiclePhysics_Normal>普通</VehiclePhysics_Normal>
+  <VehiclePhysics_Ramming>碰撞（含全速）</VehiclePhysics_Ramming>
+  <VehiclePhysics_FriendlyPawn>友方單位</VehiclePhysics_FriendlyPawn>
+  <VehiclePhysics_HostilePawn>敵方單位</VehiclePhysics_HostilePawn>
+  <VehiclePhysics_NeutralPawn>中立單位</VehiclePhysics_NeutralPawn>
+  <VehiclePhysics_FriendlyBuilding>友方建築</VehiclePhysics_FriendlyBuilding>
+  <VehiclePhysics_OtherBuilding>其他建築</VehiclePhysics_OtherBuilding>
+  <VehiclePhysics_AllowedItem>允許的物品</VehiclePhysics_AllowedItem>
+  <VehiclePhysics_ForbiddenItem>禁止的物品</VehiclePhysics_ForbiddenItem>
+  <VehiclePhysics_HullDamage>車體碰撞傷害</VehiclePhysics_HullDamage>
   <VehiclePhysics_Collisions>碰撞與碾壓物理</VehiclePhysics_Collisions>
-  <VehiclePhysics_Damage>啟用物理碰撞與高速撞擊動能傷害</VehiclePhysics_Damage>
-  <VehiclePhysics_DamageHint>按動能與裝甲厚度結算撞牆、撞車、撞建築的反衝傷害與鏡頭震動。</VehiclePhysics_DamageHint>
-  <VehiclePhysics_NormalBuildingDamage>普通模式 · 建築傷害</VehiclePhysics_NormalBuildingDamage>
-  <VehiclePhysics_NormalPawnDamage>普通模式 · 生物傷害</VehiclePhysics_NormalPawnDamage>
-  <VehiclePhysics_RamBuildingDamage>撞擊模式 · 建築傷害</VehiclePhysics_RamBuildingDamage>
-  <VehiclePhysics_RamPawnDamage>撞擊模式 · 生物傷害</VehiclePhysics_RamPawnDamage>
-  <VehiclePhysics_FriendlyDamage>友軍碰撞傷害</VehiclePhysics_FriendlyDamage>
-  <VehiclePhysics_FriendlyDamageHint>關閉後，碰撞不會傷害己方與盟友的人員、動物及載具。建築傷害和乘員自傷另行設定。</VehiclePhysics_FriendlyDamageHint>
   <VehiclePhysics_Crew>乘員碰撞傷害</VehiclePhysics_Crew>
-  <VehiclePhysics_CrewHint>關閉後，碰撞不會再使車內乘員眩暈或受傷。載具和車外目標仍按原設定結算傷害。</VehiclePhysics_CrewHint>
   <VehiclePhysics_Roof>啟用載具屋頂坍塌物理減傷與防卡模</VehiclePhysics_Roof>
   <VehiclePhysics_RoofHint>裝甲車頂有效緩衝落石坍塌，避免載具被坍塌屋頂瞬間卡死。</VehiclePhysics_RoofHint>
   <VehiclePhysics_Plants>啟用植物/農作物履帶碾壓與撞樹物理</VehiclePhysics_Plants>
   <VehiclePhysics_PlantsHint>低矮植被僅受履帶/輪胎壓痕區域碾壓；成熟大樹按車重與速度發生撞斷或阻擋反彈。</VehiclePhysics_PlantsHint>
-  <VehiclePhysics_Runover>啟用實體/物品分道碾壓與二階段壓制</VehiclePhysics_Runover>
-  <VehiclePhysics_RunoverHint>站立單位依動量被撞飛或擊倒；倒地小體型單位與低矮物品位於車底淨空區可免遭履帶直接碾碎。</VehiclePhysics_RunoverHint>
+  <VehiclePhysics_Runover>車輛與單位碰撞</VehiclePhysics_Runover>
+  <VehiclePhysics_RunoverHint>關閉後沿用載具框架的輾壓判定。</VehiclePhysics_RunoverHint>
   <VehiclePhysics_Stabilization>炮塔雙軸穩像</VehiclePhysics_Stabilization>
   <VehiclePhysics_Stabilize>啟用炮塔雙軸穩像</VehiclePhysics_Stabilize>
   <VehiclePhysics_StabilizeHint>車體連續轉向或行駛時保持炮塔獨立穩定指向目標，並受實際轉速約束。</VehiclePhysics_StabilizeHint>
@@ -128,32 +128,29 @@
   <VehiclePhysics_Swap>對調 Shift 與 Ctrl 快捷鍵功能</VehiclePhysics_Swap>
   <VehiclePhysics_SwapHint>預設 Ctrl=強行碰撞 / Shift=路徑佇列 / Alt=全速（自動包含碰撞）；勾選後改為 Shift=強行碰撞 / Ctrl=路徑佇列。</VehiclePhysics_SwapHint>
   <VehiclePhysics_TurnRate>平滑轉向速度: {0} deg/s</VehiclePhysics_TurnRate>
-  <VehiclePhysics_Hull>車體 360° 渲染與遮擋</VehiclePhysics_Hull>
-  <VehiclePhysics_Mode>當前車體渲染模式: {0}</VehiclePhysics_Mode>
-  <VehiclePhysics_ChangeMode>切換車體渲染模式</VehiclePhysics_ChangeMode>
-  <VehiclePhysics_Backup>無多向貼圖包時的回退模式: {0}</VehiclePhysics_Backup>
-  <VehiclePhysics_ChangeBackup>切換回退模式</VehiclePhysics_ChangeBackup>
-  <VehiclePhysics_Seam>多向貼圖切圖遲滯防閃爍: {0} deg</VehiclePhysics_Seam>
+  <VehiclePhysics_Hull>車體貼圖</VehiclePhysics_Hull>
+  <VehiclePhysics_Backup>缺少多向貼圖時</VehiclePhysics_Backup>
+  <VehiclePhysics_Seam>切換朝向的緩衝角度  {0}°</VehiclePhysics_Seam>
   <VehiclePhysics_Effects>載具特效</VehiclePhysics_Effects>
   <VehiclePhysics_Dust>啟用動態履帶甩塵、後坐揚塵與發動機尾氣</VehiclePhysics_Dust>
-  <VehiclePhysics_DustHint>聯動內建 2.5D 粒子與流體煙霧引擎，按前後進方向、地形及風速生成履帶泥塵、火花與散熱熱浪。</VehiclePhysics_DustHint>
+  <VehiclePhysics_DustHint>行駛時根據地形和風速揚起塵土。</VehiclePhysics_DustHint>
   <VehiclePhysics_Flash>用 GPU 高畫質炮口焰與制退器噴焰替換原版貼圖</VehiclePhysics_Flash>
   <VehiclePhysics_FlashHint>精確對齊炮管貼圖炮口，附帶動態火光照明。</VehiclePhysics_FlashHint>
   <VehiclePhysics_Shadows>啟用 360° 實時載具地面投影陰影</VehiclePhysics_Shadows>
-  <VehiclePhysics_Fixed>Fixed (原版固定朝向)</VehiclePhysics_Fixed>
-  <VehiclePhysics_TopDown>TopDown360 (純俯視 360° 旋轉)</VehiclePhysics_TopDown>
-  <VehiclePhysics_Nearest>NearestRotate (最近貼圖 + 殘差旋轉)</VehiclePhysics_Nearest>
-  <VehiclePhysics_Directional>DirectionalPack (離線多向貼圖 + 微旋轉)</VehiclePhysics_Directional>
-  <VehiclePhysics_Affine>RealtimeAffine25D (GPU 實時無限角度仿射 2.5D)</VehiclePhysics_Affine>
+  <VehiclePhysics_Fixed>原版朝向</VehiclePhysics_Fixed>
+  <VehiclePhysics_TopDown>俯視旋轉</VehiclePhysics_TopDown>
+  <VehiclePhysics_Nearest>就近選擇朝向</VehiclePhysics_Nearest>
+  <VehiclePhysics_Directional>多向貼圖</VehiclePhysics_Directional>
+  <VehiclePhysics_Affine>側面偽 3D</VehiclePhysics_Affine>
   <VehiclePhysics_VehicleAudio>載具引擎、炮擊與炮彈呼嘯聲場</VehiclePhysics_VehicleAudio>
   <VehiclePhysics_AreaCount>區域摧毀: {0} 個目標</VehiclePhysics_AreaCount>
   <VehiclePhysics_AreaHint>Shift + 拖拽框選：加入區域摧毀佇列</VehiclePhysics_AreaHint>
   <VehiclePhysics_Collision>碰撞碾壓</VehiclePhysics_Collision>
-  <VehiclePhysics_CollisionHint>開啟後允許碾壓低矮掩體並撞擊/推倒建築與山岩（按住 {0} + 右鍵可臨時生效；{1} + 右鍵追加路徑點）。</VehiclePhysics_CollisionHint>
+  <VehiclePhysics_CollisionHint>僅下一條指令。 開啟後允許碾壓低矮掩體並撞擊/推倒建築與山岩（按住 {0} + 右鍵可臨時生效；{1} + 右鍵追加路徑點）。</VehiclePhysics_CollisionHint>
   <VehiclePhysics_SpeedLimit>速限</VehiclePhysics_SpeedLimit>
   <VehiclePhysics_SpeedLimitHint>拖曳設定前進與倒車的最高速度百分比。</VehiclePhysics_SpeedLimitHint>
   <VehiclePhysics_Full>全速模式</VehiclePhysics_Full>
-  <VehiclePhysics_FullHint>開啟後到達目標點時不提前減速，以全油門衝過目標點後慣性滑停，並自動包含碰撞碾壓（按住 Alt + 右鍵可臨時生效）。</VehiclePhysics_FullHint>
+  <VehiclePhysics_FullHint>僅下一條指令。 開啟後到達目標點時不提前減速，以全油門衝過目標點後慣性滑停，並自動包含碰撞碾壓（按住 Alt + 右鍵可臨時生效）。</VehiclePhysics_FullHint>
   <VehiclePhysics_Reverse>倒車移動</VehiclePhysics_Reverse>
   <VehiclePhysics_ReverseHint>強制使用倒擋移動以保持正面裝甲朝向（點選車尾後方或拖動保持車頭朝向時也會自動觸發倒車）。</VehiclePhysics_ReverseHint>
   <VehiclePhysics_ClearQueue>清空摧毀佇列</VehiclePhysics_ClearQueue>

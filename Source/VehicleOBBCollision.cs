@@ -146,7 +146,8 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             float halfL,
             bool allowRamDestructibles = false,
             System.Collections.Generic.HashSet<int> overrideCrushIds = null,
-            bool checkGatePassage = false)
+            bool checkGatePassage = false, bool ignoreVehicles = false,
+            System.Collections.Generic.List<VehiclePawn> departing = null)
         {
             ObbCollisionResult res = default;
             if (map == null)
@@ -239,8 +240,9 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                     for (int i = 0; i < things.Count; i++)
                     {
                         Thing t = things[i];
-                        if (t is VehiclePawn other && other != self && !other.Destroyed && !other.Flying)
+                        if (!ignoreVehicles && t is VehiclePawn other && other != self && !other.Destroyed && !other.Flying)
                         {
+                            if (departing != null && departing.Contains(other) && other.CanMoveFinal) continue;
                             if (other.thingIDNumber == lastSatSkippedVehId)
                             {
                                 continue; // Already tested & cleared this multi-cell vehicle in an earlier cell of this CheckPose!

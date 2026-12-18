@@ -20,6 +20,7 @@ Trees and bushes get flattened. Mechanoids in the way had better move.
 [b]Driving[/b]
 [list]
 [*]Right-click the ground to move. Drag with the right mouse button to set which way the vehicle faces when it stops.
+[*]To pivot in place, select one stationary tracked vehicle. Start a right-drag within one cell of its center and drag in the direction you want it to face. Leave enough room for the hull to turn.
 [*]Shift + right-click adds a waypoint.
 [*]Ctrl + right-click allows collisions and running things over.
 [*]Alt + right-click the ground to drive at full speed. The vehicle allows collisions and won’t brake before reaching the destination.
@@ -37,12 +38,16 @@ Trees and bushes get flattened. Mechanoids in the way had better move.
 Vehicles carry momentum. A sharp turn can send the rear sliding out, and hard braking makes the nose dip and rebound. Wheels and tracks handle differently on sand, mud and snow. Rain also affects grip.
 
 [b]Collisions[/b]
+By default, normal driving leaves the hull, buildings and items on the ground undamaged. You can adjust damage separately for normal driving and ramming, including full-speed orders.
 Whether a vehicle breaks through a wall or knocks down a tree depends on its weight, speed and the strength of the obstacle. A solid obstacle can stop the vehicle or damage it.
 
 [b]Knockdowns and runovers[/b]
 A collision can knock a pawn down or throw them clear. Once they’re down, the path of the wheels or tracks matters. Small pawns can sometimes survive by passing under the chassis.
 
 [b]Crew injuries[/b]
-A hard impact can briefly daze the crew. More severe impacts can cause injuries. Turn off crew collision damage in the physics settings to disable both effects.
+Crew damage defaults to zero in both modes. Raise it if you want hard impacts to stun or injure the crew.
+
+[b]Vehicle textures[/b]
+Wheeled vehicles use a rotating top-down view by default. If a vehicle looks distorted, find its model under Textures and select Fixed (vanilla). This leaves handling unchanged.
 
 [url=https://github.com/CH4ACKO3/VehiclePhysics]GitHub[/url]

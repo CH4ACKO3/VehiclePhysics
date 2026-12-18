@@ -293,9 +293,9 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             }
             selfDmg = Mathf.Clamp(selfDmg, 0f, 24f / Mathf.Sqrt(multiDiv));
 
-            outcome.VehicleSelfDamage = selfDmg;
+            outcome.VehicleSelfDamage = selfDmg * VehiclePhysicsEngine.GetBody(vehicle).Damage.hull;
 
-            if (applyDamage && SmoothVehicleMod.Settings.enableRamDamage)
+            if (applyDamage)
             {
                 float ap = Mathf.Clamp(0.20f + effectiveMassForWear * 0.05f, 0.20f, 0.85f);
                 outcome.TargetDamage = ApplyStructuralDamageWithPropagation(
@@ -473,9 +473,9 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                             / (multiCellDiv * (1f + armorNorm * 0.55f));
             selfDmg = Mathf.Clamp(selfDmg, 0f, 115f / Mathf.Sqrt(multiCellDiv));
 
-            outcome.VehicleSelfDamage = selfDmg;
+            outcome.VehicleSelfDamage = selfDmg * VehiclePhysicsEngine.GetBody(vehicle).Damage.hull;
 
-            if (applyDamage && SmoothVehicleMod.Settings.enableRamDamage)
+            if (applyDamage)
             {
                 float armorPen = Mathf.Clamp(0.25f + massTon * 0.10f + effectiveContactSpeed * 0.04f, 0.25f, 1.2f);
                 outcome.TargetDamage = ApplyStructuralDamageWithPropagation(
@@ -710,12 +710,12 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             float totalSink,
             float armorPen)
         {
+            CollisionDamage damage = VehiclePhysicsEngine.GetBody(vehicle).Damage;
             if (primaryTarget is Building)
             {
-                float scale = VehiclePhysicsEngine.GetBody(vehicle).BuildingDamageScale;
+                float scale = damage.BuildingScale(vehicle, primaryTarget);
                 if (scale <= 0f) return 0f;
                 directDmg *= scale;
-                rawTotalDmg *= scale;
             }
             float totalDealt = 0f;
 
@@ -738,7 +738,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                     continue; // Unexposed bedrock absorbs its energy share silently into the mountain mass
                 }
 
-                float spreadDmg = rawTotalDmg * (n.SinkWeight / totalSink) * n.DamageRetention;
+                float spreadDmg = rawTotalDmg * (n.SinkWeight / totalSink) * n.DamageRetention * damage.BuildingScale(vehicle, n.Building);
                 if (spreadDmg < 1.5f)
                 {
                     continue;
@@ -785,7 +785,9 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             float backingRigidity,
             float impactSpeed)
         {
-            if (vehicle == null || vehicle.Destroyed || !vehicle.Spawned || selfDmg < 0.75f)
+            if (vehicle == null || vehicle.Destroyed || !vehicle.Spawned) return;
+            selfDmg *= VehiclePhysicsEngine.GetBody(vehicle).Damage.hull;
+            if (selfDmg < 0.75f)
             {
                 return;
             }
@@ -1032,6 +1034,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
         /// </summary>
         private static void ApplySustainedEngineStrain(VehiclePawn vehicle, Thing obstacle, float strainDmg)
         {
+            strainDmg *= VehiclePhysicsEngine.GetBody(vehicle).Damage.hull;
             var comps = vehicle?.statHandler?.components;
             if (comps == null || comps.Count == 0 || strainDmg <= 0.1f)
             {
@@ -1147,11 +1150,13 @@ namespace CH4AcKO3.VehicleTurretStabilizer
         /// </summary>
         public static void ApplyCrewImpactShock(VehiclePawn vehicle, float deltaVCellsPerSec, float hullSelfDmg, Thing obstacle)
         {
-            if (!SmoothVehicleMod.Settings.enableCrewCollisionDamage || vehicle == null || !vehicle.Spawned || vehicle.Destroyed)
+            if (vehicle == null || !vehicle.Spawned || vehicle.Destroyed)
             {
                 return;
             }
 
+            float crewScale = VehiclePhysicsEngine.GetBody(vehicle).Damage.crew;
+            if (crewScale <= 0f) return;
             var crew = vehicle.AllPawnsAboard;
             if (crew == null || crew.Count == 0)
             {
@@ -1171,7 +1176,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             }
 
             EnsureCrewShockHediffsResolved();
-            float shockSevDelta = Mathf.Clamp((gLoad - 2.0f) * 0.115f, 0.08f, 0.55f);
+            float shockSevDelta = Mathf.Clamp((gLoad - 2.0f) * 0.115f, 0.08f, 0.55f) * crewScale;
 
             for (int i = 0; i < crew.Count; i++)
             {
@@ -1189,7 +1194,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                     else
                     {
                         Hediff h = HediffMaker.MakeHediff(hediffImpactShock, p);
-                        h.Severity = shockSevDelta;
+                        h.Severity = Mathf.Min(1f, shockSevDelta);
                         p.health.AddHediff(h);
                     }
                 }
@@ -1197,21 +1202,21 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                 // 2. Brief disorientation stun on heavy crashes (gLoad >= 4.2 G)
                 if (gLoad >= 4.2f && p.stances?.stunner != null)
                 {
-                    int stunTicks = Mathf.RoundToInt(Mathf.Clamp((gLoad - 3.6f) * 28f, 30f, 125f));
+                    int stunTicks = Mathf.RoundToInt(Mathf.Clamp((gLoad - 3.6f) * 28f, 30f, 125f) * crewScale);
                     p.stances.stunner.StunFor(stunTicks, obstacle ?? vehicle, addBattleLog: false, showMote: false);
                 }
 
                 // 3. Real blunt trauma ONLY on severe high-G crashes (gLoad >= 5.2 G)
                 if (gLoad >= 5.2f)
                 {
-                    float crewBlunt = Mathf.Clamp((gLoad - 4.8f) * 2.6f, 2f, 16f);
+                    float crewBlunt = Mathf.Clamp((gLoad - 4.8f) * 2.6f, 2f, 16f) * crewScale;
                     p.TakeDamage(new DamageInfo(DamageDefOf.Blunt, crewBlunt, 0.10f, -1f, obstacle ?? vehicle));
                 }
 
                 // 4. Automatic optional integration with medical mods (concussion / fracture) on extreme G crashes (>= 6.2 G)
                 if (gLoad >= 6.2f)
                 {
-                    float extChance = Mathf.Clamp01((gLoad - 5.8f) * 0.16f);
+                    float extChance = Mathf.Clamp01((gLoad - 5.8f) * 0.16f * crewScale);
                     if (hediffOptionalConcussion != null && Rand.Chance(extChance))
                     {
                         BodyPartRecord brain = p.health.hediffSet?.GetBrain();

@@ -17,21 +17,11 @@
   <VehiclePhysics_Fallback>代替モード</VehiclePhysics_Fallback>
   <VehiclePhysics_Echoes>遠くの発砲音と洞窟の反響</VehiclePhysics_Echoes>
   <VehiclePhysics_Mixer>立体音響ミキシング</VehiclePhysics_Mixer>
-  <VehiclePhysics_Overview>FxScript設定: {0} · 有効なパック: {1}/{2}</VehiclePhysics_Overview>
-  <VehiclePhysics_Systems>基本システム</VehiclePhysics_Systems>
   <VehiclePhysics_Smoke>煙とパーティクル</VehiclePhysics_Smoke>
-  <VehiclePhysics_SmokeHint>別スレッドで粒子を計算します。壁と屋根が煙を遮ります。</VehiclePhysics_SmokeHint>
-  <VehiclePhysics_SmokeBackend>煙: {0}（{1}）</VehiclePhysics_SmokeBackend>
   <VehiclePhysics_Listen>立体音響とマスの試聴（Alt+L）</VehiclePhysics_Listen>
-  <VehiclePhysics_ListenHint>ドップラー効果を再現します。Alt+Lでマスの音を聞けます。</VehiclePhysics_ListenHint>
-  <VehiclePhysics_AudioBackend>音響: {0}（{1}）</VehiclePhysics_AudioBackend>
   <VehiclePhysics_Global>全体設定</VehiclePhysics_Global>
   <VehiclePhysics_Pause>煙と効果を一時停止（Alt+Shift+V）</VehiclePhysics_Pause>
   <VehiclePhysics_PauseHint>立体音響は継続します。</VehiclePhysics_PauseHint>
-  <VehiclePhysics_Loaded>読込済みパック: {0} · FxScript設定: {1}</VehiclePhysics_Loaded>
-  <VehiclePhysics_Retry>停止中のパックを再試行</VehiclePhysics_Retry>
-  <VehiclePhysics_Suspended>{0} [エラーで停止]</VehiclePhysics_Suspended>
-  <VehiclePhysics_ModuleId>モジュールID: {0}</VehiclePhysics_ModuleId>
   <VehiclePhysics_Timings>メイン: {0} ms · 描画: {1} ms · ワーカー: {2} ms</VehiclePhysics_Timings>
   <VehiclePhysics_Monitor>負荷表示（Alt+P）</VehiclePhysics_Monitor>
   <VehiclePhysics_MonitorHint>右上に毎秒4回、処理時間を表示します。</VehiclePhysics_MonitorHint>
@@ -51,11 +41,12 @@
   <VehiclePhysics_Lights>動的照明</VehiclePhysics_Lights>
   <VehiclePhysics_Steam>熱気と蒸気</VehiclePhysics_Steam>
   <VehiclePhysics_Sound>立体音響</VehiclePhysics_Sound>
+  <VehiclePhysics_BulletSoundsNotice>内蔵の立体音響機能は削除されました。より優れた音響効果を楽しめるコミュニティ製Mod&lt;color=#80CFFF&gt;[Bullet Sounds]&lt;/color&gt;をご利用ください。</VehiclePhysics_BulletSoundsNotice>
   <VehiclePhysics_Weather>煙と天候</VehiclePhysics_Weather>
   <VehiclePhysics_Reflections>光と反射</VehiclePhysics_Reflections>
   <VehiclePhysics_Extensions>拡張</VehiclePhysics_Extensions>
   <VehiclePhysics_Occlusion>遮音と距離減衰</VehiclePhysics_Occlusion>
-  <VehiclePhysics_Recorded>録音効果音（CC0）</VehiclePhysics_Recorded>
+  <VehiclePhysics_Recorded>実録の砲撃音</VehiclePhysics_Recorded>
   <VehiclePhysics_Hud>ImmersionCore · 主 {0} ms · 描画 {1} ms · 作業 {2} ms</VehiclePhysics_Hud>
   <VehiclePhysics_PeakPrefix>ms (最大</VehiclePhysics_PeakPrefix>
   <VehiclePhysics_ErrorPrefix>[エラー:</VehiclePhysics_ErrorPrefix>
@@ -81,11 +72,15 @@
   <VehiclePhysics_PackUpdate>パック更新</VehiclePhysics_PackUpdate>
   <VehiclePhysics_Script>FxScript制御</VehiclePhysics_Script>
   <VehiclePhysics_Draw>粒子描画</VehiclePhysics_Draw>
-  <VehiclePhysics_PhysicsTab>物理と衝突</VehiclePhysics_PhysicsTab>
+  <VehiclePhysics_PhysicsTab>運転</VehiclePhysics_PhysicsTab>
   <VehiclePhysics_ControlsTab>砲塔と操作</VehiclePhysics_ControlsTab>
-  <VehiclePhysics_RenderTab>描画と効果</VehiclePhysics_RenderTab>
-  <VehiclePhysics_SmokeTab>煙と音響</VehiclePhysics_SmokeTab>
-  <VehiclePhysics_ModulesTab>モジュールと負荷</VehiclePhysics_ModulesTab>
+  <VehiclePhysics_FindModel>車両検索</VehiclePhysics_FindModel>
+  <VehiclePhysics_TextureTab>テクスチャ</VehiclePhysics_TextureTab>
+  <VehiclePhysics_WheelsGroup>装輪車両</VehiclePhysics_WheelsGroup>
+  <VehiclePhysics_TracksGroup>装軌車両</VehiclePhysics_TracksGroup>
+  <VehiclePhysics_Inherit>既定に戻す</VehiclePhysics_Inherit>
+  <VehiclePhysics_WheelsAsTracks>装輪車両に装軌車両の操縦と経路探索を適用</VehiclePhysics_WheelsAsTracks>
+  <VehiclePhysics_SmokeTab>エフェクト</VehiclePhysics_SmokeTab>
   <VehiclePhysics_Driving>走行物理</VehiclePhysics_Driving>
   <VehiclePhysics_Inertia>車両の慣性と連続移動</VehiclePhysics_Inertia>
   <VehiclePhysics_InertiaHint>加減速、サスペンション、旋回時の慣性を再現します。</VehiclePhysics_InertiaHint>
@@ -93,19 +88,24 @@
   <VehiclePhysics_DriftHint>最後のカーブで後輪を滑らせます。無効時は緩く曲がるか、到着後にその場で旋回します。</VehiclePhysics_DriftHint>
   <VehiclePhysics_Suspension>車体の揺れと反動</VehiclePhysics_Suspension>
   <VehiclePhysics_SuspensionHint>車重と口径に応じて反動、揺れ、砂ぼこりが変わります。</VehiclePhysics_SuspensionHint>
+  <VehiclePhysics_TerrainEffects>地形の影響</VehiclePhysics_TerrainEffects>
+  <VehiclePhysics_TerrainEffectsHint>オフにすると地形による速度とグリップの変化がなくなり、植物や地面のアイテムを踏みつぶさなくなります。ユニットや建物との衝突は別設定です。</VehiclePhysics_TerrainEffectsHint>
   <VehiclePhysics_Grip>車輪と履帯のグリップ差</VehiclePhysics_Grip>
   <VehiclePhysics_GripHint>砂、泥、雪、氷、水、雨で滑りやすさや抵抗、最高速度が変わります。</VehiclePhysics_GripHint>
+  <VehiclePhysics_GroundFriction>地面の摩擦倍率</VehiclePhysics_GroundFriction>
+  <VehiclePhysics_ImpactTab>衝突と轢過</VehiclePhysics_ImpactTab>
+  <VehiclePhysics_Normal>通常</VehiclePhysics_Normal>
+  <VehiclePhysics_Ramming>衝突（全速を含む）</VehiclePhysics_Ramming>
+  <VehiclePhysics_FriendlyPawn>味方ユニット</VehiclePhysics_FriendlyPawn>
+  <VehiclePhysics_HostilePawn>敵ユニット</VehiclePhysics_HostilePawn>
+  <VehiclePhysics_NeutralPawn>中立ユニット</VehiclePhysics_NeutralPawn>
+  <VehiclePhysics_FriendlyBuilding>味方の建物</VehiclePhysics_FriendlyBuilding>
+  <VehiclePhysics_OtherBuilding>その他の建物</VehiclePhysics_OtherBuilding>
+  <VehiclePhysics_AllowedItem>許可された物品</VehiclePhysics_AllowedItem>
+  <VehiclePhysics_ForbiddenItem>禁止された物品</VehiclePhysics_ForbiddenItem>
+  <VehiclePhysics_HullDamage>車体の衝突ダメージ</VehiclePhysics_HullDamage>
   <VehiclePhysics_Collisions>衝突と轢過</VehiclePhysics_Collisions>
-  <VehiclePhysics_Damage>衝突物理と衝撃ダメージ</VehiclePhysics_Damage>
-  <VehiclePhysics_DamageHint>衝撃エネルギーと装甲で車両の損傷と画面の揺れが変わります。</VehiclePhysics_DamageHint>
-  <VehiclePhysics_NormalBuildingDamage>通常時 · 建物へのダメージ</VehiclePhysics_NormalBuildingDamage>
-  <VehiclePhysics_NormalPawnDamage>通常時 · ポーンへのダメージ</VehiclePhysics_NormalPawnDamage>
-  <VehiclePhysics_RamBuildingDamage>体当たり時 · 建物へのダメージ</VehiclePhysics_RamBuildingDamage>
-  <VehiclePhysics_RamPawnDamage>体当たり時 · ポーンへのダメージ</VehiclePhysics_RamPawnDamage>
-  <VehiclePhysics_FriendlyDamage>味方への衝突ダメージ</VehiclePhysics_FriendlyDamage>
-  <VehiclePhysics_FriendlyDamageHint>オフにすると、自陣営と同盟勢力の人員、動物、車両を衝突ダメージから守ります。建物へのダメージと乗員の負傷は別に設定できます。</VehiclePhysics_FriendlyDamageHint>
   <VehiclePhysics_Crew>衝突時の乗員負傷</VehiclePhysics_Crew>
-  <VehiclePhysics_CrewHint>オフにすると衝突で乗員が気絶したり負傷したりしません。車両と外部へのダメージは変わりません。</VehiclePhysics_CrewHint>
   <VehiclePhysics_Roof>屋根崩落時の保護</VehiclePhysics_Roof>
   <VehiclePhysics_RoofHint>装甲で落下物の衝撃を和らげ、立ち往生を防ぎます。</VehiclePhysics_RoofHint>
   <VehiclePhysics_Plants>草木との衝突</VehiclePhysics_Plants>
@@ -129,10 +129,7 @@
   <VehiclePhysics_SwapHint>既定はCtrlで衝突許可、Shiftで経路追加。Altの全速走行は変わりません。</VehiclePhysics_SwapHint>
   <VehiclePhysics_TurnRate>旋回速度: {0}°/秒</VehiclePhysics_TurnRate>
   <VehiclePhysics_Hull>車体描画と遮蔽</VehiclePhysics_Hull>
-  <VehiclePhysics_Mode>車体描画: {0}</VehiclePhysics_Mode>
-  <VehiclePhysics_ChangeMode>描画モードを変更</VehiclePhysics_ChangeMode>
-  <VehiclePhysics_Backup>画像パックがない場合: {0}</VehiclePhysics_Backup>
-  <VehiclePhysics_ChangeBackup>代替モードを変更</VehiclePhysics_ChangeBackup>
+  <VehiclePhysics_Backup>方向別画像がない場合</VehiclePhysics_Backup>
   <VehiclePhysics_Seam>画像切替の許容角度: {0}°</VehiclePhysics_Seam>
   <VehiclePhysics_Effects>車両効果</VehiclePhysics_Effects>
   <VehiclePhysics_Dust>砂ぼこりと排気</VehiclePhysics_Dust>
@@ -149,11 +146,11 @@
   <VehiclePhysics_AreaCount>範囲内の対象: {0}</VehiclePhysics_AreaCount>
   <VehiclePhysics_AreaHint>Shift＋ドラッグで範囲内の対象を追加</VehiclePhysics_AreaHint>
   <VehiclePhysics_Collision>衝突を許可</VehiclePhysics_Collision>
-  <VehiclePhysics_CollisionHint>低い障害物を乗り越え、建物や岩への衝突を許可します。{0}＋右クリックで今回のみ、{1}＋右クリックで経路追加。</VehiclePhysics_CollisionHint>
+  <VehiclePhysics_CollisionHint>次の指示のみ。 低い障害物を乗り越え、建物や岩への衝突を許可します。{0}＋右クリックで今回のみ、{1}＋右クリックで経路追加。</VehiclePhysics_CollisionHint>
   <VehiclePhysics_SpeedLimit>速度制限</VehiclePhysics_SpeedLimit>
   <VehiclePhysics_SpeedLimitHint>ドラッグして前進・後退それぞれの最高速度に対する割合を設定します。</VehiclePhysics_SpeedLimitHint>
   <VehiclePhysics_Full>全速走行</VehiclePhysics_Full>
-  <VehiclePhysics_FullHint>目的地を全速で通過し惰性で停止します。衝突も許可します。Alt＋右クリックで今回のみ。</VehiclePhysics_FullHint>
+  <VehiclePhysics_FullHint>次の指示のみ。 目的地を全速で通過し惰性で停止します。衝突も許可します。Alt＋右クリックで今回のみ。</VehiclePhysics_FullHint>
   <VehiclePhysics_Reverse>後退</VehiclePhysics_Reverse>
   <VehiclePhysics_ReverseHint>車体の向きを保って後退します。後方の地点を選んでも自動で後退できます。</VehiclePhysics_ReverseHint>
   <VehiclePhysics_ClearQueue>対象リストを消去</VehiclePhysics_ClearQueue>

@@ -24,6 +24,8 @@ namespace CH4AcKO3.VehicleTurretStabilizer
     {
         public readonly float RollingDragMult;
         public readonly float LateralGripMult;
+        public float BrakeGrip => Mathf.Clamp(LateralGripMult, 0.55f, 1.15f) * SmoothVehicleMod.Settings.groundFriction;
+        public float CornerGrip => Mathf.Clamp(LateralGripMult, 0.28f, 1.15f) * SmoothVehicleMod.Settings.groundFriction;
         public readonly float MaxSpeedMult;
         public readonly bool IsWater;
         public readonly bool IsDeepWater;
@@ -377,18 +379,22 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                     : new TerrainPhysicsSample(0.78f, 0.55f * wetIceGrip, 0.92f, false, false, TerrainSurfaceKind.Ice, snowDepth, rainRate);
             }
 
+            float drySoil = (t.defName == "Soil" || t.defName == "SoilRich") && surfKind == TerrainSurfaceKind.Normal
+                ? (1f - Mathf.InverseLerp(0f, 0.35f, rainRate)) * (1f - Mathf.InverseLerp(0f, 0.15f, snowDepth))
+                : 0f;
+
             if (driveType == VehicleDriveType.Wheeled)
             {
-                float drag = Mathf.Lerp(1.02f, 2.85f, severity);
-                float grip = Mathf.Lerp(0.96f, 0.34f, severity) * Mathf.Lerp(1.0f, 0.84f, rainRate);
+                float drag = Mathf.Lerp(1.02f, 2.85f, severity) * (1f + 0.10f * drySoil);
+                float grip = Mathf.Lerp(0.96f, 0.34f, severity) * Mathf.Lerp(1.0f, 0.84f, rainRate) * (1f + 0.15f * drySoil);
                 float maxSpd = Mathf.Lerp(0.95f, 0.54f, severity);
                 return new TerrainPhysicsSample(drag, grip, maxSpd, isWater, isDeepWater, surfKind, snowDepth, rainRate, isHardStoneOrFloor, isMetalFloor);
             }
             else
             {
                 // Tracked vehicles keep strong off-road traction & lower mud/snow bog-down
-                float drag = Mathf.Lerp(0.94f, 1.58f, severity);
-                float grip = Mathf.Lerp(1.04f, 0.78f, severity) * Mathf.Lerp(1.0f, 0.92f, rainRate);
+                float drag = Mathf.Lerp(0.94f, 1.58f, severity) * (1f + 0.10f * drySoil);
+                float grip = Mathf.Lerp(1.04f, 0.78f, severity) * Mathf.Lerp(1.0f, 0.92f, rainRate) * (1f + 0.05f * drySoil);
                 float maxSpd = Mathf.Lerp(1.00f, 0.78f, severity);
                 return new TerrainPhysicsSample(drag, grip, maxSpd, isWater, isDeepWater, surfKind, snowDepth, rainRate, isHardStoneOrFloor, isMetalFloor);
             }
@@ -622,7 +628,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                     body.TreeImpactCount++;
                     VehiclePhysicsEngine.RefreshFullSpeedCharge(body);
 
-                    if (SmoothVehicleMod.Settings.enableRamDamage)
+                    if (body.Damage.hull > 0f)
                     {
                         float armorNorm = bluntArmor > 4f ? Mathf.Clamp(bluntArmor / 28f, 0f, 3f) : Mathf.Clamp(bluntArmor, 0f, 3f);
                         float selfDmg = Mathf.Clamp(
@@ -632,7 +638,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                         if (selfDmg >= 1.5f)
                         {
                             VehicleCollisionPhysics.ApplyVehicleStructuralShock(vehicle, plant, selfDmg, bluntArmor, 0.60f, 1.0f, speed);
-                            body.TotalSelfDamageTaken += selfDmg;
+                            body.TotalSelfDamageTaken += selfDmg * body.Damage.hull;
                         }
                         VehicleCollisionPhysics.TriggerImpactCameraShake(vehicle, Mathf.Min(treeDmg, hpBefore), selfDmg, isSustainedPush: false);
                     }
@@ -799,6 +805,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                     continue;
                 }
 
+                float itemScale = item.IsForbidden(Faction.OfPlayer) ? body.Damage.forbiddenItem : body.Damage.allowedItem;
                 Vector3 itemPos = item.DrawPos;
                 float absLat = Mathf.Abs(Vector2.Dot(new Vector2(itemPos.x - pos.x, itemPos.z - pos.y), right));
                 bool underTrackLane = absLat >= innerClearHalfW;
@@ -847,7 +854,8 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                     float bellyVuln = GetItemCrushVulnerability(item, isChunk);
                     float bellyScale = giantCorpse ? 0.30f : (wheeledBlockedByChunk ? 0.35f : 0.20f);
                     float bellyDmg = Mathf.Clamp(basePressure * speedMult * modeMult * bellyVuln * bellyScale, 1f, 60f);
-                    item.TakeDamage(new DamageInfo(DamageDefOf.Crush, bellyDmg, 0f, -1f, vehicle));
+                    bellyDmg *= itemScale;
+                    if (bellyDmg > 0f) item.TakeDamage(new DamageInfo(DamageDefOf.Crush, bellyDmg, 0f, -1f, vehicle));
                     body.TotalDamageDealt += bellyDmg;
 
                     if (wheeledBlockedByChunk && !item.Destroyed && item.Spawned)
@@ -865,14 +873,14 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                         {
                             body.LastBlockedThingIds.Add(item.thingIDNumber);
                         }
-                        if (SmoothVehicleMod.Settings.enableRamDamage && speed >= 1.2f)
+                        if (body.Damage.hull > 0f && speed >= 1.2f)
                         {
                             float bluntArmor = 0f;
                             try { bluntArmor = Mathf.Max(0f, vehicle.GetStatValue(StatDefOf.ArmorRating_Blunt)); } catch { }
                             float armorNorm = bluntArmor > 4f ? Mathf.Clamp(bluntArmor / 28f, 0f, 3f) : Mathf.Clamp(bluntArmor, 0f, 3f);
                             float selfDmg = Mathf.Clamp((0.5f * massTon * speed * speed * 0.65f + 2.5f) / (1f + armorNorm * 0.65f), 1.5f, 22f);
                             VehicleCollisionPhysics.ApplyVehicleStructuralShock(vehicle, item, selfDmg, bluntArmor, 1.55f, 1.15f, speed);
-                            body.TotalSelfDamageTaken += selfDmg;
+                            body.TotalSelfDamageTaken += selfDmg * body.Damage.hull;
                             VehicleCollisionPhysics.TriggerImpactCameraShake(vehicle, massTon * speed * 1.4f + selfDmg, selfDmg, isSustainedPush: false);
                         }
                         VfxPrimitives.EmitImpactDustBurst(vehicle.Map, itemPos, forward, 1.0f, VfxPalette.StoneDebris, puffCount: 2);
@@ -904,7 +912,8 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                 float vuln = GetItemCrushVulnerability(item, isChunk);
                 float dmg = Mathf.Clamp(basePressure * speedMult * modeMult * vuln, 2f, 260f);
 
-                item.TakeDamage(new DamageInfo(DamageDefOf.Crush, dmg, 0f, -1f, vehicle));
+                dmg *= itemScale;
+                if (dmg > 0f) item.TakeDamage(new DamageInfo(DamageDefOf.Crush, dmg, 0f, -1f, vehicle));
                 body.TotalDamageDealt += dmg;
 
                 if (wheeledBlockedByChunk && !item.Destroyed && item.Spawned)
@@ -925,14 +934,14 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                         body.LastBlockedThingIds.Add(item.thingIDNumber);
                     }
 
-                    if (SmoothVehicleMod.Settings.enableRamDamage && speed >= 1.2f)
+                    if (body.Damage.hull > 0f && speed >= 1.2f)
                     {
                         float bluntArmor = 0f;
                         try { bluntArmor = Mathf.Max(0f, vehicle.GetStatValue(StatDefOf.ArmorRating_Blunt)); } catch { }
                         float armorNorm = bluntArmor > 4f ? Mathf.Clamp(bluntArmor / 28f, 0f, 3f) : Mathf.Clamp(bluntArmor, 0f, 3f);
                         float selfDmg = Mathf.Clamp((0.5f * massTon * speed * speed * 0.65f + 2.5f) / (1f + armorNorm * 0.65f), 1.5f, 22f);
                         VehicleCollisionPhysics.ApplyVehicleStructuralShock(vehicle, item, selfDmg, bluntArmor, 1.55f, 1.15f, speed);
-                        body.TotalSelfDamageTaken += selfDmg;
+                        body.TotalSelfDamageTaken += selfDmg * body.Damage.hull;
                         VehicleCollisionPhysics.TriggerImpactCameraShake(vehicle, massTon * speed * 1.4f + selfDmg, selfDmg, isSustainedPush: false);
                     }
                     VfxPrimitives.EmitImpactDustBurst(vehicle.Map, itemPos, forward, 1.15f, VfxPalette.StoneDebris, puffCount: 3);

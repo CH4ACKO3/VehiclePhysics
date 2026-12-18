@@ -17,21 +17,11 @@
   <VehiclePhysics_Fallback>대체 모드</VehiclePhysics_Fallback>
   <VehiclePhysics_Echoes>먼 총성과 동굴 반향</VehiclePhysics_Echoes>
   <VehiclePhysics_Mixer>공간 음향 믹싱</VehiclePhysics_Mixer>
-  <VehiclePhysics_Overview>FxScript 설정: {0} · 활성 팩: {1}/{2}</VehiclePhysics_Overview>
-  <VehiclePhysics_Systems>핵심 시스템</VehiclePhysics_Systems>
   <VehiclePhysics_Smoke>연기와 입자</VehiclePhysics_Smoke>
-  <VehiclePhysics_SmokeHint>별도 스레드에서 입자를 계산합니다. 벽과 지붕이 연기를 막습니다.</VehiclePhysics_SmokeHint>
-  <VehiclePhysics_SmokeBackend>연기: {0} ({1})</VehiclePhysics_SmokeBackend>
   <VehiclePhysics_Listen>공간 음향과 칸 소리 듣기 (Alt+L)</VehiclePhysics_Listen>
-  <VehiclePhysics_ListenHint>도플러 효과를 적용합니다. Alt+L로 해당 칸의 소리를 듣습니다.</VehiclePhysics_ListenHint>
-  <VehiclePhysics_AudioBackend>음향: {0} ({1})</VehiclePhysics_AudioBackend>
   <VehiclePhysics_Global>전체 설정</VehiclePhysics_Global>
   <VehiclePhysics_Pause>연기와 효과 일시 정지 (Alt+Shift+V)</VehiclePhysics_Pause>
   <VehiclePhysics_PauseHint>공간 음향은 유지됩니다.</VehiclePhysics_PauseHint>
-  <VehiclePhysics_Loaded>불러온 팩: {0} · FxScript 설정: {1}</VehiclePhysics_Loaded>
-  <VehiclePhysics_Retry>중단된 팩 다시 시도</VehiclePhysics_Retry>
-  <VehiclePhysics_Suspended>{0} [오류로 중단됨]</VehiclePhysics_Suspended>
-  <VehiclePhysics_ModuleId>모듈 ID: {0}</VehiclePhysics_ModuleId>
   <VehiclePhysics_Timings>메인: {0} ms · 렌더링: {1} ms · 작업: {2} ms</VehiclePhysics_Timings>
   <VehiclePhysics_Monitor>성능 표시 (Alt+P)</VehiclePhysics_Monitor>
   <VehiclePhysics_MonitorHint>오른쪽 위에 초당 4회 처리 시간을 표시합니다.</VehiclePhysics_MonitorHint>
@@ -51,11 +41,12 @@
   <VehiclePhysics_Lights>동적 조명</VehiclePhysics_Lights>
   <VehiclePhysics_Steam>열기와 증기</VehiclePhysics_Steam>
   <VehiclePhysics_Sound>공간 음향</VehiclePhysics_Sound>
+  <VehiclePhysics_BulletSoundsNotice>내장 공간 음향 기능이 제거되었습니다. 더 나은 음향 효과를 제공하는 커뮤니티 모드 &lt;color=#80CFFF&gt;[Bullet Sounds]&lt;/color&gt;를 사용해 보세요.</VehiclePhysics_BulletSoundsNotice>
   <VehiclePhysics_Weather>연기와 날씨</VehiclePhysics_Weather>
   <VehiclePhysics_Reflections>조명과 반사</VehiclePhysics_Reflections>
   <VehiclePhysics_Extensions>확장</VehiclePhysics_Extensions>
   <VehiclePhysics_Occlusion>차폐와 거리 감쇠</VehiclePhysics_Occlusion>
-  <VehiclePhysics_Recorded>녹음 효과음 (CC0)</VehiclePhysics_Recorded>
+  <VehiclePhysics_Recorded>실제 포격 녹음</VehiclePhysics_Recorded>
   <VehiclePhysics_Hud>ImmersionCore · 메인 {0} ms · 렌더 {1} ms · 작업 {2} ms</VehiclePhysics_Hud>
   <VehiclePhysics_PeakPrefix>ms (최대</VehiclePhysics_PeakPrefix>
   <VehiclePhysics_ErrorPrefix>[오류:</VehiclePhysics_ErrorPrefix>
@@ -81,11 +72,15 @@
   <VehiclePhysics_PackUpdate>팩 갱신</VehiclePhysics_PackUpdate>
   <VehiclePhysics_Script>FxScript 일정</VehiclePhysics_Script>
   <VehiclePhysics_Draw>입자 렌더링</VehiclePhysics_Draw>
-  <VehiclePhysics_PhysicsTab>물리와 충돌</VehiclePhysics_PhysicsTab>
+  <VehiclePhysics_PhysicsTab>주행</VehiclePhysics_PhysicsTab>
   <VehiclePhysics_ControlsTab>포탑과 조작</VehiclePhysics_ControlsTab>
-  <VehiclePhysics_RenderTab>그래픽</VehiclePhysics_RenderTab>
-  <VehiclePhysics_SmokeTab>연기와 음향</VehiclePhysics_SmokeTab>
-  <VehiclePhysics_ModulesTab>모듈과 성능</VehiclePhysics_ModulesTab>
+  <VehiclePhysics_FindModel>차량 검색</VehiclePhysics_FindModel>
+  <VehiclePhysics_TextureTab>텍스처</VehiclePhysics_TextureTab>
+  <VehiclePhysics_WheelsGroup>차륜형</VehiclePhysics_WheelsGroup>
+  <VehiclePhysics_TracksGroup>궤도형</VehiclePhysics_TracksGroup>
+  <VehiclePhysics_Inherit>기본값 복원</VehiclePhysics_Inherit>
+  <VehiclePhysics_WheelsAsTracks>차륜형 차량에 궤도형 조작 및 경로 탐색 적용</VehiclePhysics_WheelsAsTracks>
+  <VehiclePhysics_SmokeTab>효과</VehiclePhysics_SmokeTab>
   <VehiclePhysics_Driving>주행 물리</VehiclePhysics_Driving>
   <VehiclePhysics_Inertia>차량 관성과 연속 이동</VehiclePhysics_Inertia>
   <VehiclePhysics_InertiaHint>가감속과 서스펜션, 회전 관성을 적용합니다.</VehiclePhysics_InertiaHint>
@@ -93,19 +88,24 @@
   <VehiclePhysics_DriftHint>마지막 회전에서 뒷부분을 미끄러뜨립니다. 끄면 완만하게 돌거나 도착 후 제자리에서 회전합니다.</VehiclePhysics_DriftHint>
   <VehiclePhysics_Suspension>차체 흔들림과 반동</VehiclePhysics_Suspension>
   <VehiclePhysics_SuspensionHint>차량 무게와 구경에 따라 반동과 흔들림, 먼지가 달라집니다.</VehiclePhysics_SuspensionHint>
+  <VehiclePhysics_TerrainEffects>지형 효과</VehiclePhysics_TerrainEffects>
+  <VehiclePhysics_TerrainEffectsHint>끄면 지형이 속도와 접지력에 영향을 주지 않으며 식물과 바닥의 물건을 깔아뭉개지 않습니다. 유닛과 건물 충돌은 별도로 설정합니다.</VehiclePhysics_TerrainEffectsHint>
   <VehiclePhysics_Grip>바퀴와 궤도의 지형별 접지력</VehiclePhysics_Grip>
   <VehiclePhysics_GripHint>모래, 진흙, 눈, 얼음, 물과 비가 미끄러짐과 저항, 최고 속도에 영향을 줍니다.</VehiclePhysics_GripHint>
+  <VehiclePhysics_GroundFriction>지면 마찰 배율</VehiclePhysics_GroundFriction>
+  <VehiclePhysics_ImpactTab>충돌</VehiclePhysics_ImpactTab>
+  <VehiclePhysics_Normal>일반</VehiclePhysics_Normal>
+  <VehiclePhysics_Ramming>충돌 (전속력 포함)</VehiclePhysics_Ramming>
+  <VehiclePhysics_FriendlyPawn>아군 유닛</VehiclePhysics_FriendlyPawn>
+  <VehiclePhysics_HostilePawn>적 유닛</VehiclePhysics_HostilePawn>
+  <VehiclePhysics_NeutralPawn>중립 유닛</VehiclePhysics_NeutralPawn>
+  <VehiclePhysics_FriendlyBuilding>아군 건물</VehiclePhysics_FriendlyBuilding>
+  <VehiclePhysics_OtherBuilding>기타 건물</VehiclePhysics_OtherBuilding>
+  <VehiclePhysics_AllowedItem>허용된 물품</VehiclePhysics_AllowedItem>
+  <VehiclePhysics_ForbiddenItem>금지된 물품</VehiclePhysics_ForbiddenItem>
+  <VehiclePhysics_HullDamage>차체 충돌 피해</VehiclePhysics_HullDamage>
   <VehiclePhysics_Collisions>충돌과 깔림</VehiclePhysics_Collisions>
-  <VehiclePhysics_Damage>충돌 물리 및 피해</VehiclePhysics_Damage>
-  <VehiclePhysics_DamageHint>충격 에너지와 장갑에 따라 차량 피해와 화면 흔들림이 달라집니다.</VehiclePhysics_DamageHint>
-  <VehiclePhysics_NormalBuildingDamage>일반 모드 · 건물 피해</VehiclePhysics_NormalBuildingDamage>
-  <VehiclePhysics_NormalPawnDamage>일반 모드 · 폰 피해</VehiclePhysics_NormalPawnDamage>
-  <VehiclePhysics_RamBuildingDamage>충돌 모드 · 건물 피해</VehiclePhysics_RamBuildingDamage>
-  <VehiclePhysics_RamPawnDamage>충돌 모드 · 폰 피해</VehiclePhysics_RamPawnDamage>
-  <VehiclePhysics_FriendlyDamage>아군 충돌 피해</VehiclePhysics_FriendlyDamage>
-  <VehiclePhysics_FriendlyDamageHint>끄면 아군과 동맹의 인원, 동물, 차량이 충돌 피해를 받지 않습니다. 건물 피해와 탑승자 부상은 별도로 설정합니다.</VehiclePhysics_FriendlyDamageHint>
   <VehiclePhysics_Crew>충돌 시 탑승자 부상</VehiclePhysics_Crew>
-  <VehiclePhysics_CrewHint>끄면 충돌 시 탑승자가 기절하거나 다치지 않습니다. 차량과 외부 피해는 그대로입니다.</VehiclePhysics_CrewHint>
   <VehiclePhysics_Roof>지붕 붕괴 보호</VehiclePhysics_Roof>
   <VehiclePhysics_RoofHint>장갑이 낙하 충격을 줄이고 차량이 끼는 것을 방지합니다.</VehiclePhysics_RoofHint>
   <VehiclePhysics_Plants>식물 짓밟기와 나무 충돌</VehiclePhysics_Plants>
@@ -129,10 +129,7 @@
   <VehiclePhysics_SwapHint>기본값은 Ctrl로 충돌 허용, Shift로 경유지 추가입니다. Alt의 전속력 기능은 유지됩니다.</VehiclePhysics_SwapHint>
   <VehiclePhysics_TurnRate>회전 속도: {0}°/초</VehiclePhysics_TurnRate>
   <VehiclePhysics_Hull>차체 렌더링과 가림</VehiclePhysics_Hull>
-  <VehiclePhysics_Mode>차체 렌더링: {0}</VehiclePhysics_Mode>
-  <VehiclePhysics_ChangeMode>렌더링 모드 변경</VehiclePhysics_ChangeMode>
-  <VehiclePhysics_Backup>이미지 팩이 없을 때: {0}</VehiclePhysics_Backup>
-  <VehiclePhysics_ChangeBackup>대체 모드 변경</VehiclePhysics_ChangeBackup>
+  <VehiclePhysics_Backup>방향별 이미지가 없을 때</VehiclePhysics_Backup>
   <VehiclePhysics_Seam>이미지 전환 허용 각도: {0}°</VehiclePhysics_Seam>
   <VehiclePhysics_Effects>차량 효과</VehiclePhysics_Effects>
   <VehiclePhysics_Dust>먼지와 배기가스</VehiclePhysics_Dust>
@@ -149,11 +146,11 @@
   <VehiclePhysics_AreaCount>영역 대상: {0}</VehiclePhysics_AreaCount>
   <VehiclePhysics_AreaHint>Shift + 드래그로 영역 대상 추가</VehiclePhysics_AreaHint>
   <VehiclePhysics_Collision>충돌 허용</VehiclePhysics_Collision>
-  <VehiclePhysics_CollisionHint>낮은 장애물을 넘고 건물이나 바위와 충돌합니다. {0} + 우클릭으로 한 번만 적용하고 {1} + 우클릭으로 경유지를 추가합니다.</VehiclePhysics_CollisionHint>
+  <VehiclePhysics_CollisionHint>다음 명령에만 적용됩니다. 낮은 장애물을 넘고 건물이나 바위와 충돌합니다. {0} + 우클릭으로 한 번만 적용하고 {1} + 우클릭으로 경유지를 추가합니다.</VehiclePhysics_CollisionHint>
   <VehiclePhysics_SpeedLimit>속도 제한</VehiclePhysics_SpeedLimit>
   <VehiclePhysics_SpeedLimitHint>드래그하여 전진 및 후진 최고 속도의 비율을 설정합니다.</VehiclePhysics_SpeedLimitHint>
   <VehiclePhysics_Full>전속력</VehiclePhysics_Full>
-  <VehiclePhysics_FullHint>목적지를 전속력으로 지나 관성으로 멈춥니다. 충돌도 허용합니다. Alt + 우클릭으로 한 번만 적용합니다.</VehiclePhysics_FullHint>
+  <VehiclePhysics_FullHint>다음 명령에만 적용됩니다. 목적지를 전속력으로 지나 관성으로 멈춥니다. 충돌도 허용합니다. Alt + 우클릭으로 한 번만 적용합니다.</VehiclePhysics_FullHint>
   <VehiclePhysics_Reverse>후진</VehiclePhysics_Reverse>
   <VehiclePhysics_ReverseHint>방향을 유지하며 후진합니다. 차량 뒤쪽을 선택해도 자동으로 후진할 수 있습니다.</VehiclePhysics_ReverseHint>
   <VehiclePhysics_ClearQueue>대상 대기열 비우기</VehiclePhysics_ClearQueue>

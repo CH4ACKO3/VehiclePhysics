@@ -17,21 +17,11 @@
   <VehiclePhysics_Fallback>Резервный режим</VehiclePhysics_Fallback>
   <VehiclePhysics_Echoes>Дальние выстрелы и эхо в пещерах</VehiclePhysics_Echoes>
   <VehiclePhysics_Mixer>Микшер объёмного звука</VehiclePhysics_Mixer>
-  <VehiclePhysics_Overview>Шаблоны FxScript: {0} · Активные пакеты: {1}/{2}</VehiclePhysics_Overview>
-  <VehiclePhysics_Systems>Основные системы</VehiclePhysics_Systems>
   <VehiclePhysics_Smoke>Дым и частицы</VehiclePhysics_Smoke>
-  <VehiclePhysics_SmokeHint>Частицы рассчитываются в фоновых потоках. Стены и крыши задерживают дым.</VehiclePhysics_SmokeHint>
-  <VehiclePhysics_SmokeBackend>Дым: {0} ({1})</VehiclePhysics_SmokeBackend>
   <VehiclePhysics_Listen>Объёмный звук и прослушивание клеток (Alt+L)</VehiclePhysics_Listen>
-  <VehiclePhysics_ListenHint>Моделирует эффект Доплера. Alt+L позволяет слушать звук из клетки.</VehiclePhysics_ListenHint>
-  <VehiclePhysics_AudioBackend>Звук: {0} ({1})</VehiclePhysics_AudioBackend>
   <VehiclePhysics_Global>Общие настройки</VehiclePhysics_Global>
   <VehiclePhysics_Pause>Приостановить дым и эффекты (Alt+Shift+V)</VehiclePhysics_Pause>
   <VehiclePhysics_PauseHint>Объёмный звук продолжит работать.</VehiclePhysics_PauseHint>
-  <VehiclePhysics_Loaded>Загружено пакетов: {0} · Шаблоны FxScript: {1}</VehiclePhysics_Loaded>
-  <VehiclePhysics_Retry>Перезапустить приостановленные пакеты</VehiclePhysics_Retry>
-  <VehiclePhysics_Suspended>{0} [остановлено из-за ошибки]</VehiclePhysics_Suspended>
-  <VehiclePhysics_ModuleId>ID модуля: {0}</VehiclePhysics_ModuleId>
   <VehiclePhysics_Timings>Основной: {0} мс · Рендер: {1} мс · Рабочий: {2} мс</VehiclePhysics_Timings>
   <VehiclePhysics_Monitor>Показать монитор производительности (Alt+P)</VehiclePhysics_Monitor>
   <VehiclePhysics_MonitorHint>Обновлять время обработки в правом верхнем углу 4 раза в секунду.</VehiclePhysics_MonitorHint>
@@ -51,11 +41,12 @@
   <VehiclePhysics_Lights>Динамическое освещение</VehiclePhysics_Lights>
   <VehiclePhysics_Steam>Жар и пар</VehiclePhysics_Steam>
   <VehiclePhysics_Sound>Объёмный звук</VehiclePhysics_Sound>
+  <VehiclePhysics_BulletSoundsNotice>Встроенный объёмный звук удалён. Для более качественного звучания рекомендуем мод сообщества &lt;color=#80CFFF&gt;[Bullet Sounds]&lt;/color&gt;.</VehiclePhysics_BulletSoundsNotice>
   <VehiclePhysics_Weather>Дым и погода</VehiclePhysics_Weather>
   <VehiclePhysics_Reflections>Свет и отражения</VehiclePhysics_Reflections>
   <VehiclePhysics_Extensions>Расширения</VehiclePhysics_Extensions>
   <VehiclePhysics_Occlusion>Преграды и затухание звука</VehiclePhysics_Occlusion>
-  <VehiclePhysics_Recorded>Записанные звуки (CC0)</VehiclePhysics_Recorded>
+  <VehiclePhysics_Recorded>Записи выстрелов</VehiclePhysics_Recorded>
   <VehiclePhysics_Hud>ImmersionCore · Осн. {0} мс · Рендер {1} мс · Фон {2} мс</VehiclePhysics_Hud>
   <VehiclePhysics_PeakPrefix>мс (пик</VehiclePhysics_PeakPrefix>
   <VehiclePhysics_ErrorPrefix>[ошибки:</VehiclePhysics_ErrorPrefix>
@@ -81,11 +72,15 @@
   <VehiclePhysics_PackUpdate>Обновление пакетов</VehiclePhysics_PackUpdate>
   <VehiclePhysics_Script>Планирование FxScript</VehiclePhysics_Script>
   <VehiclePhysics_Draw>Отрисовка частиц</VehiclePhysics_Draw>
-  <VehiclePhysics_PhysicsTab>Физика</VehiclePhysics_PhysicsTab>
+  <VehiclePhysics_PhysicsTab>Вождение</VehiclePhysics_PhysicsTab>
   <VehiclePhysics_ControlsTab>Управление</VehiclePhysics_ControlsTab>
-  <VehiclePhysics_RenderTab>Графика</VehiclePhysics_RenderTab>
-  <VehiclePhysics_SmokeTab>Дым и звук</VehiclePhysics_SmokeTab>
-  <VehiclePhysics_ModulesTab>Модули</VehiclePhysics_ModulesTab>
+  <VehiclePhysics_FindModel>Поиск</VehiclePhysics_FindModel>
+  <VehiclePhysics_TextureTab>Текстуры</VehiclePhysics_TextureTab>
+  <VehiclePhysics_WheelsGroup>Колёсные</VehiclePhysics_WheelsGroup>
+  <VehiclePhysics_TracksGroup>Гусеничные</VehiclePhysics_TracksGroup>
+  <VehiclePhysics_Inherit>По умолчанию</VehiclePhysics_Inherit>
+  <VehiclePhysics_WheelsAsTracks>Использовать управление и поиск пути гусеничной техники для колёсной</VehiclePhysics_WheelsAsTracks>
+  <VehiclePhysics_SmokeTab>Эффекты</VehiclePhysics_SmokeTab>
   <VehiclePhysics_Driving>Физика движения</VehiclePhysics_Driving>
   <VehiclePhysics_Inertia>Инерция и плавное движение</VehiclePhysics_Inertia>
   <VehiclePhysics_InertiaHint>Учитывает разгон, торможение, подвеску и инерцию при повороте.</VehiclePhysics_InertiaHint>
@@ -93,19 +88,24 @@
   <VehiclePhysics_DriftHint>Машина входит в последний поворот с заносом. Без него она движется по дуге или разворачивается на месте.</VehiclePhysics_DriftHint>
   <VehiclePhysics_Suspension>Качка подвески и отдача</VehiclePhysics_Suspension>
   <VehiclePhysics_SuspensionHint>Масса машины и калибр влияют на отдачу, качку и пыль.</VehiclePhysics_SuspensionHint>
+  <VehiclePhysics_TerrainEffects>Влияние местности</VehiclePhysics_TerrainEffects>
+  <VehiclePhysics_TerrainEffectsHint>Если отключить, местность не влияет на скорость и сцепление, а транспорт не давит растения и предметы на земле. Столкновения с персонажами и зданиями настраиваются отдельно.</VehiclePhysics_TerrainEffectsHint>
   <VehiclePhysics_Grip>Сцепление колёс и гусениц</VehiclePhysics_Grip>
   <VehiclePhysics_GripHint>Песок, грязь, снег, лёд, вода и дождь влияют на занос, сопротивление и предельную скорость.</VehiclePhysics_GripHint>
+  <VehiclePhysics_GroundFriction>Множитель трения о поверхность</VehiclePhysics_GroundFriction>
+  <VehiclePhysics_ImpactTab>Столкновения</VehiclePhysics_ImpactTab>
+  <VehiclePhysics_Normal>Обычный</VehiclePhysics_Normal>
+  <VehiclePhysics_Ramming>Таран и полный ход</VehiclePhysics_Ramming>
+  <VehiclePhysics_FriendlyPawn>Союзники</VehiclePhysics_FriendlyPawn>
+  <VehiclePhysics_HostilePawn>Противники</VehiclePhysics_HostilePawn>
+  <VehiclePhysics_NeutralPawn>Нейтральные</VehiclePhysics_NeutralPawn>
+  <VehiclePhysics_FriendlyBuilding>Свои и союзные здания</VehiclePhysics_FriendlyBuilding>
+  <VehiclePhysics_OtherBuilding>Прочие здания</VehiclePhysics_OtherBuilding>
+  <VehiclePhysics_AllowedItem>Разрешённые предметы</VehiclePhysics_AllowedItem>
+  <VehiclePhysics_ForbiddenItem>Запрещённые предметы</VehiclePhysics_ForbiddenItem>
+  <VehiclePhysics_HullDamage>Урон машине</VehiclePhysics_HullDamage>
   <VehiclePhysics_Collisions>Столкновения и наезды</VehiclePhysics_Collisions>
-  <VehiclePhysics_Damage>Физика столкновений и урон</VehiclePhysics_Damage>
-  <VehiclePhysics_DamageHint>Энергия удара и броня влияют на урон машине и тряску камеры.</VehiclePhysics_DamageHint>
-  <VehiclePhysics_NormalBuildingDamage>Обычный режим · Урон постройкам</VehiclePhysics_NormalBuildingDamage>
-  <VehiclePhysics_NormalPawnDamage>Обычный режим · Урон персонажам и животным</VehiclePhysics_NormalPawnDamage>
-  <VehiclePhysics_RamBuildingDamage>Таран · Урон постройкам</VehiclePhysics_RamBuildingDamage>
-  <VehiclePhysics_RamPawnDamage>Таран · Урон персонажам и животным</VehiclePhysics_RamPawnDamage>
-  <VehiclePhysics_FriendlyDamage>Урон своим при столкновении</VehiclePhysics_FriendlyDamage>
-  <VehiclePhysics_FriendlyDamageHint>Отключите, чтобы защитить своих и союзных персонажей, животных и транспорт. Урон зданиям и травмы экипажа настраиваются отдельно.</VehiclePhysics_FriendlyDamageHint>
   <VehiclePhysics_Crew>Травмы экипажа при столкновении</VehiclePhysics_Crew>
-  <VehiclePhysics_CrewHint>Если выключено, удары не оглушают и не ранят пассажиров. Урон машине и объектам снаружи не меняется.</VehiclePhysics_CrewHint>
   <VehiclePhysics_Roof>Защита при обвале крыши</VehiclePhysics_Roof>
   <VehiclePhysics_RoofHint>Броня смягчает удар обломков и снижает риск застревания.</VehiclePhysics_RoofHint>
   <VehiclePhysics_Plants>Наезд на растения и деревья</VehiclePhysics_Plants>
@@ -129,10 +129,7 @@
   <VehiclePhysics_SwapHint>По умолчанию Ctrl разрешает столкновения, Shift добавляет точки пути. Alt по-прежнему включает полный ход.</VehiclePhysics_SwapHint>
   <VehiclePhysics_TurnRate>Скорость поворота: {0}°/с</VehiclePhysics_TurnRate>
   <VehiclePhysics_Hull>Отрисовка и перекрытие</VehiclePhysics_Hull>
-  <VehiclePhysics_Mode>Отрисовка корпуса: {0}</VehiclePhysics_Mode>
-  <VehiclePhysics_ChangeMode>Изменить режим отрисовки</VehiclePhysics_ChangeMode>
-  <VehiclePhysics_Backup>Без набора спрайтов: {0}</VehiclePhysics_Backup>
-  <VehiclePhysics_ChangeBackup>Изменить резервный режим</VehiclePhysics_ChangeBackup>
+  <VehiclePhysics_Backup>Нет нужного ракурса</VehiclePhysics_Backup>
   <VehiclePhysics_Seam>Допуск смены спрайта: {0}°</VehiclePhysics_Seam>
   <VehiclePhysics_Effects>Эффекты машин</VehiclePhysics_Effects>
   <VehiclePhysics_Dust>Пыль и выхлоп</VehiclePhysics_Dust>
@@ -149,11 +146,11 @@
   <VehiclePhysics_AreaCount>Целей в зоне: {0}</VehiclePhysics_AreaCount>
   <VehiclePhysics_AreaHint>Shift + рамка: добавить цели зоны</VehiclePhysics_AreaHint>
   <VehiclePhysics_Collision>Разрешить столкновения</VehiclePhysics_Collision>
-  <VehiclePhysics_CollisionHint>Разрешает переезд низких препятствий и столкновения со зданиями и скалами. {0} + ПКМ для одного приказа, {1} + ПКМ добавляет точку пути.</VehiclePhysics_CollisionHint>
+  <VehiclePhysics_CollisionHint>Только для следующего приказа. Разрешает переезд низких препятствий и столкновения со зданиями и скалами. {0} + ПКМ для одного приказа, {1} + ПКМ добавляет точку пути.</VehiclePhysics_CollisionHint>
   <VehiclePhysics_SpeedLimit>Лимит скорости</VehiclePhysics_SpeedLimit>
   <VehiclePhysics_SpeedLimitHint>Задайте процент от максимальной скорости переднего и заднего хода.</VehiclePhysics_SpeedLimitHint>
   <VehiclePhysics_Full>Полный ход</VehiclePhysics_Full>
-  <VehiclePhysics_FullHint>Проехать точку на полном ходу и остановиться накатом. Столкновения разрешены. Alt + ПКМ для одного приказа.</VehiclePhysics_FullHint>
+  <VehiclePhysics_FullHint>Только для следующего приказа. Проехать точку на полном ходу и остановиться накатом. Столкновения разрешены. Alt + ПКМ для одного приказа.</VehiclePhysics_FullHint>
   <VehiclePhysics_Reverse>Задний ход</VehiclePhysics_Reverse>
   <VehiclePhysics_ReverseHint>Двигаться назад, сохраняя направление корпуса. Точка позади машины также может включить задний ход.</VehiclePhysics_ReverseHint>
   <VehiclePhysics_ClearQueue>Очистить очередь целей</VehiclePhysics_ClearQueue>

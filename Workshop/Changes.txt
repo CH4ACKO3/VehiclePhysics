@@ -1,1 +1,1 @@
-v1.0.5 Added a speed limit control and a friendly collision damage toggle. Improved queued movement, automated parking and raid vehicle stops.
+v1.0.6 Tracked vehicles can now pivot in place. Improved pathfinding, parking and Vehicle Map Framework support. Fixed upgrade attachments drifting during turns. Added per-model rendering options, adjustable grip and separate damage settings for normal driving and ramming. Reduced CPU overhead for vehicle updates. Removed bundled spatial audio.

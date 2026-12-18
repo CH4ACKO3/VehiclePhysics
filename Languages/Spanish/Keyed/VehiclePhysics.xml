@@ -17,21 +17,11 @@
   <VehiclePhysics_Fallback>Modo alternativo</VehiclePhysics_Fallback>
   <VehiclePhysics_Echoes>Disparos lejanos y ecos en cuevas</VehiclePhysics_Echoes>
   <VehiclePhysics_Mixer>Mezcla espacial</VehiclePhysics_Mixer>
-  <VehiclePhysics_Overview>Ajustes de FxScript: {0} · Paquetes activos: {1}/{2}</VehiclePhysics_Overview>
-  <VehiclePhysics_Systems>Sistemas principales</VehiclePhysics_Systems>
   <VehiclePhysics_Smoke>Humo y partículas</VehiclePhysics_Smoke>
-  <VehiclePhysics_SmokeHint>Las partículas se calculan en segundo plano. Los muros y techos bloquean el humo.</VehiclePhysics_SmokeHint>
-  <VehiclePhysics_SmokeBackend>Humo: {0} ({1})</VehiclePhysics_SmokeBackend>
   <VehiclePhysics_Listen>Audio espacial y escucha por casilla (Alt+L)</VehiclePhysics_Listen>
-  <VehiclePhysics_ListenHint>Simula el efecto Doppler. Pulsa Alt+L para escuchar desde una casilla.</VehiclePhysics_ListenHint>
-  <VehiclePhysics_AudioBackend>Audio: {0} ({1})</VehiclePhysics_AudioBackend>
   <VehiclePhysics_Global>Ajustes generales</VehiclePhysics_Global>
   <VehiclePhysics_Pause>Pausar humo y efectos (Alt+Shift+V)</VehiclePhysics_Pause>
   <VehiclePhysics_PauseHint>El audio espacial sigue activo.</VehiclePhysics_PauseHint>
-  <VehiclePhysics_Loaded>Paquetes cargados: {0} · Ajustes de FxScript: {1}</VehiclePhysics_Loaded>
-  <VehiclePhysics_Retry>Reintentar paquetes suspendidos</VehiclePhysics_Retry>
-  <VehiclePhysics_Suspended>{0} [en pausa por error]</VehiclePhysics_Suspended>
-  <VehiclePhysics_ModuleId>ID del módulo: {0}</VehiclePhysics_ModuleId>
   <VehiclePhysics_Timings>Principal: {0} ms · Gráficos: {1} ms · Auxiliar: {2} ms</VehiclePhysics_Timings>
   <VehiclePhysics_Monitor>Mostrar rendimiento (Alt+P)</VehiclePhysics_Monitor>
   <VehiclePhysics_MonitorHint>Actualiza los tiempos arriba a la derecha cuatro veces por segundo.</VehiclePhysics_MonitorHint>
@@ -51,11 +41,12 @@
   <VehiclePhysics_Lights>Iluminación dinámica</VehiclePhysics_Lights>
   <VehiclePhysics_Steam>Calor y vapor</VehiclePhysics_Steam>
   <VehiclePhysics_Sound>Sonido espacial</VehiclePhysics_Sound>
+  <VehiclePhysics_BulletSoundsNotice>Se ha eliminado el sonido espacial integrado. Para mejorar el sonido, prueba el mod de la comunidad &lt;color=#80CFFF&gt;[Bullet Sounds]&lt;/color&gt;.</VehiclePhysics_BulletSoundsNotice>
   <VehiclePhysics_Weather>Humo y clima</VehiclePhysics_Weather>
   <VehiclePhysics_Reflections>Luz y reflejos</VehiclePhysics_Reflections>
   <VehiclePhysics_Extensions>Extensiones</VehiclePhysics_Extensions>
   <VehiclePhysics_Occlusion>Atenuación por obstáculos y distancia</VehiclePhysics_Occlusion>
-  <VehiclePhysics_Recorded>Sonidos grabados (CC0)</VehiclePhysics_Recorded>
+  <VehiclePhysics_Recorded>Disparos grabados</VehiclePhysics_Recorded>
   <VehiclePhysics_Hud>ImmersionCore · Principal {0} ms · Gráficos {1} ms · Aux. {2} ms</VehiclePhysics_Hud>
   <VehiclePhysics_PeakPrefix>ms (pico</VehiclePhysics_PeakPrefix>
   <VehiclePhysics_ErrorPrefix>[errores:</VehiclePhysics_ErrorPrefix>
@@ -81,11 +72,15 @@
   <VehiclePhysics_PackUpdate>Actualización de paquetes</VehiclePhysics_PackUpdate>
   <VehiclePhysics_Script>Programación de FxScript</VehiclePhysics_Script>
   <VehiclePhysics_Draw>Dibujo de partículas</VehiclePhysics_Draw>
-  <VehiclePhysics_PhysicsTab>Física</VehiclePhysics_PhysicsTab>
+  <VehiclePhysics_PhysicsTab>Conducción</VehiclePhysics_PhysicsTab>
   <VehiclePhysics_ControlsTab>Controles</VehiclePhysics_ControlsTab>
-  <VehiclePhysics_RenderTab>Gráficos</VehiclePhysics_RenderTab>
-  <VehiclePhysics_SmokeTab>Humo y sonido</VehiclePhysics_SmokeTab>
-  <VehiclePhysics_ModulesTab>Rendimiento</VehiclePhysics_ModulesTab>
+  <VehiclePhysics_FindModel>Buscar</VehiclePhysics_FindModel>
+  <VehiclePhysics_TextureTab>Texturas</VehiclePhysics_TextureTab>
+  <VehiclePhysics_WheelsGroup>Con ruedas</VehiclePhysics_WheelsGroup>
+  <VehiclePhysics_TracksGroup>Con orugas</VehiclePhysics_TracksGroup>
+  <VehiclePhysics_Inherit>Restablecer</VehiclePhysics_Inherit>
+  <VehiclePhysics_WheelsAsTracks>Usar la conducción y las rutas de orugas en vehículos con ruedas</VehiclePhysics_WheelsAsTracks>
+  <VehiclePhysics_SmokeTab>Efectos</VehiclePhysics_SmokeTab>
   <VehiclePhysics_Driving>Física de conducción</VehiclePhysics_Driving>
   <VehiclePhysics_Inertia>Inercia y movimiento continuo</VehiclePhysics_Inertia>
   <VehiclePhysics_InertiaHint>Simula aceleración, frenado, suspensión e inercia al girar.</VehiclePhysics_InertiaHint>
@@ -93,19 +88,24 @@
   <VehiclePhysics_DriftHint>Derrapa en el último giro. Si se desactiva, el vehículo traza una curva suave o gira al llegar.</VehiclePhysics_DriftHint>
   <VehiclePhysics_Suspension>Cabeceo y retroceso</VehiclePhysics_Suspension>
   <VehiclePhysics_SuspensionHint>El peso y el calibre influyen en el retroceso, el rebote y el polvo.</VehiclePhysics_SuspensionHint>
+  <VehiclePhysics_TerrainEffects>Efectos del terreno</VehiclePhysics_TerrainEffects>
+  <VehiclePhysics_TerrainEffectsHint>Desactiva esta opción para ignorar los cambios de velocidad y agarre del terreno y evitar aplastar plantas y objetos del suelo. Las colisiones con unidades y edificios se configuran por separado.</VehiclePhysics_TerrainEffectsHint>
   <VehiclePhysics_Grip>Agarre de ruedas y orugas</VehiclePhysics_Grip>
   <VehiclePhysics_GripHint>Arena, barro, nieve, hielo, agua y lluvia afectan al deslizamiento, la resistencia y la velocidad máxima.</VehiclePhysics_GripHint>
+  <VehiclePhysics_GroundFriction>Multiplicador de fricción del suelo</VehiclePhysics_GroundFriction>
+  <VehiclePhysics_ImpactTab>Colisiones</VehiclePhysics_ImpactTab>
+  <VehiclePhysics_Normal>Normal</VehiclePhysics_Normal>
+  <VehiclePhysics_Ramming>Embestida y máxima velocidad</VehiclePhysics_Ramming>
+  <VehiclePhysics_FriendlyPawn>Unidades aliadas</VehiclePhysics_FriendlyPawn>
+  <VehiclePhysics_HostilePawn>Unidades hostiles</VehiclePhysics_HostilePawn>
+  <VehiclePhysics_NeutralPawn>Unidades neutrales</VehiclePhysics_NeutralPawn>
+  <VehiclePhysics_FriendlyBuilding>Edificios aliados</VehiclePhysics_FriendlyBuilding>
+  <VehiclePhysics_OtherBuilding>Otros edificios</VehiclePhysics_OtherBuilding>
+  <VehiclePhysics_AllowedItem>Objetos permitidos</VehiclePhysics_AllowedItem>
+  <VehiclePhysics_ForbiddenItem>Objetos prohibidos</VehiclePhysics_ForbiddenItem>
+  <VehiclePhysics_HullDamage>Daño al vehículo</VehiclePhysics_HullDamage>
   <VehiclePhysics_Collisions>Colisiones y atropellos</VehiclePhysics_Collisions>
-  <VehiclePhysics_Damage>Física y daño por colisión</VehiclePhysics_Damage>
-  <VehiclePhysics_DamageHint>La energía del impacto y el blindaje afectan al daño y la vibración de la cámara.</VehiclePhysics_DamageHint>
-  <VehiclePhysics_NormalBuildingDamage>Normal · Daño a edificios</VehiclePhysics_NormalBuildingDamage>
-  <VehiclePhysics_NormalPawnDamage>Normal · Daño a personajes y animales</VehiclePhysics_NormalPawnDamage>
-  <VehiclePhysics_RamBuildingDamage>Embestida · Daño a edificios</VehiclePhysics_RamBuildingDamage>
-  <VehiclePhysics_RamPawnDamage>Embestida · Daño a personajes y animales</VehiclePhysics_RamPawnDamage>
-  <VehiclePhysics_FriendlyDamage>Daño por colisión a aliados</VehiclePhysics_FriendlyDamage>
-  <VehiclePhysics_FriendlyDamageHint>Desactiva esta opción para proteger a personas, animales y vehículos de tu facción y de tus aliados. Los daños a edificios y las lesiones de la tripulación se ajustan por separado.</VehiclePhysics_FriendlyDamageHint>
   <VehiclePhysics_Crew>Lesiones de la tripulación por colisión</VehiclePhysics_Crew>
-  <VehiclePhysics_CrewHint>Si se desactiva, las colisiones no aturden ni hieren a los ocupantes. El resto de daños no cambia.</VehiclePhysics_CrewHint>
   <VehiclePhysics_Roof>Protección ante derrumbes</VehiclePhysics_Roof>
   <VehiclePhysics_RoofHint>El blindaje amortigua los escombros y reduce el riesgo de quedar atrapado.</VehiclePhysics_RoofHint>
   <VehiclePhysics_Plants>Aplastar plantas y chocar con árboles</VehiclePhysics_Plants>
@@ -129,10 +129,7 @@
   <VehiclePhysics_SwapHint>Por defecto Ctrl permite colisiones y Shift añade puntos de ruta. Alt sigue siendo velocidad máxima.</VehiclePhysics_SwapHint>
   <VehiclePhysics_TurnRate>Velocidad de giro: {0}°/s</VehiclePhysics_TurnRate>
   <VehiclePhysics_Hull>Dibujo y oclusión del chasis</VehiclePhysics_Hull>
-  <VehiclePhysics_Mode>Dibujo del chasis: {0}</VehiclePhysics_Mode>
-  <VehiclePhysics_ChangeMode>Cambiar modo gráfico</VehiclePhysics_ChangeMode>
-  <VehiclePhysics_Backup>Sin paquete de imágenes: {0}</VehiclePhysics_Backup>
-  <VehiclePhysics_ChangeBackup>Cambiar modo alternativo</VehiclePhysics_ChangeBackup>
+  <VehiclePhysics_Backup>Sin vistas en otras direcciones</VehiclePhysics_Backup>
   <VehiclePhysics_Seam>Tolerancia al cambiar de imagen: {0}°</VehiclePhysics_Seam>
   <VehiclePhysics_Effects>Efectos de vehículos</VehiclePhysics_Effects>
   <VehiclePhysics_Dust>Polvo y gases de escape</VehiclePhysics_Dust>
@@ -149,11 +146,11 @@
   <VehiclePhysics_AreaCount>Objetivos en zona: {0}</VehiclePhysics_AreaCount>
   <VehiclePhysics_AreaHint>Shift + arrastrar para añadir objetivos</VehiclePhysics_AreaHint>
   <VehiclePhysics_Collision>Permitir colisiones</VehiclePhysics_Collision>
-  <VehiclePhysics_CollisionHint>Permite superar obstáculos bajos y chocar con edificios o rocas. {0} + clic derecho para una orden, {1} + clic derecho para añadir un punto.</VehiclePhysics_CollisionHint>
+  <VehiclePhysics_CollisionHint>Solo para la próxima orden. Permite superar obstáculos bajos y chocar con edificios o rocas. {0} + clic derecho para una orden, {1} + clic derecho para añadir un punto.</VehiclePhysics_CollisionHint>
   <VehiclePhysics_SpeedLimit>Velocidad límite</VehiclePhysics_SpeedLimit>
   <VehiclePhysics_SpeedLimitHint>Arrastra para fijar el porcentaje de velocidad máxima hacia delante y marcha atrás.</VehiclePhysics_SpeedLimitHint>
   <VehiclePhysics_Full>Velocidad máxima</VehiclePhysics_Full>
-  <VehiclePhysics_FullHint>Pasa de largo a toda velocidad y se detiene por inercia. Permite colisiones. Alt + clic derecho para una orden.</VehiclePhysics_FullHint>
+  <VehiclePhysics_FullHint>Solo para la próxima orden. Pasa de largo a toda velocidad y se detiene por inercia. Permite colisiones. Alt + clic derecho para una orden.</VehiclePhysics_FullHint>
   <VehiclePhysics_Reverse>Marcha atrás</VehiclePhysics_Reverse>
   <VehiclePhysics_ReverseHint>Retrocede sin cambiar de orientación. Elegir un punto detrás también puede activar la marcha atrás.</VehiclePhysics_ReverseHint>
   <VehiclePhysics_ClearQueue>Vaciar cola de objetivos</VehiclePhysics_ClearQueue>

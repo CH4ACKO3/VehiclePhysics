@@ -17,21 +17,11 @@
   <VehiclePhysics_Fallback>回退模式</VehiclePhysics_Fallback>
   <VehiclePhysics_Echoes>弹道、枪炮远近尾音与洞穴声场</VehiclePhysics_Echoes>
   <VehiclePhysics_Mixer>空间声场模拟与音频混合</VehiclePhysics_Mixer>
-  <VehiclePhysics_Overview>FxScript 预设: {0} 个    |    已启用资源包: {1}/{2}</VehiclePhysics_Overview>
-  <VehiclePhysics_Systems>核心子系统</VehiclePhysics_Systems>
   <VehiclePhysics_Smoke>烟雾与粒子特效</VehiclePhysics_Smoke>
-  <VehiclePhysics_SmokeHint>启用多线程粒子模拟和受屋顶、墙体遮挡的烟雾效果。</VehiclePhysics_SmokeHint>
-  <VehiclePhysics_SmokeBackend>当前烟雾后端: {0} ({1})</VehiclePhysics_SmokeBackend>
   <VehiclePhysics_Listen>空间声场与 Alt+L 格子监听</VehiclePhysics_Listen>
-  <VehiclePhysics_ListenHint>启用声场模拟与渲染分离架构，支持多普勒飞掠音效及 Alt+L 监听任意格子声音。</VehiclePhysics_ListenHint>
-  <VehiclePhysics_AudioBackend>当前声场后端: {0} ({1})</VehiclePhysics_AudioBackend>
   <VehiclePhysics_Global>全局控制</VehiclePhysics_Global>
   <VehiclePhysics_Pause>暂停烟雾与特效（Alt+Shift+V）</VehiclePhysics_Pause>
   <VehiclePhysics_PauseHint>暂停烟雾和特效绘制，保留独立声场。</VehiclePhysics_PauseHint>
-  <VehiclePhysics_Loaded>已加载资源包: {0} 个    |    FxScript 动态预设: {1} 个</VehiclePhysics_Loaded>
-  <VehiclePhysics_Retry>重试已暂停资源包</VehiclePhysics_Retry>
-  <VehiclePhysics_Suspended>{0} [故障已暂停]</VehiclePhysics_Suspended>
-  <VehiclePhysics_ModuleId>模块 ID: {0}</VehiclePhysics_ModuleId>
   <VehiclePhysics_Timings>主线程: {0} ms   |   渲染线程: {1} ms   |   工作线程: {2} ms</VehiclePhysics_Timings>
   <VehiclePhysics_Monitor>显示游戏内右上角性能监控浮窗 (快捷键 Alt+P)</VehiclePhysics_Monitor>
   <VehiclePhysics_MonitorHint>开启后在地图右上角以低开销形式实时显示各线程与各资源包耗时（4Hz 刷新，零 GC 分配）。</VehiclePhysics_MonitorHint>
@@ -51,11 +41,12 @@
   <VehiclePhysics_Lights>动态光照</VehiclePhysics_Lights>
   <VehiclePhysics_Steam>热浪与雾气</VehiclePhysics_Steam>
   <VehiclePhysics_Sound>空间声场与音效</VehiclePhysics_Sound>
+  <VehiclePhysics_BulletSoundsNotice>本模组自带的声场已移除，请使用一个实现更好的社区模组&lt;color=#80CFFF&gt;[子弹声音]&lt;/color&gt;</VehiclePhysics_BulletSoundsNotice>
   <VehiclePhysics_Weather>烟雾与天气</VehiclePhysics_Weather>
   <VehiclePhysics_Reflections>光影与水面反射</VehiclePhysics_Reflections>
   <VehiclePhysics_Extensions>扩展模块</VehiclePhysics_Extensions>
   <VehiclePhysics_Occlusion>通用世界声场遮挡与距离衰减</VehiclePhysics_Occlusion>
-  <VehiclePhysics_Recorded>火炮与弹道实录音效资源包 (CC0)</VehiclePhysics_Recorded>
+  <VehiclePhysics_Recorded>火炮与弹道实录音效</VehiclePhysics_Recorded>
   <VehiclePhysics_Hud>ImmersionCore [烟雾与声场]  主:{0}ms  渲:{1}ms  异:{2}ms</VehiclePhysics_Hud>
   <VehiclePhysics_PeakPrefix>ms (峰值</VehiclePhysics_PeakPrefix>
   <VehiclePhysics_ErrorPrefix>[故障:</VehiclePhysics_ErrorPrefix>
@@ -81,11 +72,15 @@
   <VehiclePhysics_PackUpdate>资源包更新</VehiclePhysics_PackUpdate>
   <VehiclePhysics_Script>FxScript 声明式效果编排</VehiclePhysics_Script>
   <VehiclePhysics_Draw>粒子/光斑网格提交</VehiclePhysics_Draw>
-  <VehiclePhysics_PhysicsTab>物理与碰撞</VehiclePhysics_PhysicsTab>
-  <VehiclePhysics_ControlsTab>炮塔稳像与控制</VehiclePhysics_ControlsTab>
-  <VehiclePhysics_RenderTab>渲染与载具特效</VehiclePhysics_RenderTab>
-  <VehiclePhysics_SmokeTab>烟雾与声场</VehiclePhysics_SmokeTab>
-  <VehiclePhysics_ModulesTab>模块与性能</VehiclePhysics_ModulesTab>
+  <VehiclePhysics_PhysicsTab>驾驶</VehiclePhysics_PhysicsTab>
+  <VehiclePhysics_ControlsTab>炮塔与控制</VehiclePhysics_ControlsTab>
+  <VehiclePhysics_FindModel>搜索车型</VehiclePhysics_FindModel>
+  <VehiclePhysics_TextureTab>贴图</VehiclePhysics_TextureTab>
+  <VehiclePhysics_WheelsGroup>轮式载具</VehiclePhysics_WheelsGroup>
+  <VehiclePhysics_TracksGroup>履带载具</VehiclePhysics_TracksGroup>
+  <VehiclePhysics_Inherit>恢复默认</VehiclePhysics_Inherit>
+  <VehiclePhysics_WheelsAsTracks>轮式载具使用履带式寻路和操控</VehiclePhysics_WheelsAsTracks>
+  <VehiclePhysics_SmokeTab>特效</VehiclePhysics_SmokeTab>
   <VehiclePhysics_Driving>运动学与驾驶物理</VehiclePhysics_Driving>
   <VehiclePhysics_Inertia>启用陆地载具惯性与连续运动学引擎</VehiclePhysics_Inertia>
   <VehiclePhysics_InertiaHint>启用真实的加减速、悬挂与航向惯性积分。</VehiclePhysics_InertiaHint>
@@ -93,25 +88,30 @@
   <VehiclePhysics_DriftHint>关闭时小角度平滑弧线驶入、大角度到位后自旋；开启后会尝试大幅度甩尾手刹入位。</VehiclePhysics_DriftHint>
   <VehiclePhysics_Suspension>启用悬挂点头与开火后坐力</VehiclePhysics_Suspension>
   <VehiclePhysics_SuspensionHint>按弹药口径与车重计算后坐力冲量、悬挂俯仰回弹与地面扬尘。</VehiclePhysics_SuspensionHint>
+  <VehiclePhysics_TerrainEffects>地形影响</VehiclePhysics_TerrainEffects>
+  <VehiclePhysics_TerrainEffectsHint>关闭后，地形不再影响车速和抓地力，车辆也不会碾压植被和地面物品。单位和建筑碰撞仍由各自设置控制。</VehiclePhysics_TerrainEffectsHint>
   <VehiclePhysics_Grip>启用履带/轮式地形阻力与抓地差异</VehiclePhysics_Grip>
   <VehiclePhysics_GripHint>沙地、泥泞、雪地、冰面、涉水及雨水会动态影响打滑、阻力与最高车速。</VehiclePhysics_GripHint>
+  <VehiclePhysics_GroundFriction>地面摩擦力倍数</VehiclePhysics_GroundFriction>
+  <VehiclePhysics_ImpactTab>碰撞与碾压</VehiclePhysics_ImpactTab>
+  <VehiclePhysics_Normal>普通</VehiclePhysics_Normal>
+  <VehiclePhysics_Ramming>碰撞（含全速）</VehiclePhysics_Ramming>
+  <VehiclePhysics_FriendlyPawn>友方单位</VehiclePhysics_FriendlyPawn>
+  <VehiclePhysics_HostilePawn>敌方单位</VehiclePhysics_HostilePawn>
+  <VehiclePhysics_NeutralPawn>中立单位</VehiclePhysics_NeutralPawn>
+  <VehiclePhysics_FriendlyBuilding>友方建筑</VehiclePhysics_FriendlyBuilding>
+  <VehiclePhysics_OtherBuilding>其他建筑</VehiclePhysics_OtherBuilding>
+  <VehiclePhysics_AllowedItem>允许的物品</VehiclePhysics_AllowedItem>
+  <VehiclePhysics_ForbiddenItem>禁止的物品</VehiclePhysics_ForbiddenItem>
+  <VehiclePhysics_HullDamage>车体碰撞伤害</VehiclePhysics_HullDamage>
   <VehiclePhysics_Collisions>碰撞与碾压物理</VehiclePhysics_Collisions>
-  <VehiclePhysics_Damage>启用物理碰撞与高速撞击动能伤害</VehiclePhysics_Damage>
-  <VehiclePhysics_DamageHint>按动能与装甲厚度结算撞墙、撞车、撞建筑的反冲伤害与镜头震动。</VehiclePhysics_DamageHint>
-  <VehiclePhysics_NormalBuildingDamage>普通模式 · 建筑伤害</VehiclePhysics_NormalBuildingDamage>
-  <VehiclePhysics_NormalPawnDamage>普通模式 · 生物伤害</VehiclePhysics_NormalPawnDamage>
-  <VehiclePhysics_RamBuildingDamage>撞击模式 · 建筑伤害</VehiclePhysics_RamBuildingDamage>
-  <VehiclePhysics_RamPawnDamage>撞击模式 · 生物伤害</VehiclePhysics_RamPawnDamage>
-  <VehiclePhysics_FriendlyDamage>友军碰撞伤害</VehiclePhysics_FriendlyDamage>
-  <VehiclePhysics_FriendlyDamageHint>关闭后，碰撞不会伤害己方和盟友的人员、动物及载具。建筑伤害和乘员自伤另行设置。</VehiclePhysics_FriendlyDamageHint>
   <VehiclePhysics_Crew>乘员碰撞伤害</VehiclePhysics_Crew>
-  <VehiclePhysics_CrewHint>关闭后，碰撞不会再使车内乘员眩晕或受伤。载具和车外目标仍按原设置结算伤害。</VehiclePhysics_CrewHint>
   <VehiclePhysics_Roof>启用载具屋顶坍塌物理减伤与防卡模</VehiclePhysics_Roof>
   <VehiclePhysics_RoofHint>装甲车顶有效缓冲落石坍塌，避免载具被坍塌屋顶瞬间卡死。</VehiclePhysics_RoofHint>
   <VehiclePhysics_Plants>启用植物/农作物履带碾压与撞树物理</VehiclePhysics_Plants>
   <VehiclePhysics_PlantsHint>低矮植被仅受履带/轮胎压痕区域碾压；成熟大树按车重与速度发生撞断或阻挡反弹。</VehiclePhysics_PlantsHint>
-  <VehiclePhysics_Runover>启用实体/物品分道碾压与二阶段压制</VehiclePhysics_Runover>
-  <VehiclePhysics_RunoverHint>站立单位依动量被撞飞或击倒；倒地小体型单位与低矮物品位于车底净空区可免遭履带直接碾碎。</VehiclePhysics_RunoverHint>
+  <VehiclePhysics_Runover>车辆与单位碰撞</VehiclePhysics_Runover>
+  <VehiclePhysics_RunoverHint>关闭后沿用载具框架的碾压判定。</VehiclePhysics_RunoverHint>
   <VehiclePhysics_Stabilization>炮塔双轴稳像</VehiclePhysics_Stabilization>
   <VehiclePhysics_Stabilize>启用炮塔双轴稳像</VehiclePhysics_Stabilize>
   <VehiclePhysics_StabilizeHint>车体连续转向或行驶时保持炮塔独立稳定指向目标，并受实际转速约束。</VehiclePhysics_StabilizeHint>
@@ -128,32 +128,29 @@
   <VehiclePhysics_Swap>对调 Shift 与 Ctrl 快捷键功能</VehiclePhysics_Swap>
   <VehiclePhysics_SwapHint>默认 Ctrl=强行碰撞 / Shift=路径队列 / Alt=全速（自动包含碰撞）；勾选后改为 Shift=强行碰撞 / Ctrl=路径队列。</VehiclePhysics_SwapHint>
   <VehiclePhysics_TurnRate>平滑转向速度: {0} deg/s</VehiclePhysics_TurnRate>
-  <VehiclePhysics_Hull>车体 360° 渲染与遮挡</VehiclePhysics_Hull>
-  <VehiclePhysics_Mode>当前车体渲染模式: {0}</VehiclePhysics_Mode>
-  <VehiclePhysics_ChangeMode>切换车体渲染模式</VehiclePhysics_ChangeMode>
-  <VehiclePhysics_Backup>无多向贴图包时的回退模式: {0}</VehiclePhysics_Backup>
-  <VehiclePhysics_ChangeBackup>切换回退模式</VehiclePhysics_ChangeBackup>
-  <VehiclePhysics_Seam>多向贴图切图迟滞防闪烁: {0} deg</VehiclePhysics_Seam>
+  <VehiclePhysics_Hull>车体贴图</VehiclePhysics_Hull>
+  <VehiclePhysics_Backup>缺少多向贴图时</VehiclePhysics_Backup>
+  <VehiclePhysics_Seam>切换朝向的缓冲角度  {0}°</VehiclePhysics_Seam>
   <VehiclePhysics_Effects>载具特效</VehiclePhysics_Effects>
   <VehiclePhysics_Dust>启用动态履带甩尘、后坐扬尘与发动机尾气</VehiclePhysics_Dust>
-  <VehiclePhysics_DustHint>联动内置 2.5D 粒子与流体烟雾引擎，按前后进方向、地形及风速生成履带泥尘、火花与散热热浪。</VehiclePhysics_DustHint>
+  <VehiclePhysics_DustHint>行驶时根据地形和风速扬起尘土。</VehiclePhysics_DustHint>
   <VehiclePhysics_Flash>用 GPU 高清炮口焰与制退器喷焰替换原版贴图</VehiclePhysics_Flash>
   <VehiclePhysics_FlashHint>精确对齐炮管贴图炮口，附带动态火光照明。</VehiclePhysics_FlashHint>
   <VehiclePhysics_Shadows>启用 360° 实时载具地面投影阴影</VehiclePhysics_Shadows>
-  <VehiclePhysics_Fixed>Fixed (原版固定朝向)</VehiclePhysics_Fixed>
-  <VehiclePhysics_TopDown>TopDown360 (纯俯视 360° 旋转)</VehiclePhysics_TopDown>
-  <VehiclePhysics_Nearest>NearestRotate (最近贴图 + 残差旋转)</VehiclePhysics_Nearest>
-  <VehiclePhysics_Directional>DirectionalPack (离线多向贴图 + 微旋转)</VehiclePhysics_Directional>
-  <VehiclePhysics_Affine>RealtimeAffine25D (GPU 实时无限角度仿射 2.5D)</VehiclePhysics_Affine>
+  <VehiclePhysics_Fixed>原版朝向</VehiclePhysics_Fixed>
+  <VehiclePhysics_TopDown>俯视旋转</VehiclePhysics_TopDown>
+  <VehiclePhysics_Nearest>就近选择朝向</VehiclePhysics_Nearest>
+  <VehiclePhysics_Directional>多向贴图</VehiclePhysics_Directional>
+  <VehiclePhysics_Affine>侧面伪 3D</VehiclePhysics_Affine>
   <VehiclePhysics_VehicleAudio>载具引擎、炮击与炮弹呼啸声场</VehiclePhysics_VehicleAudio>
   <VehiclePhysics_AreaCount>区域摧毁: {0} 个目标</VehiclePhysics_AreaCount>
   <VehiclePhysics_AreaHint>Shift + 拖拽框选：加入区域摧毁队列</VehiclePhysics_AreaHint>
   <VehiclePhysics_Collision>碰撞碾压</VehiclePhysics_Collision>
-  <VehiclePhysics_CollisionHint>开启后允许碾压低矮掩体并撞击/推倒建筑与山岩（按住 {0} + 右键可临时生效；{1} + 右键追加路径点）。</VehiclePhysics_CollisionHint>
+  <VehiclePhysics_CollisionHint>仅下一条指令。 开启后允许碾压低矮掩体并撞击/推倒建筑与山岩（按住 {0} + 右键可临时生效；{1} + 右键追加路径点）。</VehiclePhysics_CollisionHint>
   <VehiclePhysics_SpeedLimit>限速</VehiclePhysics_SpeedLimit>
   <VehiclePhysics_SpeedLimitHint>拖动设置前进和倒车的最高速度百分比。</VehiclePhysics_SpeedLimitHint>
   <VehiclePhysics_Full>全速模式</VehiclePhysics_Full>
-  <VehiclePhysics_FullHint>开启后到达目标点时不提前减速，以全油门冲过目标点后惯性滑停，并自动包含碰撞碾压（按住 Alt + 右键可临时生效）。</VehiclePhysics_FullHint>
+  <VehiclePhysics_FullHint>仅下一条指令。 开启后到达目标点时不提前减速，以全油门冲过目标点后惯性滑停，并自动包含碰撞碾压（按住 Alt + 右键可临时生效）。</VehiclePhysics_FullHint>
   <VehiclePhysics_Reverse>倒车移动</VehiclePhysics_Reverse>
   <VehiclePhysics_ReverseHint>强制使用倒挡移动以保持正面装甲朝向（点击车尾后方或拖动保持车头朝向时也会自动触发倒车）。</VehiclePhysics_ReverseHint>
   <VehiclePhysics_ClearQueue>清空摧毁队列</VehiclePhysics_ClearQueue>

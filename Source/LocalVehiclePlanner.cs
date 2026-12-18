@@ -62,7 +62,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             return false;
         }
 
-        public static bool TryPlan(VehiclePawn vehicle, VehiclePhysicsBody body, Vector2 goal, VehicleNavLeg? parking = null)
+        public static IEnumerable<bool> TryPlan(VehiclePawn vehicle, VehiclePhysicsBody body, Vector2 goal, VehicleNavLeg? parking, int budget = Budget)
         {
             var p = body.Profile;
             var route = body.Waypoints;
@@ -74,15 +74,16 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             float turn = Mathf.Min(30f, Step * Mathf.Rad2Deg / Mathf.Max(1f, p.MinTurnRadius));
             var open = new System.Collections.Generic.PriorityQueue<Node, float>();
             var closed = new HashSet<(int, int, int)>();
-            var nodes = new List<Node>(Budget);
+            var nodes = new List<Node>(budget);
             open.Enqueue(new Node(body.Pos, body.HeadingDeg, 0f, -1), 0f);
 
-            while (nodes.Count < Budget && open.TryDequeue(out Node node, out _))
+            while (nodes.Count < budget && open.TryDequeue(out Node node, out _))
             {
                 var key = (Mathf.RoundToInt(node.Pos.x), Mathf.RoundToInt(node.Pos.y),
                     Mathf.RoundToInt(Mathf.Repeat(node.Heading, 360f) / 15f) % 24);
                 if (!closed.Add(key)) continue;
                 int index = nodes.Count;
+                if (index > 0 && index % (parking.HasValue ? 3 : 6) == 0) yield return false;
                 nodes.Add(node);
                 Vector2 delta = goal - node.Pos;
                 float angle = Mathf.Atan2(delta.x, delta.y) * Mathf.Rad2Deg;
@@ -99,7 +100,8 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                     route.Reverse(0, tail);
                     route.Reverse();
                     if (tail == 0) route.Add(goal);
-                    return true;
+                    yield return true;
+                    yield break;
                 }
 
                 for (int steer = -1; steer <= 1; steer++)
@@ -120,7 +122,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                     }
                     if (!clear) continue;
                     float cost = node.Cost + Step + 0.15f * Mathf.Abs(steer);
-                    // Prefer the side of the obstacle already chosen by VF.
+                    // Bias the search toward the clearance point or the VF route.
                     float nearest = float.MaxValue, along = 0f;
                     Vector2 start = body.Pos;
                     for (int i = 0; i < route.Count; i++)
@@ -140,7 +142,6 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                     open.Enqueue(new Node(pos, node.Heading + yaw, cost, index), priority);
                 }
             }
-            return false;
         }
     }
 }

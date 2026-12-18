@@ -151,12 +151,12 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             {
                 VehicleTurret t = turrets[i];
                 if (t == null) continue;
-                bool had = HasQueuedTargets(t);
+                if (!HasQueuedTargets(t)) continue;
+                if (IsQueuedTarget(t, t.targetInfo.Thing))
+                    Bootstrap.ClearTargetWithoutMemory(t);
+                else
+                    Bootstrap.ForgetQueuedTarget(t);
                 ClearQueue(t);
-                if (had && t.targetInfo.IsValid)
-                {
-                    t.SetTarget(LocalTargetInfo.Invalid);
-                }
             }
         }
 
@@ -342,17 +342,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
 
             Thing th = target.Thing;
             Map map = turret.vehicle?.Map;
-            if (map == null || th == null || th.Destroyed || !th.Spawned || th.Map != map || th == turret.vehicle)
-            {
-                __result = false;
-                return false;
-            }
-            if (th is Pawn p && (p.Dead || p.Downed))
-            {
-                __result = false;
-                return false;
-            }
-            if (th.def.useHitPoints && th.HitPoints <= 0)
+            if (!IsTargetAliveAndValid(map, turret.vehicle, th))
             {
                 __result = false;
                 return false;
@@ -367,13 +357,13 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             if (flyOverhead)
             {
                 __result = !root.Roofed(map);
-                if (__result) goodDest = th.Position;
+                if (__result) goodDest = VehicleMapBridge.Cell(th, map);
                 return false;
             }
 
             bool hasLos = HasLineOfSightToThing(map, root, th);
             __result = hasLos;
-            if (hasLos) goodDest = th.Position;
+            if (hasLos) goodDest = VehicleMapBridge.Cell(th, map);
             return false;
         }
 
@@ -437,7 +427,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                         if (th == null || th == self || th.Destroyed || !th.Spawned) continue;
                         if (th is Pawn pawn)
                         {
-                            if (pawn.Dead || pawn.Downed || pawn.Faction == Faction.OfPlayer) continue;
+                            if (pawn.Dead || pawn.Downed || !pawn.HostileTo(self)) continue;
                             if (ScratchCandidateIds.Add(th.thingIDNumber))
                             {
                                 outList.Add(th);
@@ -455,6 +445,8 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                     }
                 }
             }
+
+            VehicleMapBridge.AddInteriorTargets(self, CellRect.FromLimits(minX, minZ, maxX, maxZ), outList);
 
             // Pass 2 fallback: if no pawns/buildings in box, allow clearing mature trees
             if (outList.Count == 0)
@@ -502,25 +494,19 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                 return false;
             }
 
-            PruneInvalidTargets(turret.vehicle, queue);
-            if (queue.Targets.Count == 0)
-            {
-                queue.ActiveTarget = null;
-                return false;
-            }
-
+            PruneInvalidTargets(turret, queue);
             bool justCleared = false;
             if (queue.ActiveTarget != null && !IsTargetAliveAndValid(turret.vehicle.Map, turret.vehicle, queue.ActiveTarget))
             {
                 if (turret.targetInfo.HasThing && turret.targetInfo.Thing == queue.ActiveTarget)
                 {
-                    turret.SetTarget(LocalTargetInfo.Invalid);
+                    Bootstrap.ClearTargetWithoutMemory(turret);
                 }
                 queue.ActiveTarget = null;
                 justCleared = true;
             }
 
-            if (turret.TurretDisabled || !turret.HasAmmo)
+            if (queue.Targets.Count == 0 || turret.TurretDisabled || !turret.HasAmmo)
             {
                 return false;
             }
@@ -555,25 +541,28 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             turret.StartTicking();
         }
 
-        private static void PruneInvalidTargets(VehiclePawn vehicle, DestructionQueue queue)
+        private static void PruneInvalidTargets(VehicleTurret turret, DestructionQueue queue)
         {
-            Map map = vehicle?.Map;
+            var vehicle = turret.vehicle;
+            Map map = vehicle.Map;
             for (int i = queue.Targets.Count - 1; i >= 0; i--)
             {
                 if (!IsTargetAliveAndValid(map, vehicle, queue.Targets[i]))
                 {
+                    Bootstrap.ForgetQueuedTarget(turret, queue.Targets[i]);
                     queue.Targets.RemoveAt(i);
                 }
             }
         }
 
-        private static bool IsTargetAliveAndValid(Map map, VehiclePawn self, Thing th)
+        internal static bool IsTargetAliveAndValid(Map map, VehiclePawn self, Thing th)
         {
-            if (map == null || th == null || th == self || th.Destroyed || !th.Spawned || th.Map != map)
+            if (map == null || th == null || th == self || th.Destroyed || !th.Spawned || !VehicleMapBridge.OnMap(th, map))
             {
                 return false;
             }
-            if (th is Pawn p && (p.Dead || p.Downed))
+            if (th.Map != map && !VehicleMapBridge.IsInteriorEnemy(th, self)) return false;
+            if (th is Pawn p && (p.Dead || p.Downed || !p.HostileTo(self)))
             {
                 return false;
             }
@@ -599,6 +588,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
 
         private static bool HasLineOfSightToThing(Map map, IntVec3 root, Thing th)
         {
+            if (VehicleMapBridge.Active) return VehicleMapBridge.CanSee(root, th, map);
             if (GenSight.LineOfSight(root, th.Position, map, skipFirstCell: true))
             {
                 return true;
@@ -705,7 +695,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                 for (int i = 0; i < q.Targets.Count; i++)
                 {
                     Thing th = q.Targets[i];
-                    if (th == null || th.Destroyed || !th.Spawned || th.Map != vehicle.Map) continue;
+                    if (th == null || th.Destroyed || !th.Spawned || !VehicleMapBridge.OnMap(th, vehicle.Map)) continue;
                     bool isActive = t.targetInfo.HasThing && t.targetInfo.Thing == th;
                     DrawThingOutline(th, y, isActive ? new Color(1.0f, 0.28f, 0.10f, 0.92f) : new Color(1.0f, 0.72f, 0.22f, 0.55f));
                 }

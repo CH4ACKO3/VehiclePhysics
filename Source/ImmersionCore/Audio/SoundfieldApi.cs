@@ -38,7 +38,7 @@ namespace CH4AcKO3.ImmersionCore.Audio
         private static IntVec3 cachedPillCell = IntVec3.Invalid;
         private static string cachedPillText = string.Empty;
 
-        public static bool Enabled { get; set; } = true;
+        public static bool Enabled { get; set; }
 
         public static AcousticProbe ActiveProbe => AcousticFieldSimulator.ActiveProbe;
 
