@@ -2591,7 +2591,7 @@ namespace CH4AcKO3.ImmersionCore.Vfx
 
         private static void SyncViewportEnvFlagsIfNeeded(Map map, CellRect viewRect)
         {
-            if (map == null || viewRect.Width > 118 || viewRect.Height > 118)
+            if (map == null || viewRect.IsEmpty || viewRect.Width > 118 || viewRect.Height > 118)
             {
                 mainEnvW = 0;
                 mainEnvH = 0;
