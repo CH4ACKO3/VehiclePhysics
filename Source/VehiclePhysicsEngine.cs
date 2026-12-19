@@ -2309,7 +2309,12 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                 return true;
             }
             IntVec3 cell = dest.Cell;
-            if (cell.x <= 1 || cell.z <= 1 || cell.x >= vehicle.Map.Size.x - 2 || cell.z >= vehicle.Map.Size.z - 2)
+            // VF pads exit spots inward by the hull size and only leaves the map once the hull touches the edge,
+            // so exit jobs and near-edge destinations must stay with VF (otherwise: endless plan/wait loop).
+            VehicleStatConverter.GetHullHalfExtents(vehicle.VehicleDef, out float hullW, out float hullL);
+            bool exitJob = vehicle.CurJob?.exitMapOnArrival == true;
+            if (ExitRoutingPolicy.ShouldDefer(cell.x, cell.z, vehicle.Map.Size.x, vehicle.Map.Size.z,
+                    Mathf.Max(hullW, hullL), exitJob))
             {
                 return true;
             }
