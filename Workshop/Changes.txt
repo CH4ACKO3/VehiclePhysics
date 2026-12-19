@@ -1,1 +1,1 @@
-v1.0.8 Configure driving and textures per vehicle model. Vehicles keep their destinations when you change drive modes or disable physics. Fixed wheel layouts for Alpha Vehicles, track detection for Snow Crawler and interior alignment during VMF turns. VMF gravships share settings by type. Restored the 1.7 Workshop tag.
+v1.0.9 Fixed vehicles repeatedly replanning instead of leaving the map with a caravan. Fixed a visual effects error when the camera has no valid view.

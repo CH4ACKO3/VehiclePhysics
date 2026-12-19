@@ -2372,7 +2372,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             {
                 return true;
             }
-            if (peMode != PathEndMode.OnCell)
+            if (peMode != PathEndMode.OnCell || vehicle.CurJob?.exitMapOnArrival == true)
             {
                 return true;
             }
@@ -2381,6 +2381,10 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                 return true;
             }
             IntVec3 cell = dest.Cell;
+            // Home-map caravan departures use a travel duty without exitMapOnArrival.
+            var duty = vehicle.mindState?.duty;
+            if (duty?.def == DutyDefOf_Vehicles.TravelOrWaitVehicle && duty.focus.Cell == cell && vehicle.CurJob?.playerForced != true)
+                return true;
             if (cell.x <= 1 || cell.z <= 1 || cell.x >= vehicle.Map.Size.x - 2 || cell.z >= vehicle.Map.Size.z - 2)
             {
                 return true;
