@@ -74,12 +74,20 @@
   <VehiclePhysics_Draw>Renderização de partículas</VehiclePhysics_Draw>
   <VehiclePhysics_PhysicsTab>Condução</VehiclePhysics_PhysicsTab>
   <VehiclePhysics_ControlsTab>Controles</VehiclePhysics_ControlsTab>
-  <VehiclePhysics_FindModel>Pesquisar</VehiclePhysics_FindModel>
-  <VehiclePhysics_TextureTab>Texturas</VehiclePhysics_TextureTab>
+  <VehiclePhysics_VehiclesTab>Veículos</VehiclePhysics_VehiclesTab>
+  <VehiclePhysics_Model>Veículo</VehiclePhysics_Model>
+  <VehiclePhysics_DriveType>Tração</VehiclePhysics_DriveType>
+  <VehiclePhysics_Hull>Textura do veículo</VehiclePhysics_Hull>
+  <VehiclePhysics_FindModel>Veículo ou mod</VehiclePhysics_FindModel>
+  <VehiclePhysics_ModifiedOnly>Só modificados</VehiclePhysics_ModifiedOnly>
+  <VehiclePhysics_Inherit>Herdar do grupo</VehiclePhysics_Inherit>
+  <VehiclePhysics_Inherited>Herdado</VehiclePhysics_Inherited>
+  <VehiclePhysics_AutoDrive>Automático</VehiclePhysics_AutoDrive>
+  <VehiclePhysics_Wheeled>Rodas</VehiclePhysics_Wheeled>
+  <VehiclePhysics_Tracked>Esteiras</VehiclePhysics_Tracked>
+  <VehiclePhysics_DisablePhysics>Desativar física</VehiclePhysics_DisablePhysics>
   <VehiclePhysics_WheelsGroup>Com rodas</VehiclePhysics_WheelsGroup>
   <VehiclePhysics_TracksGroup>Com esteiras</VehiclePhysics_TracksGroup>
-  <VehiclePhysics_Inherit>Restaurar padrão</VehiclePhysics_Inherit>
-  <VehiclePhysics_WheelsAsTracks>Usar direção e rotas de veículos de esteiras nos veículos com rodas</VehiclePhysics_WheelsAsTracks>
   <VehiclePhysics_SmokeTab>Efeitos</VehiclePhysics_SmokeTab>
   <VehiclePhysics_Driving>Física de condução</VehiclePhysics_Driving>
   <VehiclePhysics_Inertia>Inércia e movimento contínuo</VehiclePhysics_Inertia>
@@ -128,7 +136,6 @@
   <VehiclePhysics_Swap>Trocar Shift e Ctrl</VehiclePhysics_Swap>
   <VehiclePhysics_SwapHint>Por padrão Ctrl permite colisões e Shift adiciona pontos à rota. Alt continua sendo velocidade máxima.</VehiclePhysics_SwapHint>
   <VehiclePhysics_TurnRate>Velocidade de giro: {0}°/s</VehiclePhysics_TurnRate>
-  <VehiclePhysics_Hull>Renderização e oclusão do chassi</VehiclePhysics_Hull>
   <VehiclePhysics_Backup>Sem vistas direcionais</VehiclePhysics_Backup>
   <VehiclePhysics_Seam>Tolerância na troca de imagem: {0}°</VehiclePhysics_Seam>
   <VehiclePhysics_Effects>Efeitos de veículos</VehiclePhysics_Effects>

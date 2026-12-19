@@ -101,35 +101,62 @@ namespace CH4AcKO3.VehicleTurretStabilizer
 
     internal static class VehicleStatConverter
     {
-        private static readonly Dictionary<VehicleDef, VehicleDriveType> DriveTypeCache = new();
+        private static readonly Dictionary<VehicleDef, (VehicleDriveType drive, bool singleTrack)> Layouts = new();
 
         public static VehicleDriveType ClassifyDriveType(VehicleDef def)
         {
-            VehicleDriveType drive = NativeDriveType(def);
-            return drive == VehicleDriveType.Wheeled && !IsAircraft(def) && SmoothVehicleMod.Settings.wheelsAsTracks
-                ? VehicleDriveType.Tracked : drive;
+            VehicleDriveType group = NativeDriveType(def);
+            return ResolveDrive(def, group, SmoothVehicleMod.Settings.DriveSetting(def, group));
         }
 
-        public static VehicleDriveType NativeDriveType(VehicleDef def)
+        internal static VehicleDriveType ResolveDrive(VehicleDef def, VehicleDriveType group, DriveMode mode)
         {
-            if (def == null)
-            {
-                return VehicleDriveType.Unsupported;
-            }
-            if (DriveTypeCache.TryGetValue(def, out VehicleDriveType cached))
-            {
-                return cached;
-            }
-
-            VehicleDriveType result = ClassifyInternal(def);
-            DriveTypeCache[def] = result;
-            return result;
+            if (group == VehicleDriveType.Unsupported || mode == DriveMode.Disabled) return VehicleDriveType.Unsupported;
+            // Grounded aircraft keep their landing gear when the wheeled group switches to tracks.
+            if (mode == DriveMode.Auto || IsAircraft(def)) return group;
+            return mode == DriveMode.Tracked ? VehicleDriveType.Tracked : VehicleDriveType.Wheeled;
         }
 
-        public static bool IsTwoWheeler(VehicleDef def)
+        // Passive collision targets still need their mass and dimensions when driving physics is off.
+        internal static VehicleDriveType ProfileDriveType(VehicleDef def)
         {
-            return def != null && def.type == VehicleType.Land && !def.properties.diagonalRotation;
+            var drive = ClassifyDriveType(def);
+            return drive == VehicleDriveType.Unsupported ? NativeDriveType(def) : drive;
         }
+
+        public static VehicleDriveType NativeDriveType(VehicleDef def) => Layout(def).drive;
+
+        public static bool IsTwoWheeler(VehicleDef def) => Layout(def).singleTrack;
+
+        private static (VehicleDriveType drive, bool singleTrack) Layout(VehicleDef def)
+        {
+            if (def == null) return (VehicleDriveType.Unsupported, false);
+            if (Layouts.TryGetValue(def, out var layout)) return layout;
+            var drive = ClassifyInternal(def);
+            layout = (drive, drive == VehicleDriveType.Wheeled && def.type == VehicleType.Land && HasInlineWheels(def));
+            Layouts[def] = layout;
+            return layout;
+        }
+
+        // Four-direction sprites also occur on cars and carts. Only inline wheels leave a single trail.
+        private static bool HasInlineWheels(VehicleDef def)
+        {
+            if (def.components == null) return false;
+            bool inline = false;
+            foreach (var comp in def.components)
+            {
+                string key = comp?.key;
+                if (!ContainsCI(key, "Wheel") || ContainsCI(key, "SteeringWheel")) continue;
+                if (ContainsCI(key, "Left") || ContainsCI(key, "Right") ||
+                    comp.hitbox?.side is VehicleComponentPosition.Left or VehicleComponentPosition.Right) return false;
+                if (ContainsCI(key, "Front") || ContainsCI(key, "Back") || ContainsCI(key, "Rear")) inline = true;
+            }
+            return inline;
+        }
+
+        private static bool IsTrack(string key, string label) =>
+            ContainsCI(key, "Track") || ContainsCI(key, "Sprocket") || ContainsCI(key, "RoadWheel") ||
+            ContainsCI(key, "Tread") || ContainsCI(label, "track") || ContainsCI(label, "tread");
 
         public static bool IsAircraft(VehicleDef def)
         {
@@ -177,30 +204,9 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                 return VehicleDriveType.Wheeled;
             }
 
-            // Include 2-wheel motorcycles/bicycles (diagonalRotation=false) in physics & collision as agile Wheeled vehicles!
-            // (VehicleHeadingEngine keeps their visual rendering in Fixed 4-way mode — no omnidirectional smooth hull.)
-            if (!def.properties.diagonalRotation)
-            {
-                return VehicleDriveType.Wheeled;
-            }
-
             if (def.components != null)
-            {
-                for (int i = 0; i < def.components.Count; i++)
-                {
-                    var comp = def.components[i];
-                    if (comp == null) continue;
-                    string key = comp.key ?? "";
-                    string label = comp.label ?? "";
-                    if (key.IndexOf("Track", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                        key.IndexOf("Sprocket", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                        key.IndexOf("RoadWheel", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                        label.IndexOf("track", StringComparison.OrdinalIgnoreCase) >= 0)
-                    {
-                        return VehicleDriveType.Tracked;
-                    }
-                }
-            }
+                foreach (var comp in def.components)
+                    if (comp != null && IsTrack(comp.key, comp.label)) return VehicleDriveType.Tracked;
 
             // Fallback heuristic by defName if a tracked tank didn't name components with "Track"
             string dn = def.defName ?? "";
@@ -221,7 +227,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
         public static VehiclePhysicsProfile ComputeLiveProfile(VehiclePawn vehicle, VehiclePhysicsBody body = null)
         {
             VehicleDef def = vehicle.VehicleDef;
-            VehicleDriveType driveType = ClassifyDriveType(def);
+            VehicleDriveType driveType = ProfileDriveType(def);
             if (driveType == VehicleDriveType.Unsupported)
             {
                 return default;
@@ -418,10 +424,9 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                               ContainsCI(key, "Bogie") || ContainsCI(key, "Spring") ||
                               ContainsCI(label, "suspension");
 
-                bool isTrackOrWheel = ContainsCI(key, "Track") || ContainsCI(key, "Wheel") ||
+                bool isTrackOrWheel = IsTrack(key, label) || ContainsCI(key, "Wheel") ||
                                       ContainsCI(key, "Tire") || ContainsCI(key, "Tyre") ||
-                                      ContainsCI(key, "Sprocket") || ContainsCI(key, "Axle") ||
-                                      ContainsCI(label, "track") || ContainsCI(label, "wheel") ||
+                                      ContainsCI(key, "Axle") || ContainsCI(label, "wheel") ||
                                       ContainsCI(label, "tire");
                 role = (isPureEngine, isDrivetrain, isSusp, isTrackOrWheel);
                 ComponentRoles.Add((key, label), role);

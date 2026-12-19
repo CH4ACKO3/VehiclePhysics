@@ -1,4 +1,5 @@
 using System.Text;
+using System.Xml.Linq;
 
 using SteamKit2;
 using SteamKit2.Authentication;
@@ -48,13 +49,18 @@ static async Task<int> Run(string[] args)
                 throw new PublisherException("Missing Workshop ID.");
             id = 1;
         }
+        var about = XDocument.Load(Path.Combine(args[1], "VehiclePhysics", "About", "About.xml"));
+        var versions = about.Root?.Element("supportedVersions")?.Elements("li").Select(e => e.Value.Trim()).ToArray();
+        if (versions == null || versions.Length == 0 || versions.Any(string.IsNullOrEmpty))
+            throw new PublisherException("Missing supported RimWorld versions.");
+        string[] tags = ["Mod", .. versions];
         var descriptions = new List<Description>();
         foreach (var (code, language) in new[] { ("en", 0), ("zh-CN", 6), ("zh-TW", 7) })
         {
             var text = File.ReadAllText(Path.Combine(args[1], "Workshop", code + ".bbcode")).Trim();
             if (text.Length == 0 || Encoding.UTF8.GetByteCount(text) >= 8000)
                 throw new PublisherException("Invalid Workshop description.");
-            descriptions.Add(new(language, text));
+            descriptions.Add(new(language, text, tags));
         }
         if (args[0] == "validate")
         {
@@ -66,7 +72,8 @@ static async Task<int> Run(string[] args)
                 ProtoBuf.Serializer.Serialize(stream, request);
                 stream.Position = 0;
                 var copy = ProtoBuf.Serializer.Deserialize<CPublishedFile_Update_Request>(stream);
-                if (copy.language != item.Language || copy.file_description != item.Text || copy.publishedfileid != id)
+                if (copy.language != item.Language || copy.file_description != item.Text || copy.publishedfileid != id ||
+                    !copy.tags.SequenceEqual(tags))
                     throw new PublisherException("Localized request serialization failed.");
             }
 
@@ -100,23 +107,26 @@ static async Task<int> Run(string[] args)
         for (var i = 0; i < descriptions.Count; i++)
         {
             var item = descriptions[i];
-            if (previous[i].title != "Vehicle Physics" || Normalize(previous[i].file_description) != Normalize(item.Text))
+            var request = CreateUpdate(id, item, previous[i]);
+            bool TagsMatch(PublishedFileDetails file) => file.tags.Select(t => t.tag).ToHashSet().SetEquals(request.tags);
+            if (previous[i].title != "Vehicle Physics" || Normalize(previous[i].file_description) != Normalize(item.Text) ||
+                !TagsMatch(previous[i]))
             {
-                var update = await service.Update(CreateUpdate(id, item, previous[i]));
+                var update = await service.Update(request);
                 if (update.Result != EResult.OK) throw new PublisherException($"Description update rejected for language {item.Language}: {update.Result}.");
             }
             PublishedFileDetails after = previous[i];
             for (var attempt = 0; attempt < 5; attempt++)
             {
                 after = await Read(id, service, item.Language, live.Client.SteamID!.ConvertToUInt64());
-                if (Normalize(after.file_description) == Normalize(item.Text)) break;
+                if (Normalize(after.file_description) == Normalize(item.Text) && TagsMatch(after)) break;
                 await Task.Delay(2000);
             }
             if (after.language != item.Language || Normalize(after.file_description) != Normalize(item.Text) ||
                 after.title != "Vehicle Physics" || after.visibility != previous[i].visibility ||
-                !after.tags.Select(t => t.tag).Order().SequenceEqual(previous[i].tags.Select(t => t.tag).Order()))
+                !TagsMatch(after))
                 throw new PublisherException($"Post-update verification failed for language {item.Language}; inspect Workshop before retrying.");
-            Console.WriteLine($"Verified Workshop description: {item.Language}.");
+            Console.WriteLine($"Verified Workshop tags and description: {item.Language}.");
         }
         return 0;
     }
@@ -139,8 +149,10 @@ static CPublishedFile_Update_Request CreateUpdate(ulong id, Description item, Pu
     {
         request.title = "Vehicle Physics";
         request.visibility = previous.visibility;
-        request.tags.AddRange(previous.tags.Select(t => t.tag));
     }
+    // Keep community tags, but take supported game versions only from About.xml.
+    var retained = previous?.tags.Select(t => t.tag).Where(tag => !Version.TryParse(tag, out _)) ?? [];
+    request.tags.AddRange(retained.Concat(item.Tags).Distinct());
     return request;
 }
 static async Task<PublishedFileDetails> Read(ulong id, PublishedFile service, int language, ulong owner)
@@ -156,7 +168,7 @@ static async Task<PublishedFileDetails> Read(ulong id, PublishedFile service, in
         throw new PublisherException("Workshop identity/ownership check failed.");
     return item;
 }
-sealed record Description(int Language, string Text);
+sealed record Description(int Language, string Text, string[] Tags);
 sealed class Session : IDisposable
 {
     public SteamClient Client { get; } = new();

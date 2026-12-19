@@ -74,12 +74,20 @@
   <VehiclePhysics_Draw>粒子/光斑網格提交</VehiclePhysics_Draw>
   <VehiclePhysics_PhysicsTab>駕駛</VehiclePhysics_PhysicsTab>
   <VehiclePhysics_ControlsTab>炮塔與控制</VehiclePhysics_ControlsTab>
-  <VehiclePhysics_FindModel>搜尋車型</VehiclePhysics_FindModel>
-  <VehiclePhysics_TextureTab>貼圖</VehiclePhysics_TextureTab>
+  <VehiclePhysics_VehiclesTab>載具設定</VehiclePhysics_VehiclesTab>
+  <VehiclePhysics_Model>車型</VehiclePhysics_Model>
+  <VehiclePhysics_DriveType>驅動類型</VehiclePhysics_DriveType>
+  <VehiclePhysics_Hull>貼圖模式</VehiclePhysics_Hull>
+  <VehiclePhysics_FindModel>搜尋車型或模組</VehiclePhysics_FindModel>
+  <VehiclePhysics_ModifiedOnly>僅顯示已修改</VehiclePhysics_ModifiedOnly>
+  <VehiclePhysics_Inherit>繼承群組設定</VehiclePhysics_Inherit>
+  <VehiclePhysics_Inherited>繼承</VehiclePhysics_Inherited>
+  <VehiclePhysics_AutoDrive>自動辨識</VehiclePhysics_AutoDrive>
+  <VehiclePhysics_Wheeled>輪式</VehiclePhysics_Wheeled>
+  <VehiclePhysics_Tracked>履帶式</VehiclePhysics_Tracked>
+  <VehiclePhysics_DisablePhysics>停用物理</VehiclePhysics_DisablePhysics>
   <VehiclePhysics_WheelsGroup>輪式載具</VehiclePhysics_WheelsGroup>
   <VehiclePhysics_TracksGroup>履帶載具</VehiclePhysics_TracksGroup>
-  <VehiclePhysics_Inherit>恢復預設</VehiclePhysics_Inherit>
-  <VehiclePhysics_WheelsAsTracks>輪式載具使用履帶式尋路和操控</VehiclePhysics_WheelsAsTracks>
   <VehiclePhysics_SmokeTab>特效</VehiclePhysics_SmokeTab>
   <VehiclePhysics_Driving>運動學與駕駛物理</VehiclePhysics_Driving>
   <VehiclePhysics_Inertia>啟用陸地載具慣性與連續運動學引擎</VehiclePhysics_Inertia>
@@ -128,7 +136,6 @@
   <VehiclePhysics_Swap>對調 Shift 與 Ctrl 快捷鍵功能</VehiclePhysics_Swap>
   <VehiclePhysics_SwapHint>預設 Ctrl=強行碰撞 / Shift=路徑佇列 / Alt=全速（自動包含碰撞）；勾選後改為 Shift=強行碰撞 / Ctrl=路徑佇列。</VehiclePhysics_SwapHint>
   <VehiclePhysics_TurnRate>平滑轉向速度: {0} deg/s</VehiclePhysics_TurnRate>
-  <VehiclePhysics_Hull>車體貼圖</VehiclePhysics_Hull>
   <VehiclePhysics_Backup>缺少多向貼圖時</VehiclePhysics_Backup>
   <VehiclePhysics_Seam>切換朝向的緩衝角度  {0}°</VehiclePhysics_Seam>
   <VehiclePhysics_Effects>載具特效</VehiclePhysics_Effects>

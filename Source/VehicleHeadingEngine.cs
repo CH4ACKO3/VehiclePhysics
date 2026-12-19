@@ -34,6 +34,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
         public float SelectedTexAngle;
         public float ResidualRotation;
         public float VisualHeadingSnapshot;
+        public bool SouthDeck;
     }
 
     /// <summary>
@@ -76,30 +77,61 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             }
         }
 
+        private static Func<VehiclePawn, Rot8, Vector3> mapOffset;
+
         internal static void PatchVehicleMapAngle(Harmony harmony)
         {
             var utility = AccessTools.TypeByName("VehicleMapFramework.VehicleMapUtility");
             if (utility == null) return;
             var angle = AccessTools.Method(utility, "get_FullAngle", new[] { typeof(VehiclePawn) });
-            if (angle?.ReturnType == typeof(float) && angle.IsStatic)
-                harmony.Patch(angle, postfix: new HarmonyMethod(typeof(VehicleHeadingEngine), nameof(AlignVehicleMap)));
+            if (angle?.ReturnType != typeof(float) || !angle.IsStatic) return;
+            harmony.Patch(angle, postfix: new HarmonyMethod(typeof(VehicleHeadingEngine), nameof(AlignVehicleMap)));
+
+            var carrier = AccessTools.TypeByName("VehicleMapFramework.VehiclePawnWithMap");
+            if (carrier == null) return;
+            var offset = AccessTools.Method(utility, "OffsetFor", new[] { carrier });
+            var directional = AccessTools.Method(utility, "OffsetFor", new[] { carrier, typeof(Rot8) });
+            if (offset?.ReturnType != typeof(Vector3) || directional?.ReturnType != typeof(Vector3) ||
+                !offset.IsStatic || !directional.IsStatic) return;
+            var pawn = Expression.Parameter(typeof(VehiclePawn));
+            var rot = Expression.Parameter(typeof(Rot8));
+            mapOffset = Expression.Lambda<Func<VehiclePawn, Rot8, Vector3>>(
+                Expression.Call(directional, Expression.Convert(pawn, carrier), rot), pawn, rot).Compile();
+            harmony.Patch(offset, prefix: new HarmonyMethod(typeof(VehicleHeadingEngine), nameof(AlignMapOffset)));
+        }
+
+        // VMF's directional offsets belong to the source sprite, not the nearest logical Rot8.
+        private static bool AlignMapOffset(VehiclePawn __0, ref Vector3 __result)
+        {
+            if (!__0.Spawned || !States.TryGetValue(__0, out var state) || !state.Initialized ||
+                !TryMapHeading(__0, state, out float heading)) return true;
+            Rot8 source = state.ActiveMode == HullRenderMode.NearestRotate
+                ? new Rot8(Mathf.Clamp(state.SelectedIndex, 0, 3))
+                : state.SouthDeck ? Rot8.South : Rot8.North;
+            __result = mapOffset(__0, source).RotatedBy(heading + __0.Transform.rotation - source.AsAngle);
+            return false;
         }
 
         private static void AlignVehicleMap(VehiclePawn __0, ref float __result)
         {
             if (!__0.Spawned) return;
-            bool ready = States.TryGetValue(__0, out var state) && state.Initialized;
-            if (ready && state.ActiveMode == HullRenderMode.Fixed) return;
+            States.TryGetValue(__0, out var state);
+            if (TryMapHeading(__0, state, out float heading))
+                __result = ClampAngle360(__result + (heading - __0.FullRotation.AsAngle));
+        }
+
+        private static bool TryMapHeading(VehiclePawn vehicle, HullHeadingState state, out float heading)
+        {
+            bool ready = state?.Initialized == true;
+            heading = 0f;
+            if (ready && state.ActiveMode == HullRenderMode.Fixed) return false;
 
             // Several simulation ticks can run between render snapshots.
-            float heading;
-            if (!UnityData.IsInMainThread || !VehiclePhysicsEngine.TryGetContinuousPose(__0, out _, out heading, out _))
-            {
-                if (!ready || __0.Map != Find.CurrentMap) return;
-                heading = state.VisualHeadingSnapshot;
-            }
-            else if (!ready && ResolveRenderMode(__0, out _) == HullRenderMode.Fixed) return;
-            __result = ClampAngle360(__result + (heading - __0.FullRotation.AsAngle));
+            if (UnityData.IsInMainThread && VehiclePhysicsEngine.TryGetContinuousPose(vehicle, out _, out heading, out _))
+                return ready || ResolveRenderMode(vehicle, out _) != HullRenderMode.Fixed;
+            if (!ready || vehicle.Map != Find.CurrentMap) return false;
+            heading = state.VisualHeadingSnapshot;
+            return true;
         }
 
         public static HullHeadingState GetState(VehiclePawn vehicle)
@@ -204,9 +236,10 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                 return;
             }
 
+            state.SouthDeck = false;
             if (mode == HullRenderMode.RealtimeAffine25D)
             {
-                SmoothHullRenderer.EnsureRealtimeAffineGeometryMainThread(vehicle, buildContours: true);
+                state.SouthDeck = SmoothHullRenderer.EnsureRealtimeAffineGeometryMainThread(vehicle, buildContours: true)?.UseSouthTopDeck == true;
             }
             else
             {

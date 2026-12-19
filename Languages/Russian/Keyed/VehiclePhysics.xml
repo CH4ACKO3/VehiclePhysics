@@ -74,12 +74,20 @@
   <VehiclePhysics_Draw>Отрисовка частиц</VehiclePhysics_Draw>
   <VehiclePhysics_PhysicsTab>Вождение</VehiclePhysics_PhysicsTab>
   <VehiclePhysics_ControlsTab>Управление</VehiclePhysics_ControlsTab>
-  <VehiclePhysics_FindModel>Поиск</VehiclePhysics_FindModel>
-  <VehiclePhysics_TextureTab>Текстуры</VehiclePhysics_TextureTab>
+  <VehiclePhysics_VehiclesTab>Транспорт</VehiclePhysics_VehiclesTab>
+  <VehiclePhysics_Model>Модель</VehiclePhysics_Model>
+  <VehiclePhysics_DriveType>Тип привода</VehiclePhysics_DriveType>
+  <VehiclePhysics_Hull>Отрисовка корпуса</VehiclePhysics_Hull>
+  <VehiclePhysics_FindModel>Модель или мод</VehiclePhysics_FindModel>
+  <VehiclePhysics_ModifiedOnly>Только изменённые</VehiclePhysics_ModifiedOnly>
+  <VehiclePhysics_Inherit>Как у группы</VehiclePhysics_Inherit>
+  <VehiclePhysics_Inherited>Группа</VehiclePhysics_Inherited>
+  <VehiclePhysics_AutoDrive>Автоопределение</VehiclePhysics_AutoDrive>
+  <VehiclePhysics_Wheeled>Колёса</VehiclePhysics_Wheeled>
+  <VehiclePhysics_Tracked>Гусеницы</VehiclePhysics_Tracked>
+  <VehiclePhysics_DisablePhysics>Отключить физику</VehiclePhysics_DisablePhysics>
   <VehiclePhysics_WheelsGroup>Колёсные</VehiclePhysics_WheelsGroup>
   <VehiclePhysics_TracksGroup>Гусеничные</VehiclePhysics_TracksGroup>
-  <VehiclePhysics_Inherit>По умолчанию</VehiclePhysics_Inherit>
-  <VehiclePhysics_WheelsAsTracks>Использовать управление и поиск пути гусеничной техники для колёсной</VehiclePhysics_WheelsAsTracks>
   <VehiclePhysics_SmokeTab>Эффекты</VehiclePhysics_SmokeTab>
   <VehiclePhysics_Driving>Физика движения</VehiclePhysics_Driving>
   <VehiclePhysics_Inertia>Инерция и плавное движение</VehiclePhysics_Inertia>
@@ -128,7 +136,6 @@
   <VehiclePhysics_Swap>Поменять Shift и Ctrl местами</VehiclePhysics_Swap>
   <VehiclePhysics_SwapHint>По умолчанию Ctrl разрешает столкновения, Shift добавляет точки пути. Alt по-прежнему включает полный ход.</VehiclePhysics_SwapHint>
   <VehiclePhysics_TurnRate>Скорость поворота: {0}°/с</VehiclePhysics_TurnRate>
-  <VehiclePhysics_Hull>Отрисовка и перекрытие</VehiclePhysics_Hull>
   <VehiclePhysics_Backup>Нет нужного ракурса</VehiclePhysics_Backup>
   <VehiclePhysics_Seam>Допуск смены спрайта: {0}°</VehiclePhysics_Seam>
   <VehiclePhysics_Effects>Эффекты машин</VehiclePhysics_Effects>

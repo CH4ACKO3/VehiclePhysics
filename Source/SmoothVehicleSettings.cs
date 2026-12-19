@@ -53,15 +53,80 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             Friendly(vehicle, target) ? friendlyBuilding : otherBuilding;
     }
 
+    internal enum DriveMode { Auto, Wheeled, Tracked, Disabled }
+
     public class SmoothVehicleSettings : ModSettings
     {
-        public bool wheelsAsTracks;
+        private DriveMode wheeledDrive, trackedDrive;
+        private Dictionary<string, DriveMode> driveModes = new();
+
+        internal DriveMode DriveSetting(VehicleDef def, VehicleDriveType group)
+        {
+            if (group == VehicleDriveType.Unsupported) return DriveMode.Disabled;
+            if (def != null && driveModes.Count != 0 &&
+                driveModes.TryGetValue(VehicleMapBridge.SettingsModel(def).defName, out var mode)) return mode;
+            return group == VehicleDriveType.Wheeled ? wheeledDrive : trackedDrive;
+        }
+
+        internal bool HasDriveOverride(VehicleDef def) => driveModes.ContainsKey(VehicleMapBridge.SettingsModel(def).defName);
+
+        internal void SetDrive(VehicleDef def, VehicleDriveType group, DriveMode? value)
+        {
+            def = VehicleMapBridge.SettingsModel(def);
+            DriveMode before = DriveSetting(def, group);
+            if (def != null)
+            {
+                if (value.HasValue) driveModes[def.defName] = value.Value;
+                else driveModes.Remove(def.defName);
+            }
+            else if (group == VehicleDriveType.Wheeled) wheeledDrive = value ?? DriveMode.Auto;
+            else trackedDrive = value ?? DriveMode.Auto;
+
+            DriveMode after = DriveSetting(def, group);
+            if (!enablePhysicsEngine || before == after) return;
+            VehiclePhysicsEngine.OnPhysicsEnabledChanged(after != DriveMode.Disabled, candidate =>
+                (def != null ? VehicleMapBridge.SettingsModel(candidate) == def :
+                    VehicleStatConverter.NativeDriveType(candidate) == group && !HasDriveOverride(candidate)) &&
+                VehicleStatConverter.ResolveDrive(candidate, group, before) != VehicleStatConverter.ResolveDrive(candidate, group, after),
+                before != DriveMode.Disabled && after != DriveMode.Disabled);
+        }
+
+        internal void ResetModel(VehicleDef def)
+        {
+            def = VehicleMapBridge.SettingsModel(def);
+            vehicleModes.Remove(def.defName);
+            SetDrive(def, VehicleStatConverter.NativeDriveType(def), null);
+        }
+
+        private void ExposeDriveSettings()
+        {
+            bool wheelsAsTracks = false, wheelsEnabled = true, tracksEnabled = true;
+            Dictionary<string, bool> oldOverrides = null;
+            if (Scribe.mode == LoadSaveMode.LoadingVars)
+            {
+                Scribe_Values.Look(ref wheelsAsTracks, "wheelsAsTracks", false);
+                Scribe_Values.Look(ref wheelsEnabled, "wheeledPhysics", true);
+                Scribe_Values.Look(ref tracksEnabled, "trackedPhysics", true);
+                Scribe_Collections.Look(ref oldOverrides, "vehiclePhysics", LookMode.Value, LookMode.Value);
+            }
+
+            DriveMode oldDrive = wheelsAsTracks ? DriveMode.Tracked : DriveMode.Auto;
+            Scribe_Values.Look(ref wheeledDrive, "wheeledDrive", wheelsEnabled ? oldDrive : DriveMode.Disabled);
+            Scribe_Values.Look(ref trackedDrive, "trackedDrive", tracksEnabled ? DriveMode.Auto : DriveMode.Disabled);
+            Scribe_Collections.Look(ref driveModes, "driveModes", LookMode.Value, LookMode.Value);
+            driveModes ??= new();
+            if (oldOverrides != null)
+                foreach (var pair in oldOverrides)
+                    driveModes.TryAdd(pair.Key, pair.Value ? oldDrive : DriveMode.Disabled);
+        }
+
         public HullRenderMode wheeledMode = HullRenderMode.TopDown360;
         public Dictionary<string, HullRenderMode> vehicleModes = new();
 
         public HullRenderMode HullMode(VehicleDef def)
         {
-            if (vehicleModes.TryGetValue(def.defName, out HullRenderMode mode)) return mode;
+            if (vehicleModes.Count != 0 &&
+                vehicleModes.TryGetValue(VehicleMapBridge.SettingsModel(def).defName, out HullRenderMode mode)) return mode;
             return def.GetModExtension<SmoothVehicleExtension>()?.renderMode ??
                 (VehicleStatConverter.NativeDriveType(def) == VehicleDriveType.Wheeled ? wheeledMode : defaultRenderMode);
         }
@@ -97,7 +162,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
 
         public override void ExposeData()
         {
-            Scribe_Values.Look(ref wheelsAsTracks, "wheelsAsTracks", false);
+            ExposeDriveSettings();
             Scribe_Values.Look(ref wheeledMode, "wheeledMode", HullRenderMode.TopDown360);
             Scribe_Collections.Look(ref vehicleModes, "vehicleModes", LookMode.Value, LookMode.Value);
             vehicleModes ??= new();
@@ -149,7 +214,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
         private int activeTab;
 
         private static readonly string[] TabLabels = { "VehiclePhysics_PhysicsTab", "VehiclePhysics_ControlsTab",
-            "VehiclePhysics_ImpactTab", "VehiclePhysics_TextureTab", "VehiclePhysics_SmokeTab" };
+            "VehiclePhysics_ImpactTab", "VehiclePhysics_VehiclesTab", "VehiclePhysics_SmokeTab" };
 
         public SmoothVehicleMod(ModContentPack content) : base(content)
         {
@@ -208,7 +273,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             }
             else if (activeTab == 3)
             {
-                DrawTextureTab(listing);
+                DrawVehiclesTab(listing);
             }
             else
             {
@@ -258,7 +323,6 @@ namespace CH4AcKO3.VehicleTurretStabilizer
         private static void DrawPhysicsTab(Listing_Standard listing)
         {
             DrawSectionHeader(listing, "VehiclePhysics_Driving".TranslateSimple());
-            listing.CheckboxLabeled("VehiclePhysics_WheelsAsTracks".TranslateSimple(), ref Settings.wheelsAsTracks);
             bool prevPhysics = Settings.enablePhysicsEngine;
             listing.CheckboxLabeled(
                 "VehiclePhysics_Inertia".TranslateSimple(),
@@ -286,7 +350,6 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                 "VehiclePhysics_GripHint".TranslateSimple());
             listing.Label("VehiclePhysics_GroundFriction".TranslateSimple() + "  " + Settings.groundFriction.ToStringPercent());
             Settings.groundFriction = Mathf.Round(listing.Slider(Settings.groundFriction, 0.5f, 3f) * 20f) / 20f;
-
         }
 
         private static void DrawCollisionTab(Listing_Standard listing)
@@ -369,52 +432,191 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             Settings.baseTurnRateDegPerSec = listing.Slider(Settings.baseTurnRateDegPerSec, 60f, 360f);
         }
 
-        private List<VehicleDef> models;
+        private List<IGrouping<ModContentPack, VehicleDef>> modelGroups;
+        private readonly HashSet<ModContentPack> expandedMods = new();
+        private readonly HashSet<ModContentPack> collapsedMatches = new();
+        private readonly List<VehicleDef> matchingModels = new();
         private string modelFilter = "";
+        private bool modifiedOnly;
 
-        private void DrawTextureTab(Listing_Standard listing)
+        public override void WriteSettings()
         {
-            DrawSectionHeader(listing, "VehiclePhysics_Hull".TranslateSimple());
-            DrawMode(listing, "VehiclePhysics_WheelsGroup".TranslateSimple(), Settings.wheeledMode, null, VehicleDriveType.Wheeled);
-            DrawMode(listing, "VehiclePhysics_TracksGroup".TranslateSimple(), Settings.defaultRenderMode, null, VehicleDriveType.Tracked);
+            base.WriteSettings();
+            expandedMods.Clear();
+            collapsedMatches.Clear();
+            modelFilter = "";
+            modifiedOnly = false;
+            if (activeTab == 3) settingsScrollPos = Vector2.zero;
+        }
+
+        private void DrawVehiclesTab(Listing_Standard listing)
+        {
+            Rect search = listing.GetRect(34f);
+            Widgets.Label(search.LeftPart(0.22f), "VehiclePhysics_FindModel".TranslateSimple());
+            string previousFilter = modelFilter;
+            bool previousModifiedOnly = modifiedOnly;
+            modelFilter = Widgets.TextField(new Rect(search.x + search.width * 0.22f, search.y, search.width * 0.47f, 30f), modelFilter);
+            Widgets.CheckboxLabeled(search.RightPart(0.29f), "VehiclePhysics_ModifiedOnly".TranslateSimple(), ref modifiedOnly);
+            if (previousFilter != modelFilter || previousModifiedOnly != modifiedOnly)
+            {
+                collapsedMatches.Clear();
+                settingsScrollPos = Vector2.zero;
+            }
             listing.GapLine();
-            DrawMode(listing, "VehiclePhysics_Backup".TranslateSimple(), Settings.fallbackRenderMode, null, VehicleDriveType.Unsupported);
-            listing.Gap(6f);
+            DrawVehicleRow(listing, "VehiclePhysics_Model".TranslateSimple(), VehicleDriveType.Unsupported, null);
+            DrawVehicleRow(listing, "VehiclePhysics_WheelsGroup".TranslateSimple(), VehicleDriveType.Wheeled, null);
+            DrawVehicleRow(listing, "VehiclePhysics_TracksGroup".TranslateSimple(), VehicleDriveType.Tracked, null);
+            listing.GapLine();
+
+            modelGroups ??= DefDatabase<VehicleDef>.AllDefsListForReading
+                .Where(def => VehicleMapBridge.SettingsModel(def) == def &&
+                    VehicleStatConverter.NativeDriveType(def) != VehicleDriveType.Unsupported)
+                .OrderBy(def => def.label).ThenBy(def => def.defName)
+                .GroupBy(def => def.modContentPack).OrderBy(group => group.Key?.Name).ToList();
+            bool filtering = modifiedOnly || !modelFilter.NullOrEmpty();
+            foreach (var group in modelGroups)
+            {
+                ModContentPack mod = group.Key;
+                bool matchMod = modelFilter.NullOrEmpty() || Matches(mod?.Name) || Matches(mod?.PackageId);
+                matchingModels.Clear();
+                foreach (VehicleDef def in group)
+                {
+                    if (modifiedOnly && !Settings.HasDriveOverride(def) && !Settings.vehicleModes.ContainsKey(def.defName)) continue;
+                    if (matchMod || Matches(def.defName) || Matches(def.label)) matchingModels.Add(def);
+                }
+                if (matchingModels.Count == 0 || !DrawModHeader(listing, mod, matchingModels.Count, filtering)) continue;
+                foreach (VehicleDef def in matchingModels)
+                    DrawVehicleRow(listing, def.LabelCap, VehicleStatConverter.NativeDriveType(def), def);
+            }
+
+            listing.GapLine();
+            Rect fallback = listing.GetRect(34f);
+            Widgets.Label(fallback.LeftPart(0.46f), "VehiclePhysics_Backup".TranslateSimple());
+            DrawHullButton(fallback.RightPart(0.53f), null, VehicleDriveType.Unsupported, Settings.fallbackRenderMode);
             listing.Label(string.Format("VehiclePhysics_Seam".TranslateSimple(), Settings.seamHysteresisDeg.ToString("F1")));
             Settings.seamHysteresisDeg = listing.Slider(Settings.seamHysteresisDeg, 0f, 10f);
+        }
 
-            listing.GapLine();
-            Rect search = listing.GetRect(32f);
-            Widgets.Label(search.LeftPart(0.18f), "VehiclePhysics_FindModel".TranslateSimple());
-            modelFilter = Widgets.TextField(search.RightPart(0.82f), modelFilter);
-            models ??= DefDatabase<VehicleDef>.AllDefsListForReading
-                .Where(VehicleHeadingEngine.CanConfigureHull)
-                .OrderBy(def => def.label).ThenBy(def => def.defName).ToList();
-            foreach (VehicleDef def in models)
+        private bool DrawModHeader(Listing_Standard listing, ModContentPack mod, int count, bool filtering)
+        {
+            // Filtering starts expanded and leaves the unfiltered list untouched.
+            var toggled = filtering ? collapsedMatches : expandedMods;
+            bool expanded = filtering ? !toggled.Contains(mod) : toggled.Contains(mod);
+            Rect row = listing.GetRect(32f);
+            Widgets.DrawLightHighlight(row);
+            Widgets.DrawHighlightIfMouseover(row);
+            GUI.DrawTexture(new Rect(row.x + 6f, row.y + 8f, 16f, 16f), expanded ? TexButton.Collapse : TexButton.Reveal);
+            string name = mod?.Name ?? "RimWorld";
+            Rect title = new Rect(row.x + 30f, row.y, row.width - 90f, row.height);
+            var old = Text.Anchor;
+            Text.Anchor = TextAnchor.MiddleLeft;
+            Widgets.Label(title, name.Truncate(title.width));
+            Text.Anchor = TextAnchor.MiddleRight;
+            Widgets.Label(row.ContractedBy(6f, 0f), count.ToString());
+            Text.Anchor = old;
+            TooltipHandler.TipRegion(row, name + "\n" + mod?.PackageId);
+            if (Widgets.ButtonInvisible(row))
             {
-                if (!modelFilter.NullOrEmpty() &&
-                    def.defName.IndexOf(modelFilter, System.StringComparison.OrdinalIgnoreCase) < 0 &&
-                    (def.label ?? "").IndexOf(modelFilter, System.StringComparison.OrdinalIgnoreCase) < 0) continue;
-                DrawMode(listing, def.LabelCap, Settings.HullMode(def), def, VehicleStatConverter.NativeDriveType(def));
+                if (!toggled.Add(mod)) toggled.Remove(mod);
+                expanded = !expanded;
+            }
+            listing.Gap(3f);
+            return expanded;
+        }
+
+        private bool Matches(string text) => text?.IndexOf(modelFilter, System.StringComparison.OrdinalIgnoreCase) >= 0;
+
+        private static void DrawVehicleRow(Listing_Standard listing, string label, VehicleDriveType group, VehicleDef def)
+        {
+            Rect row = listing.GetRect(34f);
+            float width = row.width - 88f;
+            Rect name = new Rect(row.x, row.y + 4f, width * 0.30f - 6f, 26f);
+            Rect drive = new Rect(row.x + width * 0.30f, row.y, width * 0.32f - 6f, 30f);
+            Rect hull = new Rect(row.x + width * 0.62f, row.y, width * 0.38f - 6f, 30f);
+            Widgets.Label(name, label.Truncate(name.width));
+            if (group == VehicleDriveType.Unsupported)
+            {
+                var old = Text.Anchor;
+                Text.Anchor = TextAnchor.MiddleCenter;
+                Widgets.Label(drive, "VehiclePhysics_DriveType".TranslateSimple());
+                Widgets.Label(hull, "VehiclePhysics_Hull".TranslateSimple());
+                Text.Anchor = old;
+                return;
+            }
+
+            if (def != null)
+                TooltipHandler.TipRegion(name, label + "\n" + def.modContentPack?.Name + "\n" + def.defName);
+            DrawDriveButton(drive, def, group);
+            if (def == null || VehicleHeadingEngine.CanConfigureHull(def))
+            {
+                HullRenderMode mode = def != null ? Settings.HullMode(def) :
+                    group == VehicleDriveType.Wheeled ? Settings.wheeledMode : Settings.defaultRenderMode;
+                DrawHullButton(hull, def, group, mode);
+            }
+            else
+            {
+                var old = Text.Anchor;
+                Text.Anchor = TextAnchor.MiddleCenter;
+                Widgets.Label(hull, ModeLabel(HullRenderMode.Fixed));
+                Text.Anchor = old;
+            }
+
+            Rect reset = new Rect(row.xMax - 88f, row.y, 88f, 30f);
+            bool wheels = group == VehicleDriveType.Wheeled;
+            bool modified = def != null
+                ? Settings.HasDriveOverride(def) || Settings.vehicleModes.ContainsKey(def.defName)
+                : Settings.DriveSetting(null, group) != DriveMode.Auto || (wheels
+                    ? Settings.wheeledMode != HullRenderMode.TopDown360
+                    : Settings.defaultRenderMode != HullRenderMode.RealtimeAffine25D);
+            if (!modified || !Widgets.ButtonText(reset, "Reset".TranslateSimple().Truncate(reset.width - 8f))) return;
+            if (def != null) Settings.ResetModel(def);
+            else
+            {
+                Settings.SetDrive(null, group, DriveMode.Auto);
+                if (wheels) Settings.wheeledMode = HullRenderMode.TopDown360;
+                else Settings.defaultRenderMode = HullRenderMode.RealtimeAffine25D;
             }
         }
 
-        private static void DrawMode(Listing_Standard listing, string label, HullRenderMode mode, VehicleDef def, VehicleDriveType drive)
+        private static bool ModeButton(Rect rect, string text, bool inherited)
         {
-            Rect row = listing.GetRect(34f);
-            float split = row.width * 0.39f;
-            Rect name = new Rect(row.x, row.y + 4f, split - 6f, 26f);
-            Widgets.Label(name, label.Truncate(name.width));
-            string current = ModeLabel(mode);
+            if (inherited) text = "VehiclePhysics_Inherited".TranslateSimple() + " · " + text;
+            TooltipHandler.TipRegion(rect, text);
+            return Widgets.ButtonText(rect, text.Truncate(rect.width - 34f) + "  ▾");
+        }
+
+        private static string DriveLabel(DriveMode mode) => mode switch
+        {
+            DriveMode.Wheeled => "VehiclePhysics_Wheeled".TranslateSimple(),
+            DriveMode.Tracked => "VehiclePhysics_Tracked".TranslateSimple(),
+            DriveMode.Disabled => "VehiclePhysics_DisablePhysics".TranslateSimple(),
+            _ => "VehiclePhysics_AutoDrive".TranslateSimple()
+        };
+
+        private static void DrawDriveButton(Rect rect, VehicleDef def, VehicleDriveType group)
+        {
+            DriveMode mode = Settings.DriveSetting(def, group);
+            bool inherited = def != null && !Settings.HasDriveOverride(def);
+            string current = DriveLabel(mode);
+            if (mode != DriveMode.Disabled && (inherited || def == null || (mode == DriveMode.Tracked && VehicleStatConverter.IsAircraft(def))))
+                current = DriveLabel(VehicleStatConverter.ResolveDrive(def, group, mode) == VehicleDriveType.Tracked
+                    ? DriveMode.Tracked : DriveMode.Wheeled);
+            if (!ModeButton(rect, current, inherited)) return;
+
+            var options = new List<FloatMenuOption>();
             if (def != null)
+                options.Add(new FloatMenuOption("VehiclePhysics_Inherit".TranslateSimple(), () => Settings.SetDrive(def, group, null)));
+            foreach (DriveMode choice in System.Enum.GetValues(typeof(DriveMode)))
             {
-                string group = (drive == VehicleDriveType.Wheeled ? "VehiclePhysics_WheelsGroup" : "VehiclePhysics_TracksGroup").TranslateSimple();
-                TooltipHandler.TipRegion(name, label + " (" + group + ")\n" + def.defName);
-                if (!Settings.vehicleModes.ContainsKey(def.defName)) current = group + " · " + current;
+                if (VehicleStatConverter.IsAircraft(def) && choice is DriveMode.Tracked or DriveMode.Wheeled) continue;
+                options.Add(new FloatMenuOption(DriveLabel(choice), () => Settings.SetDrive(def, group, choice)));
             }
-            Rect button = new Rect(row.x + split, row.y, row.width - split, 30f);
-            TooltipHandler.TipRegion(button, current);
-            if (!Widgets.ButtonText(button, current.Truncate(button.width - 36f) + "  ▾")) return;
+            Find.WindowStack.Add(new FloatMenu(options));
+        }
+
+        private static void DrawHullButton(Rect rect, VehicleDef def, VehicleDriveType drive, HullRenderMode mode)
+        {
+            if (!ModeButton(rect, ModeLabel(mode), def != null && !Settings.vehicleModes.ContainsKey(def.defName))) return;
 
             var options = new List<FloatMenuOption>();
             if (def != null)

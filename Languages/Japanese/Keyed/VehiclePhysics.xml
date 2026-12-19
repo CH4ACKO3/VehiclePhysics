@@ -74,12 +74,20 @@
   <VehiclePhysics_Draw>粒子描画</VehiclePhysics_Draw>
   <VehiclePhysics_PhysicsTab>運転</VehiclePhysics_PhysicsTab>
   <VehiclePhysics_ControlsTab>砲塔と操作</VehiclePhysics_ControlsTab>
-  <VehiclePhysics_FindModel>車両検索</VehiclePhysics_FindModel>
-  <VehiclePhysics_TextureTab>テクスチャ</VehiclePhysics_TextureTab>
+  <VehiclePhysics_VehiclesTab>車両設定</VehiclePhysics_VehiclesTab>
+  <VehiclePhysics_Model>車種</VehiclePhysics_Model>
+  <VehiclePhysics_DriveType>駆動方式</VehiclePhysics_DriveType>
+  <VehiclePhysics_Hull>車体の描画</VehiclePhysics_Hull>
+  <VehiclePhysics_FindModel>車種・Mod検索</VehiclePhysics_FindModel>
+  <VehiclePhysics_ModifiedOnly>変更済みのみ</VehiclePhysics_ModifiedOnly>
+  <VehiclePhysics_Inherit>グループ設定を継承</VehiclePhysics_Inherit>
+  <VehiclePhysics_Inherited>継承</VehiclePhysics_Inherited>
+  <VehiclePhysics_AutoDrive>自動判定</VehiclePhysics_AutoDrive>
+  <VehiclePhysics_Wheeled>車輪式</VehiclePhysics_Wheeled>
+  <VehiclePhysics_Tracked>履帯式</VehiclePhysics_Tracked>
+  <VehiclePhysics_DisablePhysics>物理演算を無効化</VehiclePhysics_DisablePhysics>
   <VehiclePhysics_WheelsGroup>装輪車両</VehiclePhysics_WheelsGroup>
   <VehiclePhysics_TracksGroup>装軌車両</VehiclePhysics_TracksGroup>
-  <VehiclePhysics_Inherit>既定に戻す</VehiclePhysics_Inherit>
-  <VehiclePhysics_WheelsAsTracks>装輪車両に装軌車両の操縦と経路探索を適用</VehiclePhysics_WheelsAsTracks>
   <VehiclePhysics_SmokeTab>エフェクト</VehiclePhysics_SmokeTab>
   <VehiclePhysics_Driving>走行物理</VehiclePhysics_Driving>
   <VehiclePhysics_Inertia>車両の慣性と連続移動</VehiclePhysics_Inertia>
@@ -128,7 +136,6 @@
   <VehiclePhysics_Swap>ShiftとCtrlを入れ替える</VehiclePhysics_Swap>
   <VehiclePhysics_SwapHint>既定はCtrlで衝突許可、Shiftで経路追加。Altの全速走行は変わりません。</VehiclePhysics_SwapHint>
   <VehiclePhysics_TurnRate>旋回速度: {0}°/秒</VehiclePhysics_TurnRate>
-  <VehiclePhysics_Hull>車体描画と遮蔽</VehiclePhysics_Hull>
   <VehiclePhysics_Backup>方向別画像がない場合</VehiclePhysics_Backup>
   <VehiclePhysics_Seam>画像切替の許容角度: {0}°</VehiclePhysics_Seam>
   <VehiclePhysics_Effects>車両効果</VehiclePhysics_Effects>

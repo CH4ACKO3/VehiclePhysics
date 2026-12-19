@@ -74,12 +74,20 @@
   <VehiclePhysics_Draw>Particle rendering</VehiclePhysics_Draw>
   <VehiclePhysics_PhysicsTab>Driving</VehiclePhysics_PhysicsTab>
   <VehiclePhysics_ControlsTab>Turrets &amp; controls</VehiclePhysics_ControlsTab>
-  <VehiclePhysics_FindModel>Find vehicle</VehiclePhysics_FindModel>
-  <VehiclePhysics_TextureTab>Textures</VehiclePhysics_TextureTab>
+  <VehiclePhysics_VehiclesTab>Vehicles</VehiclePhysics_VehiclesTab>
+  <VehiclePhysics_Model>Vehicle</VehiclePhysics_Model>
+  <VehiclePhysics_DriveType>Drive type</VehiclePhysics_DriveType>
+  <VehiclePhysics_Hull>Hull rendering</VehiclePhysics_Hull>
+  <VehiclePhysics_FindModel>Vehicle or mod</VehiclePhysics_FindModel>
+  <VehiclePhysics_ModifiedOnly>Modified only</VehiclePhysics_ModifiedOnly>
+  <VehiclePhysics_Inherit>Inherit from group</VehiclePhysics_Inherit>
+  <VehiclePhysics_Inherited>Inherited</VehiclePhysics_Inherited>
+  <VehiclePhysics_AutoDrive>Auto-detect</VehiclePhysics_AutoDrive>
+  <VehiclePhysics_Wheeled>Wheeled</VehiclePhysics_Wheeled>
+  <VehiclePhysics_Tracked>Tracked</VehiclePhysics_Tracked>
+  <VehiclePhysics_DisablePhysics>Disable physics</VehiclePhysics_DisablePhysics>
   <VehiclePhysics_WheelsGroup>Wheeled</VehiclePhysics_WheelsGroup>
   <VehiclePhysics_TracksGroup>Tracked</VehiclePhysics_TracksGroup>
-  <VehiclePhysics_Inherit>Reset to default</VehiclePhysics_Inherit>
-  <VehiclePhysics_WheelsAsTracks>Use tracked steering and pathfinding for wheeled vehicles</VehiclePhysics_WheelsAsTracks>
   <VehiclePhysics_SmokeTab>Effects</VehiclePhysics_SmokeTab>
   <VehiclePhysics_Driving>Driving physics</VehiclePhysics_Driving>
   <VehiclePhysics_Inertia>Vehicle inertia and continuous movement</VehiclePhysics_Inertia>
@@ -128,7 +136,6 @@
   <VehiclePhysics_Swap>Swap Shift and Ctrl</VehiclePhysics_Swap>
   <VehiclePhysics_SwapHint>By default Ctrl allows collisions and Shift queues waypoints. Swap these bindings without changing Alt for full speed.</VehiclePhysics_SwapHint>
   <VehiclePhysics_TurnRate>Turn speed: {0}°/s</VehiclePhysics_TurnRate>
-  <VehiclePhysics_Hull>Hull rendering and occlusion</VehiclePhysics_Hull>
   <VehiclePhysics_Backup>Missing directions</VehiclePhysics_Backup>
   <VehiclePhysics_Seam>Sprite switching tolerance: {0}°</VehiclePhysics_Seam>
   <VehiclePhysics_Effects>Vehicle effects</VehiclePhysics_Effects>

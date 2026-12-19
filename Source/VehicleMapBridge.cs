@@ -189,6 +189,20 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             return method == null ? null : Delegate.CreateDelegate(typeof(T), method, false) as T;
         }
 
+        // VMF reuses numbered definitions for different ships. Keep settings on the stable parent.
+        private static readonly Lazy<Dictionary<VehicleDef, VehicleDef>> ModelParents = new(() =>
+        {
+            var parents = new Dictionary<VehicleDef, VehicleDef>();
+            var manager = AccessTools.TypeByName("VehicleMapFramework.UniqueVehicleManager");
+            if (manager?.GetProperty("PlaceholderDefs")?.GetValue(null) is Dictionary<VehicleDef, List<VehicleDef>> pools)
+                foreach (var pool in pools)
+                    foreach (var child in pool.Value) parents[child] = pool.Key;
+            return parents;
+        });
+
+        internal static VehicleDef SettingsModel(VehicleDef def) =>
+            def != null && Active && ModelParents.Value.TryGetValue(def, out var parent) ? parent : def;
+
         internal static bool Active => BaseMap != null;
 
         internal static bool IsInteriorEnemy(Thing thing, VehiclePawn self) =>

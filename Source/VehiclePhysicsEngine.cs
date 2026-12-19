@@ -46,6 +46,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
         public Vector2 DestPos;
         public bool HasDestHeading;
         internal bool PivotInPlace;
+        internal bool ManeuverPoint;
         public float DestHeadingDeg;
         public bool AllowCollision;
         public bool FullSpeedArrival;
@@ -472,12 +473,17 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             }
         }
 
-        public static void OnPhysicsEnabledChanged(bool enabled)
-        {
-            lastObservedEnabled = enabled;
-            physicsEnabledEpoch++;
+        public static void OnPhysicsEnabledChanged(bool enabled) => OnPhysicsEnabledChanged(enabled, null);
 
-            List<Map> maps = Find.Maps;
+        internal static void OnPhysicsEnabledChanged(bool enabled, Predicate<VehicleDef> affected, bool driveChanged = false)
+        {
+            if (affected == null)
+            {
+                lastObservedEnabled = enabled;
+                physicsEnabledEpoch++;
+            }
+
+            List<Map> maps = Current.Game?.Maps;
             if (maps == null)
             {
                 return;
@@ -493,19 +499,51 @@ namespace CH4AcKO3.VehicleTurretStabilizer
 
                 for (int i = 0; i < pawns.Count; i++)
                 {
-                    if (pawns[i] is not VehiclePawn vehicle || vehicle.Destroyed)
+                    if (pawns[i] is not VehiclePawn vehicle || vehicle.Destroyed ||
+                        (affected != null && !affected(vehicle.VehicleDef)))
                     {
+                        continue;
+                    }
+
+                    if (driveChanged)
+                    {
+                        if (Bodies.TryGetValue(vehicle, out var moving) && moving.Initialized && moving.LastMap == vehicle.Map &&
+                            moving.HasActiveOrder && moving.MoveOwner == VehicleMoveOwner.Physics && SupportsPhysics(vehicle))
+                        {
+                            var leg = moving.CurrentLeg;
+                            if (leg.PivotInPlace || leg.ManeuverPoint)
+                            {
+                                if (leg.PivotInPlace) moving.YawRateDeg = 0f;
+                                if (moving.QueuedLegs.Count == 0)
+                                {
+                                    OrderBrakeStop(vehicle);
+                                    continue;
+                                }
+                                leg = moving.QueuedLegs[0];
+                                moving.QueuedLegs.RemoveAt(0);
+                            }
+                            ActivateLeg(vehicle, moving, leg);
+                        }
                         continue;
                     }
 
                     if (!enabled)
                     {
+                        DirectDriving.Release(vehicle);
                         if (Bodies.TryGetValue(vehicle, out VehiclePhysicsBody body))
                         {
+                            List<VehicleNavLeg> route = null;
+                            bool resumeGoto = body.FromVfGotoJob && vehicle.CurJobDef == JobDefOf.Goto;
                             if (body.Initialized && body.HasContinuousPose && vehicle.Spawned && body.LastMap == vehicle.Map &&
                                 !VehicleHeadingEngine.UsesExternalPose(vehicle))
                             {
                                 SyncDiscreteVehicleState(vehicle, body);
+                                if (body.HasActiveOrder && body.MoveOwner == VehicleMoveOwner.Physics)
+                                {
+                                    route = new List<VehicleNavLeg>(body.QueuedLegs.Count + 1) { body.CurrentLeg };
+                                    route.AddRange(body.QueuedLegs);
+                                    route.RemoveAll(leg => leg.PivotInPlace || leg.ManeuverPoint);
+                                }
                             }
                             body.Velocity = Vector2.zero;
                             body.ForwardSpeed = 0f;
@@ -519,6 +557,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                             body.HasContinuousPose = false;
                             body.Initialized = false;
                             body.EnabledEpoch = physicsEnabledEpoch;
+                            if (route?.Count > 0) ResumeVfRoute(vehicle, route, resumeGoto);
                         }
 
                         if (vehicle.Spawned && vehicle.DrawTracker?.tweener != null)
@@ -569,6 +608,39 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                         }
                     }
                 }
+            }
+        }
+
+        private static void ResumeVfRoute(VehiclePawn vehicle, List<VehicleNavLeg> route, bool resumeGoto)
+        {
+            static IntVec3 Cell(VehicleNavLeg leg) => new(Mathf.FloorToInt(leg.DestPos.x), 0, Mathf.FloorToInt(leg.DestPos.y));
+
+            var pather = vehicle.vehiclePather;
+            var first = route[0];
+            var rotation = first.HasDestHeading ? Rot8.FromAngle(first.DestHeadingDeg) : Rot8.Invalid;
+            if (!vehicle.Drafted || !vehicle.CanMoveFinal)
+            {
+                if (resumeGoto) pather.PatherFailed();
+                return;
+            }
+            if (resumeGoto)
+            {
+                // The current Goto is already waiting for VF's arrival or failure notification.
+                pather.SetEndRotation(rotation);
+                pather.StartPath(Cell(first), PathEndMode.OnCell);
+            }
+            else
+            {
+                if (vehicle.jobs.curDriver is not JobDriver_IdleVehicle ||
+                    !vehicle.jobs.TryTakeOrderedJob(JobMaker.MakeJob(JobDefOf.Goto, Cell(first)))) return;
+                if (pather.Moving) pather.SetEndRotation(rotation);
+            }
+            if (!pather.Moving && vehicle.Position != Cell(first)) return;
+            for (int i = route.Count - 1; i > 0; i--)
+            {
+                var job = JobMaker.MakeJob(JobDefOf.Goto, Cell(route[i]));
+                job.playerForced = true;
+                vehicle.jobs.jobQueue.EnqueueFirst(job, JobTag.Misc);
             }
         }
 
@@ -1119,7 +1191,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                 }
             }
             if (float.IsPositiveInfinity(best)) return false;
-            outLegs.Add(new VehicleNavLeg { DestPos = bestCusp, ForceReverse = !bestReverse });
+            outLegs.Add(new VehicleNavLeg { DestPos = bestCusp, ForceReverse = !bestReverse, ManeuverPoint = true });
             finalLeg.ForceReverse = bestReverse;
             outLegs.Add(finalLeg);
             return true;
@@ -1315,7 +1387,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
         {
             int tick = Find.TickManager?.TicksGame ?? 0;
             if (body.Profile.DriveType == VehicleDriveType.Unsupported || tick - body.ProfileCacheTick >= 10 ||
-                body.Profile.DriveType != VehicleStatConverter.ClassifyDriveType(vehicle.VehicleDef))
+                body.Profile.DriveType != VehicleStatConverter.ProfileDriveType(vehicle.VehicleDef))
             {
                 body.Profile = VehicleStatConverter.ComputeLiveProfile(vehicle, body);
                 body.ProfileCacheTick = tick;
