@@ -61,11 +61,55 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                 harmony.Patch(AccessTools.DeclaredMethod(bullet, "Impact", new[] { typeof(Thing) }),
                     prefix: new HarmonyMethod(typeof(VehicleArmorOrientation), nameof(BeginImpact)),
                     finalizer: new HarmonyMethod(typeof(VehicleArmorOrientation), nameof(EndImpact)));
+                var rework = AccessTools.TypeByName("VehicleDamageRework.CE.CEVehicleArmor");
+                if (rework != null) PatchDamageRework(harmony, rework);
             }
             catch (Exception ex)
             {
                 Log.Warning("[Vehicle Physics] Could not patch armor orientation: " + ex.Message);
             }
+        }
+
+        // VDR optionally replaces CE's entire damage pass. Keep its component and spall rules.
+        private static void PatchDamageRework(Harmony harmony, Type rework)
+        {
+            var hit = AccessTools.DeclaredMethod(rework, "HitComponent");
+            var args = hit?.GetParameters();
+            if (hit?.ReturnType != typeof(bool) || args.Length < 3 || args[1].ParameterType != typeof(VehicleComponent) ||
+                args[2].ParameterType != typeof(DamageInfo).MakeByRefType()) return;
+            harmony.Patch(hit, prefix: new HarmonyMethod(typeof(VehicleArmorOrientation), nameof(CheckRework)),
+                transpiler: new HarmonyMethod(typeof(VehicleArmorOrientation), nameof(AdjustRating)));
+            var apply = AccessTools.DeclaredMethod(rework, "ApplyDamageInternal");
+            if (apply?.IsStatic == true && apply.GetParameters() is [{ ParameterType: var stats }, { ParameterType: var damage }, ..]
+                && stats == typeof(VehicleStatHandler) && damage == typeof(DamageInfo).MakeByRefType())
+                harmony.Patch(apply, transpiler: new HarmonyMethod(typeof(VehicleArmorOrientation), nameof(AdjustReworkDirection)));
+        }
+
+        private static bool CheckRework(VehicleComponent __1, ref DamageInfo __2, ref bool __result) =>
+            CheckCe(__1, ref __2, ref __result);
+
+        private static IEnumerable<CodeInstruction> AdjustReworkDirection(IEnumerable<CodeInstruction> instructions)
+        {
+            foreach (var op in instructions)
+            {
+                yield return op;
+                if (op.operand is MethodInfo m && m.DeclaringType?.FullName == "VehicleDamageRework.VFAccess" &&
+                    m.Name == "WorldToLocalDir" && m.ReturnType == typeof(Vector2))
+                {
+                    yield return new CodeInstruction(OpCodes.Ldarg_0);
+                    yield return new CodeInstruction(OpCodes.Ldfld, AccessTools.Field(typeof(VehicleStatHandler), "vehicle"));
+                    yield return new CodeInstruction(OpCodes.Ldarg_1);
+                    yield return CodeInstruction.Call(typeof(VehicleArmorOrientation), nameof(ReworkDirection));
+                }
+            }
+        }
+
+        private static Vector2 ReworkDirection(Vector2 original, VehiclePawn vehicle, ref DamageInfo hit)
+        {
+            if (!SmoothVehicleMod.Settings.EffectiveArmor || !Directed(hit) ||
+                !VehiclePhysicsEngine.TryGetContinuousPose(vehicle, out _, out float yaw, out _)) return original;
+            VehicleOBBCollision.ComputeObbAxes(hit.Angle - yaw, out _, out var forward);
+            return forward;
         }
 
         private static void BeginImpact(Thing __instance, Thing __0, Vector3 ___exactPosition, Vector3 ___LastPos,

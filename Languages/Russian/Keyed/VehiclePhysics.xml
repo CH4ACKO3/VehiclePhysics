@@ -169,7 +169,7 @@
   <VehiclePhysics_DirectDriving>Ручное управление</VehiclePhysics_DirectDriving>
   <VehiclePhysics_DriverOccupied>За рулём уже находится {0}.</VehiclePhysics_DriverOccupied>
   <VehiclePhysics_DriveFailed>Не удалось взять управление. Попробуйте ещё раз.</VehiclePhysics_DriveFailed>
-  <VehiclePhysics_DirectDrivingHint>W/S — вперёд и назад, A/D — поворот, пробел — тормоз, Esc — выход. Гусеничные машины могут разворачиваться на месте.</VehiclePhysics_DirectDrivingHint>
+  <VehiclePhysics_DirectDrivingHint>{0}/{1} — вперёд и назад, {2}/{3} — поворот, {4} — тормоз, {5} — выход. Гусеничные машины могут разворачиваться на месте.</VehiclePhysics_DirectDrivingHint>
   <VehiclePhysics_SpeedLimit>Лимит скорости</VehiclePhysics_SpeedLimit>
   <VehiclePhysics_SpeedLimitHint>Задайте процент от максимальной скорости переднего и заднего хода.</VehiclePhysics_SpeedLimitHint>
   <VehiclePhysics_Full>Полный ход</VehiclePhysics_Full>

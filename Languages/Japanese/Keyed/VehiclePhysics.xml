@@ -169,7 +169,7 @@
   <VehiclePhysics_DirectDriving>直接運転</VehiclePhysics_DirectDriving>
   <VehiclePhysics_DriverOccupied>{0} がこの車両を運転中です。</VehiclePhysics_DriverOccupied>
   <VehiclePhysics_DriveFailed>運転を開始できませんでした。もう一度お試しください。</VehiclePhysics_DriveFailed>
-  <VehiclePhysics_DirectDrivingHint>W/S で前進・後退、A/D で旋回、スペースでブレーキ、Esc で終了。履帯車両はその場で旋回できます。</VehiclePhysics_DirectDrivingHint>
+  <VehiclePhysics_DirectDrivingHint>{0}/{1} で前進・後退、{2}/{3} で旋回、{4}でブレーキ、{5} で終了。履帯車両はその場で旋回できます。</VehiclePhysics_DirectDrivingHint>
   <VehiclePhysics_SpeedLimit>速度制限</VehiclePhysics_SpeedLimit>
   <VehiclePhysics_SpeedLimitHint>ドラッグして前進・後退それぞれの最高速度に対する割合を設定します。</VehiclePhysics_SpeedLimitHint>
   <VehiclePhysics_Full>全速走行</VehiclePhysics_Full>

@@ -1,0 +1,8 @@
+<LanguageData>
+  <VP_Forward.label>전진</VP_Forward.label>
+  <VP_Reverse.label>후진</VP_Reverse.label>
+  <VP_Left.label>좌회전</VP_Left.label>
+  <VP_Right.label>우회전</VP_Right.label>
+  <VP_Brake.label>제동</VP_Brake.label>
+  <VP_Exit.label>직접 운전 종료</VP_Exit.label>
+</LanguageData>

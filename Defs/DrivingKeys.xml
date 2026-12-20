@@ -1,0 +1,43 @@
+<Defs>
+  <KeyBindingCategoryDef>
+    <defName>VP_Driving</defName>
+    <label>Vehicle Physics</label>
+    <description>Direct driving</description>
+  </KeyBindingCategoryDef>
+  <KeyBindingDef>
+    <defName>VP_Forward</defName>
+    <category>VP_Driving</category>
+    <label>forward</label>
+    <defaultKeyCodeA>W</defaultKeyCodeA>
+  </KeyBindingDef>
+  <KeyBindingDef>
+    <defName>VP_Reverse</defName>
+    <category>VP_Driving</category>
+    <label>reverse</label>
+    <defaultKeyCodeA>S</defaultKeyCodeA>
+  </KeyBindingDef>
+  <KeyBindingDef>
+    <defName>VP_Left</defName>
+    <category>VP_Driving</category>
+    <label>steer left</label>
+    <defaultKeyCodeA>A</defaultKeyCodeA>
+  </KeyBindingDef>
+  <KeyBindingDef>
+    <defName>VP_Right</defName>
+    <category>VP_Driving</category>
+    <label>steer right</label>
+    <defaultKeyCodeA>D</defaultKeyCodeA>
+  </KeyBindingDef>
+  <KeyBindingDef>
+    <defName>VP_Brake</defName>
+    <category>VP_Driving</category>
+    <label>brake</label>
+    <defaultKeyCodeA>Space</defaultKeyCodeA>
+  </KeyBindingDef>
+  <KeyBindingDef>
+    <defName>VP_Exit</defName>
+    <category>VP_Driving</category>
+    <label>exit direct driving</label>
+    <defaultKeyCodeA>Escape</defaultKeyCodeA>
+  </KeyBindingDef>
+</Defs>

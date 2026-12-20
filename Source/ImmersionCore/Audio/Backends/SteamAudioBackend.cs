@@ -977,7 +977,11 @@ namespace CH4AcKO3.ImmersionCore.Audio.Backends
 
             Vector3 unityForward = Vector3.forward;
             Vector3 unityUp = Vector3.up;
+#if !NETFRAMEWORK
             Camera unityCam = Find.CameraDriver?.MyCamera;
+#else
+            Camera unityCam = Camera.main;
+#endif
             if (unityCam != null && unityCam.transform != null)
             {
                 Transform tr = unityCam.transform;
@@ -1488,6 +1492,7 @@ namespace CH4AcKO3.ImmersionCore.Audio.Backends
         {
             handle = IntPtr.Zero;
 
+#if !NETFRAMEWORK
             if (!string.IsNullOrEmpty(modRootDir))
             {
                 string p1 = Path.Combine(modRootDir, "Native", "windows-x64", "phonon.dll");
@@ -1512,6 +1517,7 @@ namespace CH4AcKO3.ImmersionCore.Audio.Backends
                     return true;
                 }
             }
+#endif
 
             return false;
         }
@@ -1545,11 +1551,13 @@ namespace CH4AcKO3.ImmersionCore.Audio.Backends
 
         private static bool TryBind<TDelegate>(IntPtr lib, string exportName, out TDelegate del) where TDelegate : Delegate
         {
+#if !NETFRAMEWORK
             if (NativeLibrary.TryGetExport(lib, exportName, out IntPtr ptr) && ptr != IntPtr.Zero)
             {
                 del = Marshal.GetDelegateForFunctionPointer<TDelegate>(ptr);
                 return del != null;
             }
+#endif
 
             del = null;
             return false;
@@ -1617,7 +1625,9 @@ namespace CH4AcKO3.ImmersionCore.Audio.Backends
 
                 if (libHandle != IntPtr.Zero)
                 {
+#if !NETFRAMEWORK
                     NativeLibrary.Free(libHandle);
+#endif
                     libHandle = IntPtr.Zero;
                 }
             }

@@ -17,8 +17,13 @@ namespace CH4AcKO3.VehicleTurretStabilizer
         {
             private readonly VehiclePawn vehicle;
             private readonly VehiclePhysicsBody body;
+#if NETFRAMEWORK
+            private readonly VehiclePhysicsProfile p;
+            private readonly TerrainPhysicsSample terrainSample;
+#else
             private readonly ref readonly VehiclePhysicsProfile p;
             private readonly ref readonly TerrainPhysicsSample terrainSample;
+#endif
             private readonly int curTick;
             private readonly bool manual;
             private readonly bool passiveCoasting;
@@ -31,8 +36,13 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             {
                 this.vehicle = vehicle;
                 this.body = body;
+#if NETFRAMEWORK
+                p = profile;
+                terrainSample = terrain;
+#else
                 p = ref profile;
                 terrainSample = ref terrain;
+#endif
                 this.controls = controls;
                 curTick = tick;
                 this.manual = manual;

@@ -1,3 +1,6 @@
+#if NETFRAMEWORK
+using AudioFilterBehaviour = UnityEngine.Behaviour;
+#endif
 using System;
 using System.Collections.Generic;
 using System.Linq.Expressions;

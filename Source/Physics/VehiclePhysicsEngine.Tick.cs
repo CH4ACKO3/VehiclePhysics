@@ -142,7 +142,11 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                     vehicle.vehiclePather.nextCell = cell;
                 }
                 CellRect newRect = GenAdj.OccupiedRect(vehicle);
+#if !NETFRAMEWORK
                 foreach (IntVec3 c in new CellRectOverlap(oldRect, newRect))
+#else
+                foreach (IntVec3 c in oldRect.AllCellsNoRepeat(newRect))
+#endif
                 {
                     if (c.InBounds(map))
                     {

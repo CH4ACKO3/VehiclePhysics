@@ -130,7 +130,10 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                 var drive = new Command_Toggle
                 {
                     defaultLabel = "VehiclePhysics_DirectDriving".TranslateSimple(),
-                    defaultDesc = "VehiclePhysics_DirectDrivingHint".TranslateSimple(),
+                    defaultDesc = string.Format("VehiclePhysics_DirectDrivingHint".TranslateSimple(),
+                        DrivingKeys.VP_Forward.MainKeyLabel, DrivingKeys.VP_Reverse.MainKeyLabel,
+                        DrivingKeys.VP_Left.MainKeyLabel, DrivingKeys.VP_Right.MainKeyLabel,
+                        DrivingKeys.VP_Brake.MainKeyLabel, DrivingKeys.VP_Exit.MainKeyLabel),
                     icon = vehicle.def.uiIcon,
                     isActive = () => DirectDriving.Controls(vehicle),
                     toggleAction = () => DirectDriving.Toggle(vehicle)

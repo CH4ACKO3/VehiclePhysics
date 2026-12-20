@@ -1,0 +1,8 @@
+<LanguageData>
+  <VP_Forward.label>前进</VP_Forward.label>
+  <VP_Reverse.label>倒车</VP_Reverse.label>
+  <VP_Left.label>左转</VP_Left.label>
+  <VP_Right.label>右转</VP_Right.label>
+  <VP_Brake.label>刹车</VP_Brake.label>
+  <VP_Exit.label>退出直接驾驶</VP_Exit.label>
+</LanguageData>

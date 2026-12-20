@@ -1,20 +1,23 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <TargetFramework>net10.0</TargetFramework>
+    <TargetFrameworks>net48;net10.0</TargetFrameworks>
+    <RimVersion Condition="'$(TargetFramework)' == 'net48'">1.6</RimVersion>
+    <RimVersion Condition="'$(TargetFramework)' == 'net10.0'">1.7</RimVersion>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <LangVersion>latest</LangVersion>
     <AssemblyName>VehicleTurretStabilizer</AssemblyName>
     <WorkshopDir Condition="'$(WorkshopDir)' == ''">$(ProgramFilesX86)/Steam/steamapps/workshop/content/294100</WorkshopDir>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="Krafs.Rimworld.Ref" Version="1.7.5021-unstable" PrivateAssets="all" />
+    <PackageReference Include="Krafs.Rimworld.Ref" Condition="'$(RimVersion)' == '1.6'" Version="1.6.4871" PrivateAssets="all" />
+    <PackageReference Include="Krafs.Rimworld.Ref" Condition="'$(RimVersion)' == '1.7'" Version="1.7.5021-unstable" PrivateAssets="all" />
     <PackageReference Include="Lib.Harmony" Version="2.4.2" ExcludeAssets="runtime" />
   </ItemGroup>
   <ItemGroup>
-    <Reference Include="Vehicles" HintPath="$(WorkshopDir)/3014915404/1.7/Assemblies/Vehicles.dll" Private="false" />
-    <Reference Include="SmashTools" HintPath="$(WorkshopDir)/3014915404/1.7/Assemblies/SmashTools.dll" Private="false" />
-    <Reference Include="CoreLib" HintPath="$(WorkshopDir)/3014915404/1.7/Assemblies/CoreLib.dll" Private="false" />
-    <Reference Include="AnimationKit" Condition="Exists('$(WorkshopDir)/3014915404/1.7/Assemblies/AnimationKit.dll')" HintPath="$(WorkshopDir)/3014915404/1.7/Assemblies/AnimationKit.dll" Private="false" />
+    <Reference Include="Vehicles" HintPath="$(WorkshopDir)/3014915404/$(RimVersion)/Assemblies/Vehicles.dll" Private="false" />
+    <Reference Include="SmashTools" HintPath="$(WorkshopDir)/3014915404/$(RimVersion)/Assemblies/SmashTools.dll" Private="false" />
+    <Reference Include="CoreLib" Condition="'$(RimVersion)' == '1.7'" HintPath="$(WorkshopDir)/3014915404/$(RimVersion)/Assemblies/CoreLib.dll" Private="false" />
+    <Reference Include="AnimationKit" Condition="Exists('$(WorkshopDir)/3014915404/$(RimVersion)/Assemblies/AnimationKit.dll')" HintPath="$(WorkshopDir)/3014915404/$(RimVersion)/Assemblies/AnimationKit.dll" Private="false" />
   </ItemGroup>
 
 </Project>

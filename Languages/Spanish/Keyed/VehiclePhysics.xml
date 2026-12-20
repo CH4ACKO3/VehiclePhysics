@@ -169,7 +169,7 @@
   <VehiclePhysics_DirectDriving>Conducción directa</VehiclePhysics_DirectDriving>
   <VehiclePhysics_DriverOccupied>{0} ya conduce este vehículo.</VehiclePhysics_DriverOccupied>
   <VehiclePhysics_DriveFailed>No se pudo tomar el control. Inténtalo de nuevo.</VehiclePhysics_DriveFailed>
-  <VehiclePhysics_DirectDrivingHint>W/S para avanzar o retroceder, A/D para girar, Espacio para frenar. Esc para salir. Los vehículos de orugas pueden girar sobre sí mismos.</VehiclePhysics_DirectDrivingHint>
+  <VehiclePhysics_DirectDrivingHint>{0}/{1} para avanzar o retroceder, {2}/{3} para girar, {4} para frenar. {5} para salir. Los vehículos de orugas pueden girar sobre sí mismos.</VehiclePhysics_DirectDrivingHint>
   <VehiclePhysics_SpeedLimit>Velocidad límite</VehiclePhysics_SpeedLimit>
   <VehiclePhysics_SpeedLimitHint>Arrastra para fijar el porcentaje de velocidad máxima hacia delante y marcha atrás.</VehiclePhysics_SpeedLimitHint>
   <VehiclePhysics_Full>Velocidad máxima</VehiclePhysics_Full>

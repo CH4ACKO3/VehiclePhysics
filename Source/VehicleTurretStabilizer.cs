@@ -129,10 +129,16 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                 Type cmdCooldownType = AccessTools.TypeByName("Vehicles.Rendering.Command_CooldownAction");
                 if (cmdCooldownType != null)
                 {
+#if NETFRAMEWORK
+                    // VF for 1.6 inlines the halt button in GizmoOnGUI.
+                    harmony.Patch(AccessTools.DeclaredMethod(cmdCooldownType, "GizmoOnGUI"),
+                        transpiler: new HarmonyMethod(typeof(Bootstrap), nameof(LegacyHaltButton)));
+#else
                     PatchMethod(harmony,
                         AccessTools.Method(cmdCooldownType, "HaltTurret"),
                         prefix: new HarmonyMethod(typeof(Bootstrap), nameof(CommandCooldown_HaltTurret_Prefix)),
                         postfix: new HarmonyMethod(typeof(Bootstrap), nameof(CommandCooldown_HaltTurret_Postfix)));
+#endif
                 }
 
                 PatchMethod(harmony,
@@ -197,6 +203,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                     postfix: new HarmonyMethod(typeof(Bootstrap), nameof(CompVehicleTurrets_PostExposeData_Postfix)));
 
                 VehicleHeadingEngine.PatchVehicleMapAngle(harmony);
+                DrivebyCompatibility.Install(harmony);
                 VehicleMapBridge.PatchCoverHeight(harmony);
                 MultiplayerOrders.Install(harmony);
                 Log.Message("[CH4AcKO3.VehicleTurretStabilizer] Active: zero-reflection turret stabilizer & multi-mode smooth hull engine.");

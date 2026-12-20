@@ -332,13 +332,16 @@ namespace CH4AcKO3.VehicleTurretStabilizer
 
             // Weight inertia scale: realistic heavy diesel/turbine low-end torque keeps tanks responsive
             float inertiaFactor = Mathf.Clamp(Mathf.Pow(effectiveMass / 1000f, 0.28f), 0.72f, 1.55f);
+#if !NETFRAMEWORK
             float vfAccelStat = VehicleStatDefOf.AccelerationRate != null
                 ? vehicle.GetStatValue(VehicleStatDefOf.AccelerationRate)
                 : 0f;
+#endif
 
             // Convert VF MoveSpeed + Mass into punchy realistic acceleration (cells/s^2)
             float baseTimeToTop = (driveType == VehicleDriveType.Tracked ? 1.50f : 1.32f) * inertiaFactor;
             float maxAccel = maxSpeed / Mathf.Max(0.60f, baseTimeToTop);
+#if !NETFRAMEWORK
             if (vfAccelStat >= 0.5f)
             {
                 // VF 1.7 AccelerationRate is natively in c/s^2 when explicitly configured by a vehicle mod
@@ -353,6 +356,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                     statScale = Mathf.Clamp(0.70f * vfAccelStat / stock, 0.70f, 1.60f);
                 maxAccel *= Mathf.Lerp(1f, statScale, 0.35f);
             }
+#endif
 
             // Engine & transmission damage cuts torque; track/wheel damage lowers traction without exceeding rolling drag.
             float torqueHealthMult = Mathf.Lerp(0.45f, 1.0f, engineHealth) * Mathf.Lerp(0.68f, 1.0f, avgMobHealth);

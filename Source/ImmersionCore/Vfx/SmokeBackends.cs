@@ -43,6 +43,7 @@ namespace CH4AcKO3.ImmersionCore.Vfx
                 "VehiclePhysics_Cloud",
                 "VehiclePhysics_CloudHint",
                 "VehiclePhysics_Light"),
+#if !NETFRAMEWORK
             new SmokeBackendInfo(
                 GasFieldOpticalId,
                 "VehiclePhysics_Volume",
@@ -53,6 +54,7 @@ namespace CH4AcKO3.ImmersionCore.Vfx
                 "VehiclePhysics_Fluid",
                 "VehiclePhysics_FluidHint",
                 "VehiclePhysics_Solver")
+#endif
         };
 
         public static IReadOnlyList<SmokeBackendInfo> AllBackends => Backends;
@@ -810,7 +812,11 @@ namespace CH4AcKO3.ImmersionCore.Vfx
 
             if (smokeMat == null && Time.frameCount >= nextShaderRetryFrame)
             {
+#if !NETFRAMEWORK
                 resolvedShader = DefDatabase<ShaderDef>.GetNamedSilentFail("ImmersionCore_SmokeField")?.Shader;
+#else
+                resolvedShader = null;
+#endif
                 if (resolvedShader != null)
                 {
                     smokeMat = new Material(resolvedShader)
@@ -840,7 +846,9 @@ namespace CH4AcKO3.ImmersionCore.Vfx
                 filterMode = FilterMode.Bilinear,
                 wrapMode = TextureWrapMode.Clamp
             };
+#if !NETFRAMEWORK
             tex.EnsureGpuResident();
+#endif
             return tex;
         }
 

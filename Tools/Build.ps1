@@ -22,9 +22,12 @@ dotnet build Source -c Release "-p:WorkshopDir=$WorkshopDir"
 if ($LASTEXITCODE) { throw 'Mod build failed' }
 dotnet publish Tools/Publisher -c Release -o artifacts/publisher
 if ($LASTEXITCODE) { throw 'Publisher build failed' }
-New-Item "$dest/Assemblies" -ItemType Directory -Force | Out-Null
-Copy-Item Source/bin/Release/net10.0/VehicleTurretStabilizer.dll "$dest/Assemblies"
-Copy-Item About,Defs,FxPacks,Languages,Shaders,Sounds,Textures $dest -Recurse
+New-Item "$dest/1.6/Assemblies","$dest/1.7/Assemblies","$dest/1.7/Defs" -ItemType Directory -Force | Out-Null
+Copy-Item Source/bin/Release/net48/VehicleTurretStabilizer.dll "$dest/1.6/Assemblies"
+Copy-Item Source/bin/Release/net10.0/VehicleTurretStabilizer.dll "$dest/1.7/Assemblies"
+Copy-Item About,Defs,FxPacks,Languages,LoadFolders.xml,Sounds,Textures $dest -Recurse
+Move-Item -LiteralPath "$dest/Defs/ShaderDefs" -Destination "$dest/1.7/Defs"
+Copy-Item Shaders "$dest/1.7" -Recurse
 Copy-Item Workshop artifacts -Recurse
 Get-ChildItem $dest -Filter *.xml -Recurse | ForEach-Object { [void][xml](Get-Content $_ -Raw) }
 if ((Get-Item Workshop/Preview.gif).Length -ge 1MB) { throw 'Preview too large' }

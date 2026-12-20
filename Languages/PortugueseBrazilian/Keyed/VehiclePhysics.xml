@@ -169,7 +169,7 @@
   <VehiclePhysics_DirectDriving>Direção manual</VehiclePhysics_DirectDriving>
   <VehiclePhysics_DriverOccupied>{0} já está dirigindo este veículo.</VehiclePhysics_DriverOccupied>
   <VehiclePhysics_DriveFailed>Não foi possível assumir o controle. Tente novamente.</VehiclePhysics_DriveFailed>
-  <VehiclePhysics_DirectDrivingHint>W/S para avançar ou dar ré, A/D para virar, Espaço para frear. Esc para sair. Veículos de esteiras podem girar no lugar.</VehiclePhysics_DirectDrivingHint>
+  <VehiclePhysics_DirectDrivingHint>{0}/{1} para avançar ou dar ré, {2}/{3} para virar, {4} para frear. {5} para sair. Veículos de esteiras podem girar no lugar.</VehiclePhysics_DirectDrivingHint>
   <VehiclePhysics_SpeedLimit>Velocidade limite</VehiclePhysics_SpeedLimit>
   <VehiclePhysics_SpeedLimitHint>Arraste para definir a porcentagem da velocidade máxima em marcha à frente e em ré.</VehiclePhysics_SpeedLimitHint>
   <VehiclePhysics_Full>Velocidade máxima</VehiclePhysics_Full>

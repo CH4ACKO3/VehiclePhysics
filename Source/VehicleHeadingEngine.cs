@@ -382,7 +382,11 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                 return Vector3.zero;
             }
             VehiclePath path = pather.curPath;
+#if !NETFRAMEWORK
             if (path != null && path.IsValid && path.NodesLeft > 0)
+#else
+            if (path != null && path.Found && path.NodesLeft > 0)
+#endif
             {
                 // Weighted lookahead across next 1..4 path cells completely eliminates grid corner staircase wobble
                 Vector3 weightedSum = Vector3.zero;

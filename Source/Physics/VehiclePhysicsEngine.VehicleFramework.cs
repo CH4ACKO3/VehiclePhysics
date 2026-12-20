@@ -50,11 +50,19 @@ namespace CH4AcKO3.VehicleTurretStabilizer
         }
 
         // VF can start the Goto job synchronously before it writes endRot.
-        private static bool BeginOrder(VehiclePathFollower __instance, in PathOrderData data, ref bool __result,
-            out (VehiclePathFollower, PathOrderData) __state)
+#if NETFRAMEWORK
+        private static void BeginOrder(VehiclePawn vehicle, IntVec3 gotoLoc, Rot8 rot,
+            out (VehiclePathFollower, IntVec3, Rot8) __state)
         {
             __state = pendingOrder;
-            pendingOrder = (__instance, data);
+            pendingOrder = (vehicle.vehiclePather, gotoLoc, rot);
+        }
+#else
+        private static bool BeginOrder(VehiclePathFollower __instance, in PathOrderData data, ref bool __result,
+            out (VehiclePathFollower, IntVec3, Rot8) __state)
+        {
+            __state = pendingOrder;
+            pendingOrder = (__instance, data.destination, data.endRotation);
             VehiclePawn vehicle = __instance.vehicle;
             if (vehicle.CurJobDef != JobDefOf.Goto || !Bodies.TryGetValue(vehicle, out var body) ||
                 body.MoveOwner != VehicleMoveOwner.Physics || !body.FromVfGotoJob || !body.HasActiveOrder ||
@@ -80,12 +88,13 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             return false;
         }
 
-        private static void EndOrder((VehiclePathFollower, PathOrderData) __state) => pendingOrder = __state;
+#endif
+        private static void EndOrder((VehiclePathFollower, IntVec3, Rot8) __state) => pendingOrder = __state;
 
-        private static bool StartPath_Prefix(VehiclePathFollower __instance, LocalTargetInfo dest, PathEndMode peMode, bool ignoreReachability)
+        private static bool StartPath_Prefix(VehiclePathFollower __instance, VehiclePawn ___vehicle, LocalTargetInfo dest, PathEndMode peMode, bool ignoreReachability)
         {
             EnsureEnabledEpochSynced();
-            VehiclePawn vehicle = __instance?.vehicle;
+            VehiclePawn vehicle = ___vehicle;
             if (vehicle == null)
             {
                 return true;
@@ -139,8 +148,8 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                 ? dest.Thing.DrawPos
                 : dest.CenterVector3;
             Vector2 destPos = new Vector2(targetVec3.x, targetVec3.z);
-            Rot8 endRot = pendingOrder.Pather == __instance && dest.Cell == (IntVec3)pendingOrder.Order.destination
-                ? pendingOrder.Order.endRotation : RefPatherEndRot(__instance);
+            Rot8 endRot = pendingOrder.Pather == __instance && dest.Cell == pendingOrder.Cell
+                ? pendingOrder.Rotation : RefPatherEndRot(__instance);
             float? endHeading = endRot.IsValid ? endRot.AsAngle : (float?)null;
 
             if (OrderStopAtPose(vehicle, destPos, endHeading, fromVfGoto: true))
@@ -156,10 +165,10 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             return true;
         }
 
-        private static bool PatherTick_Prefix(VehiclePathFollower __instance)
+        private static bool PatherTick_Prefix(VehiclePathFollower __instance, VehiclePawn ___vehicle)
         {
             EnsureEnabledEpochSynced();
-            VehiclePawn vehicle = __instance?.vehicle;
+            VehiclePawn vehicle = ___vehicle;
             if (!SupportsPhysics(vehicle) || !vehicle.Spawned)
             {
                 // Discard the takeoff pose once. The first ground tick reads the actual landing cell.
@@ -298,10 +307,10 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             return false;
         }
 
-        private static void StopDead_Prefix(VehiclePathFollower __instance)
+        private static void StopDead_Prefix(VehiclePathFollower __instance, VehiclePawn ___vehicle)
         {
-            if (__instance?.vehicle == null) return;
-            VehiclePawn vehicle = __instance.vehicle;
+            if (___vehicle == null) return;
+            VehiclePawn vehicle = ___vehicle;
             if (Bodies.TryGetValue(vehicle, out VehiclePhysicsBody body) && body.Initialized)
             {
                 if (body.MoveOwner == VehicleMoveOwner.VanillaVf)
@@ -333,10 +342,10 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             }
         }
 
-        private static bool PatherFailed_Prefix(VehiclePathFollower __instance)
+        private static bool PatherFailed_Prefix(VehiclePathFollower __instance, VehiclePawn ___vehicle)
         {
             EnsureEnabledEpochSynced();
-            VehiclePawn vehicle = __instance?.vehicle;
+            VehiclePawn vehicle = ___vehicle;
             if (vehicle == null || !Enabled || !SupportsPhysics(vehicle))
             {
                 return true;
@@ -363,31 +372,35 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             inJobGiverAwaitOrders = false;
         }
 
-        private static bool EngageBrakes_Prefix(VehiclePathFollower __instance)
+        private static bool EngageBrakes_Prefix(VehiclePathFollower __instance, VehiclePawn ___vehicle)
         {
             EnsureEnabledEpochSynced();
-            if (__instance?.vehicle == null || !SupportsPhysics(__instance.vehicle))
+            if (___vehicle == null || !SupportsPhysics(___vehicle))
             {
                 return true;
             }
-            if (Bodies.TryGetValue(__instance.vehicle, out VehiclePhysicsBody body) &&
+            if (Bodies.TryGetValue(___vehicle, out VehiclePhysicsBody body) &&
                 body.MoveOwner == VehicleMoveOwner.VanillaVf)
             {
                 return true;
             }
             if (inJobGiverAwaitOrders &&
                 body != null &&
-                (body.HasActiveOrder || DirectDriving.Controls(__instance.vehicle)))
+                (body.HasActiveOrder || DirectDriving.Controls(___vehicle)))
             {
                 return false;
             }
             if (body?.BrakingToHalt == true && body.HandbrakeCells >= 0)
                 return false;
+#if !NETFRAMEWORK
             bool handbrake = !inJobGiverAwaitOrders && body?.HasActiveOrder == true && VehicleMod.settings.main.useHandBrakes;
-            OrderBrakeStop(__instance.vehicle);
+            OrderBrakeStop(___vehicle);
             if (handbrake && body.BrakingToHalt)
                 body.HandbrakeCells = 0;
-            __instance.vehicle.EventRegistry[VehicleEventDefOf.Braking].ExecuteEvents();
+#else
+            OrderBrakeStop(___vehicle);
+#endif
+            ___vehicle.EventRegistry[VehicleEventDefOf.Braking].ExecuteEvents();
             return false;
         }
 
@@ -410,19 +423,26 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             body.ResetTransientNavigationState(clearBlockedAndHistory: true);
         }
 
-        private static void NotifyTeleported_Postfix(VehiclePathFollower __instance)
+        // Parking can finish in the current cell without VF issuing a path or changing Rot8.
+        private static void ParkingCompleted_Postfix(VehicleComp __instance)
         {
-            if (__instance?.vehicle == null)
+            if (__instance.Vehicle is { Spawned: true } vehicle)
+                InvalidateGroundPose(vehicle);
+        }
+
+        private static void NotifyTeleported_Postfix(VehiclePathFollower __instance, VehiclePawn ___vehicle)
+        {
+            if (___vehicle == null)
             {
                 return;
             }
-            DirectDriving.Release(__instance.vehicle);
-            if (Bodies.TryGetValue(__instance.vehicle, out VehiclePhysicsBody body))
+            DirectDriving.Release(___vehicle);
+            if (Bodies.TryGetValue(___vehicle, out VehiclePhysicsBody body))
             {
-                Vector3 tc = __instance.vehicle.TrueCenter();
+                Vector3 tc = ___vehicle.TrueCenter();
                 body.Pos = new Vector2(tc.x, tc.z);
                 body.PrevPos = body.Pos;
-                body.HeadingDeg = VehicleHeadingEngine.ClampAngle360(__instance.vehicle.FullRotation.AsAngle);
+                body.HeadingDeg = VehicleHeadingEngine.ClampAngle360(___vehicle.FullRotation.AsAngle);
                 body.PrevHeadingDeg = body.HeadingDeg;
                 body.Velocity = Vector2.zero;
                 body.ForwardSpeed = 0f;
@@ -431,18 +451,18 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                 body.SuspensionOffset = Vector2.zero;
                 body.SuspensionVel = Vector2.zero;
                 body.ResetTransientNavigationState(clearBlockedAndHistory: true);
-                body.LastMap = __instance.vehicle.Map;
-                NotifyMoving(__instance.vehicle, body, false);
+                body.LastMap = ___vehicle.Map;
+                NotifyMoving(___vehicle, body, false);
             }
         }
 
-        private static void PatherMoving_Postfix(VehiclePathFollower __instance, ref bool __result)
+        private static void PatherMoving_Postfix(VehiclePathFollower __instance, VehiclePawn ___vehicle, ref bool __result)
         {
             if (internalVfMovingCheckGuard)
             {
                 return;
             }
-            if (!__result && __instance?.vehicle != null && IsPhysicsMoving(__instance.vehicle))
+            if (!__result && ___vehicle != null && IsPhysicsMoving(___vehicle))
             {
                 __result = true;
             }

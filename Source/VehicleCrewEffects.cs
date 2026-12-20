@@ -134,11 +134,19 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                     best = Mathf.Max(best, rate);
                     if (best >= 1f) return 1f;
                 }
-                else rates[qualified++] = rate;
+                else
+                {
+                    int slot = qualified++;
+                    while (slot > 0 && rates[slot - 1] > rate)
+                    {
+                        rates[slot] = rates[slot - 1];
+                        slot--;
+                    }
+                    rates[slot] = rate;
+                }
             }
             if (needed == 1) return best > 0f ? best : 1f;
             if (qualified < needed) return 1f; // The separate incapacity option handles missing crew.
-            System.MemoryExtensions.Sort(rates.Slice(0, qualified));
             return rates[qualified - needed];
         }
 

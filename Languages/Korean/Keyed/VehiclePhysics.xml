@@ -169,7 +169,7 @@
   <VehiclePhysics_DirectDriving>직접 운전</VehiclePhysics_DirectDriving>
   <VehiclePhysics_DriverOccupied>{0} 님이 운전 중입니다.</VehiclePhysics_DriverOccupied>
   <VehiclePhysics_DriveFailed>운전을 시작할 수 없습니다. 다시 시도하세요.</VehiclePhysics_DriveFailed>
-  <VehiclePhysics_DirectDrivingHint>W/S 전진 및 후진, A/D 방향 전환, 스페이스바 제동, Esc 종료. 궤도 차량은 제자리에서 회전할 수 있습니다.</VehiclePhysics_DirectDrivingHint>
+  <VehiclePhysics_DirectDrivingHint>{0}/{1} 전진 및 후진, {2}/{3} 방향 전환, {4} 제동, {5} 종료. 궤도 차량은 제자리에서 회전할 수 있습니다.</VehiclePhysics_DirectDrivingHint>
   <VehiclePhysics_SpeedLimit>속도 제한</VehiclePhysics_SpeedLimit>
   <VehiclePhysics_SpeedLimitHint>드래그하여 전진 및 후진 최고 속도의 비율을 설정합니다.</VehiclePhysics_SpeedLimitHint>
   <VehiclePhysics_Full>전속력</VehiclePhysics_Full>

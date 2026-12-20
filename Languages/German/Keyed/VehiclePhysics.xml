@@ -169,7 +169,7 @@
   <VehiclePhysics_DirectDriving>Direkt steuern</VehiclePhysics_DirectDriving>
   <VehiclePhysics_DriverOccupied>{0} steuert dieses Fahrzeug bereits.</VehiclePhysics_DriverOccupied>
   <VehiclePhysics_DriveFailed>Steuerung nicht übernommen. Bitte erneut versuchen.</VehiclePhysics_DriveFailed>
-  <VehiclePhysics_DirectDrivingHint>W/S zum Vorwärts- und Rückwärtsfahren, A/D zum Lenken, Leertaste zum Bremsen. Esc zum Beenden. Kettenfahrzeuge können auf der Stelle drehen.</VehiclePhysics_DirectDrivingHint>
+  <VehiclePhysics_DirectDrivingHint>{0}/{1} zum Vorwärts- und Rückwärtsfahren, {2}/{3} zum Lenken, {4} zum Bremsen. {5} zum Beenden. Kettenfahrzeuge können auf der Stelle drehen.</VehiclePhysics_DirectDrivingHint>
   <VehiclePhysics_SpeedLimit>Tempolimit</VehiclePhysics_SpeedLimit>
   <VehiclePhysics_SpeedLimitHint>Legt die Höchstgeschwindigkeit für Vorwärts- und Rückwärtsfahrt in Prozent fest.</VehiclePhysics_SpeedLimitHint>
   <VehiclePhysics_Full>Vollgas</VehiclePhysics_Full>

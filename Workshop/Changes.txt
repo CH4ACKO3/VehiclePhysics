@@ -1,1 +1,1 @@
-v1.2.0 Added optional angled armor, ricochets and crew injuries from internal fragments. Wounded crew can slow driving, aiming and reloading. Hardcore mode turns these settings on together. Improved ammunition and vehicle part detection.
+v1.2.1 Added RimWorld 1.6 support and rebindable driving controls. Fixed vehicle alignment in Automatic Parking. Driveby shots now follow the hull as it turns, and Vehicle Damage Rework uses the actual impact angle with CE when angled armor is enabled.

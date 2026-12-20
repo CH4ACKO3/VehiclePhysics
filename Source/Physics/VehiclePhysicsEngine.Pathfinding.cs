@@ -1,7 +1,11 @@
 using System;
 using Stopwatch = System.Diagnostics.Stopwatch;
 using System.Collections.Generic;
+#if NETFRAMEWORK
+using IPathPromise = CH4AcKO3.VehicleTurretStabilizer.LegacyPathRequest;
+#else
 using CoreLib.PathFinding;
+#endif
 using RimWorld;
 using SmashTools;
 using UnityEngine;
@@ -20,6 +24,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
         // Warm one VF grid at load without issuing an order or keeping the route.
         internal static void WarmPathFinder()
         {
+#if !NETFRAMEWORK
             if (!Enabled) return;
             try
             {
@@ -52,6 +57,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             {
                 Log.Warning($"[VehiclePhysics] Path finder warmup skipped: {ex.Message}");
             }
+#endif
         }
 
         internal static void ReclaimPaths()
@@ -93,12 +99,8 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                 if (job.Request == null)
                 {
                     if (activeSearches.ContainsKey(job.Key)) continue;
-                    var ctx = PathSettings.For(v);
-                    ctx.search = job.Leg.AllowCollision ? PathSettings.GridSetting.BreachWalls : PathSettings.GridSetting.None;
-                    ctx.rotation = v.FullRotation;
                     var dest = new IntVec3((int)job.Leg.DestPos.x, 0, (int)job.Leg.DestPos.y);
-                    var finder = v.Map.GetCachedMapComponent<VehiclePathingSystem>()?.PathFinder;
-                    job.Request = finder?.RequestPath(v.Position.ToPathNode(), dest.ToPathNode(), ctx);
+                    job.Request = RequestRoute(v, dest, job.Leg.AllowCollision);
                     if (job.Request != null) activeSearches[job.Key] = job.Request;
                 }
                 if (job.Request != null && !job.Request.IsCompleted) continue;
@@ -109,15 +111,23 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                     try
                     {
                         var path = job.Request.GetPath();
+#if !NETFRAMEWORK
                         using var lease = path as IDisposable;
                         if (path != null && path.IsValid)
+#else
+                        if (path != null && path.Found)
+#endif
                         {
                             var nodes = path.Nodes;
                             indices = new int[nodes.Count];
                             for (int j = 0; j < indices.Length; j++)
                             {
                                 var n = nodes[nodes.Count - j - 1];
+#if !NETFRAMEWORK
                                 indices[j] = v.Map.cellIndices.CellToIndex(new IntVec3(n.x, 0, n.y));
+#else
+                                indices[j] = v.Map.cellIndices.CellToIndex(n);
+#endif
                             }
                         }
                     }
@@ -126,6 +136,20 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                 MultiplayerOrders.Route(v, job.Serial, indices);
                 break;
             }
+        }
+
+        private static IPathPromise RequestRoute(VehiclePawn vehicle, IntVec3 end, bool breach)
+        {
+            var system = vehicle.Map.GetCachedMapComponent<VehiclePathingSystem>();
+#if NETFRAMEWORK
+            var finder = system?[vehicle.VehicleDef].VehiclePathFinder;
+            return finder == null ? null : new LegacyPathRequest(finder, vehicle, end, breach);
+#else
+            var ctx = PathSettings.For(vehicle);
+            ctx.search = breach ? PathSettings.GridSetting.BreachWalls : PathSettings.GridSetting.None;
+            ctx.rotation = vehicle.FullRotation;
+            return system?.PathFinder?.RequestPath(vehicle.Position.ToPathNode(), end.ToPathNode(), ctx);
+#endif
         }
 
         private static void ReleasePath((int map, VehicleDef def) key, IPathPromise request)
@@ -489,22 +513,21 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                     yield return false;
                 frameRequests++;
                 origin = body.Pos;
-                var finder = map.GetCachedMapComponent<VehiclePathingSystem>()?.PathFinder;
-                if (finder == null) yield break;
                 var end = new IntVec3(Mathf.Clamp((int)leg.DestPos.x, 1, map.Size.x - 2), 0,
                     Mathf.Clamp((int)leg.DestPos.y, 1, map.Size.z - 2));
-                var ctx = PathSettings.For(vehicle);
-                ctx.search = leg.AllowCollision ? PathSettings.GridSetting.BreachWalls : PathSettings.GridSetting.None;
-                ctx.rotation = vehicle.FullRotation;
-                var request = finder.RequestPath(vehicle.Position.ToPathNode(), end.ToPathNode(), ctx);
+                var request = RequestRoute(vehicle, end, leg.AllowCollision);
                 if (request == null) yield break;
                 activeSearches[key] = request;
                 try
                 {
                     do { yield return false; } while (!request.IsCompleted);
                     var raw = request.GetPath();
+#if !NETFRAMEWORK
                     using var lease = raw as IDisposable;
                     if (raw == null || !raw.IsValid)
+#else
+                    if (raw == null || !raw.Found)
+#endif
                     {
                         body.NoPath = true;
                         yield break;
@@ -515,7 +538,11 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                     for (int i = cells.Count - 1; i >= 0; i--)
                     {
                         var n = cells[i];
+#if !NETFRAMEWORK
                         var point = new Vector2(n.x + 0.5f, n.y + 0.5f);
+#else
+                        var point = new Vector2(n.x + 0.5f, n.z + 0.5f);
+#endif
                         if ((point - nodes[^1]).sqrMagnitude > 0.25f) nodes.Add(point);
                     }
                 }

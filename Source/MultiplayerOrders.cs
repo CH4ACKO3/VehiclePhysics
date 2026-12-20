@@ -125,17 +125,23 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                     prefix: new HarmonyMethod(typeof(MultiplayerOrders), nameof(SimulationOnly)) { priority = Priority.First });
             harmony.Patch(AccessTools.PropertyGetter(typeof(TurretTargeter), "Turret"),
                 postfix: new HarmonyMethod(typeof(MultiplayerOrders), nameof(LocalTargeter)));
+#if !NETFRAMEWORK
             harmony.Patch(AccessTools.Method(typeof(TurretTargeter), nameof(TurretTargeter.TargeterUpdate)),
                 transpiler: new HarmonyMethod(typeof(MultiplayerOrders), nameof(GuardTargetPreview)));
+#endif
         }
 
+#if !NETFRAMEWORK
         private static IEnumerable<CodeInstruction> GuardTargetPreview(IEnumerable<CodeInstruction> instructions) =>
             instructions.MethodReplacer(AccessTools.Method(typeof(VehiclePawn), nameof(VehiclePawn.ResetIdleTicks)),
                 AccessTools.Method(typeof(MultiplayerOrders), nameof(ResetPreviewIdleTicks)));
+#endif
 
         internal static void ResetPreviewIdleTicks(VehiclePawn v)
         {
+#if !NETFRAMEWORK
             if (!Interface) v.ResetIdleTicks();
+#endif
         }
 
         private static void Enter(object __0, out int __state)
@@ -448,7 +454,9 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                 if (!target.Thing.Spawned || !VehicleMapBridge.OnMap(target.Thing, v.Map)) return;
             }
             else if (!target.Cell.InBounds(v.Map)) return;
+#if !NETFRAMEWORK
             if (Active) v.ResetIdleTicks();
+#endif
             if (only) Bootstrap.SetManualAimOnly(turret, target);
             else
             {
@@ -463,7 +471,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
         {
             var turret = Turret(v, index);
             if (turret != null && VehicleAreaDestruction.CommitBoxSelection(turret, start, end) > 0)
-                v.ResetIdleTicks();
+                ResetPreviewIdleTicks(v);
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]

@@ -1,0 +1,8 @@
+<LanguageData>
+  <VP_Forward.label>avancer</VP_Forward.label>
+  <VP_Reverse.label>reculer</VP_Reverse.label>
+  <VP_Left.label>tourner à gauche</VP_Left.label>
+  <VP_Right.label>tourner à droite</VP_Right.label>
+  <VP_Brake.label>freiner</VP_Brake.label>
+  <VP_Exit.label>quitter la conduite</VP_Exit.label>
+</LanguageData>

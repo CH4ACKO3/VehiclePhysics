@@ -1,0 +1,8 @@
+<LanguageData>
+  <VP_Forward.label>前進</VP_Forward.label>
+  <VP_Reverse.label>後退</VP_Reverse.label>
+  <VP_Left.label>左折</VP_Left.label>
+  <VP_Right.label>右折</VP_Right.label>
+  <VP_Brake.label>ブレーキ</VP_Brake.label>
+  <VP_Exit.label>直接運転を終了</VP_Exit.label>
+</LanguageData>

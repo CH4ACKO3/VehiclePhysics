@@ -169,7 +169,7 @@
   <VehiclePhysics_DirectDriving>直接驾驶</VehiclePhysics_DirectDriving>
   <VehiclePhysics_DriverOccupied>{0} 正在驾驶这辆车。</VehiclePhysics_DriverOccupied>
   <VehiclePhysics_DriveFailed>未能接管车辆，请重试。</VehiclePhysics_DriveFailed>
-  <VehiclePhysics_DirectDrivingHint>W/S 前进或倒车，A/D 转向，空格刹车，Esc 退出。履带车可原地转向。</VehiclePhysics_DirectDrivingHint>
+  <VehiclePhysics_DirectDrivingHint>{0}/{1} 前进或倒车，{2}/{3} 转向，{4}刹车，{5} 退出。履带车可原地转向。</VehiclePhysics_DirectDrivingHint>
   <VehiclePhysics_SpeedLimit>限速</VehiclePhysics_SpeedLimit>
   <VehiclePhysics_SpeedLimitHint>拖动设置前进和倒车的最高速度百分比。</VehiclePhysics_SpeedLimitHint>
   <VehiclePhysics_Full>全速模式</VehiclePhysics_Full>

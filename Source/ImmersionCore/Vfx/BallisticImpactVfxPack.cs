@@ -32,7 +32,7 @@ namespace CH4AcKO3.ImmersionCore.Vfx
 
         public static void Reset()
         {
-            Array.Clear(Recent);
+            Array.Clear(Recent, 0, Recent.Length);
             cursor = count = 0;
             frame = -1;
         }

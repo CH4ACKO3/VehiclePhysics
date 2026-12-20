@@ -335,10 +335,10 @@ namespace CH4AcKO3.VehicleTurretStabilizer
 
         // ==================== LIVE MULTI-LEG MAP PATH OVERLAY ====================
 
-        private static void PatherDraw_Postfix(VehiclePathFollower __instance)
+        private static void PatherDraw_Postfix(VehiclePawn ___vehicle)
         {
-            if (!VehiclePhysicsEngine.Enabled || __instance?.vehicle == null) return;
-            VehiclePawn vehicle = __instance.vehicle;
+            if (!VehiclePhysicsEngine.Enabled || ___vehicle == null) return;
+            VehiclePawn vehicle = ___vehicle;
             if (!vehicle.Spawned || vehicle.Faction != Faction.OfPlayer || !Find.Selector.IsSelected(vehicle))
             {
                 return;

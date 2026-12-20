@@ -16,8 +16,14 @@ namespace CH4AcKO3.ImmersionCore.Vfx
     // the simulation RNG from this renderer.
     internal static class ParticleRandom
     {
-        public static float Range(float min, float max) => min + System.Random.Shared.NextSingle() * (max - min);
-        public static bool Chance(float probability) => System.Random.Shared.NextSingle() < probability;
+#if NETFRAMEWORK
+        [System.ThreadStatic] private static System.Random random;
+        private static float Sample() => (float)(random ??= new System.Random()).NextDouble();
+#else
+        private static float Sample() => System.Random.Shared.NextSingle();
+#endif
+        public static float Range(float min, float max) => min + Sample() * (max - min);
+        public static bool Chance(float probability) => Sample() < probability;
         public static Vector2 InsideUnitCircle
         {
             get
@@ -1641,12 +1647,21 @@ namespace CH4AcKO3.ImmersionCore.Vfx
             blackTex.SetPixels(new[] { blk, blk, blk, blk });
             blackTex.Apply(false, true);
 
-            shaderHeatDistort = DefDatabase<ShaderDef>.GetNamedSilentFail("SmoothVehicle_HeatHazeRefract")?.Shader
+            shaderHeatDistort = CustomShader("SmoothVehicle_HeatHazeRefract")
                 ?? DefDatabase<ShaderTypeDef>.GetNamedSilentFail("MoteHeatDistortionIntense")?.Shader
                 ?? ShaderDatabase.LoadShader("Map/MoteHeatDistortionIntense")
                 ?? ShaderDatabase.MoteGlowDistortBG;
-            shaderShockwaveDistort = DefDatabase<ShaderDef>.GetNamedSilentFail("SmoothVehicle_ShockwaveRefract")?.Shader
+            shaderShockwaveDistort = CustomShader("SmoothVehicle_ShockwaveRefract")
                 ?? ShaderDatabase.MoteGlowDistortBG;
+        }
+
+        private static Shader CustomShader(string name)
+        {
+#if NETFRAMEWORK
+            return null;
+#else
+            return DefDatabase<ShaderDef>.GetNamedSilentFail(name)?.Shader;
+#endif
         }
 
         private static Material GetQuantizedMaterial(VfxBlendMode blend, VfxSprite sprite, VfxPalette palette, int bucket)

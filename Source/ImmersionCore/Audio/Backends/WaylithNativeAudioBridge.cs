@@ -2,7 +2,9 @@ using System;
 using HarmonyLib;
 using UnityEngine;
 using Verse;
+#if !NETFRAMEWORK
 using Waylith.Audio;
+#endif
 
 namespace CH4AcKO3.ImmersionCore.Audio.Backends
 {
@@ -12,6 +14,12 @@ namespace CH4AcKO3.ImmersionCore.Audio.Backends
     /// </summary>
     public static class WaylithNativeAudioBridge
     {
+#if NETFRAMEWORK
+        public static bool IsAvailable => false;
+        public static void SetNativeListener(Vector2 posXZ, float virtualHeight) { }
+        public static void ApplyVoiceDspNative(AudioSource src, in AcousticModulation mod,
+            bool isFreshOneShot, double scheduleDelaySec, bool applyReverbAndEcho) { }
+#else
         private static readonly AccessTools.FieldRef<AudioSource, object> RefAudioSourceVoice =
             TryFieldRef<AudioSource, object>("_voice");
 
@@ -170,5 +178,6 @@ namespace CH4AcKO3.ImmersionCore.Audio.Backends
                 voice.SetEcho(false, 120f, 0.32f, 0f, 1f);
             }
         }
+#endif
     }
 }

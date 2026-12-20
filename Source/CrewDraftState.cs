@@ -52,7 +52,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                 // Only VF's own buttons can be represented by our synchronized vehicle/pawn IDs.
                 // Other mods retain their own callback and synchronization.
                 bool native = pawnId < 0 ? original == vehicle.DisembarkAll :
-                    original.HasSingleTarget && original.Method.DeclaringType?.DeclaringType == typeof(VehiclePawn);
+                    original.GetInvocationList().Length == 1 && original.Method.DeclaringType?.DeclaringType == typeof(VehiclePawn);
                 return native ? ManualAction(vehicle, pawnId) : original;
             }
 

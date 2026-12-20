@@ -8,6 +8,18 @@ using Verse.AI;
 
 namespace CH4AcKO3.VehicleTurretStabilizer
 {
+    [DefOf]
+    internal static class DrivingKeys
+    {
+        public static KeyBindingDef VP_Forward = null;
+        public static KeyBindingDef VP_Reverse = null;
+        public static KeyBindingDef VP_Left = null;
+        public static KeyBindingDef VP_Right = null;
+        public static KeyBindingDef VP_Brake = null;
+        public static KeyBindingDef VP_Exit = null;
+        static DrivingKeys() => DefOfHelper.EnsureInitializedInCtor(typeof(DrivingKeys));
+    }
+
     internal static class DirectDriving
     {
         private static VehiclePawn driver;
@@ -160,31 +172,18 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             if (driver == null || perspective || !KeyboardFree) return;
             Event ev = Event.current;
             if (ev?.type != EventType.KeyDown) return;
-            switch (ev.keyCode)
+            if (DrivingKeys.VP_Exit.KeyDownEvent)
             {
-                case KeyCode.Escape:
-                    if (VehicleOrderUI.ActiveOrientation is { IsTargeting: true } orientation)
-                    {
-                        orientation.StopTargeting();
-                        break;
-                    }
-                    if (TurretTargeter.Instance?.IsTargeting == true)
-                    {
-                        TurretTargeter.Instance.StopTargeting(true);
-                        break;
-                    }
-                    if (Find.Targeter.IsTargeting) return;
-                    Stop();
-                    break;
-                case KeyCode.W:
-                case KeyCode.S:
-                case KeyCode.A:
-                case KeyCode.D:
-                case KeyCode.Space:
-                    break;
-                default:
-                    return;
+                if (VehicleOrderUI.ActiveOrientation is { IsTargeting: true } orientation)
+                    orientation.StopTargeting();
+                else if (TurretTargeter.Instance?.IsTargeting == true)
+                    TurretTargeter.Instance.StopTargeting(true);
+                else if (Find.Targeter.IsTargeting) return;
+                else Stop();
             }
+            else if (!DrivingKeys.VP_Forward.KeyDownEvent && !DrivingKeys.VP_Reverse.KeyDownEvent &&
+                     !DrivingKeys.VP_Left.KeyDownEvent && !DrivingKeys.VP_Right.KeyDownEvent &&
+                     !DrivingKeys.VP_Brake.KeyDownEvent) return;
             ev.Use();
         }
 
@@ -231,16 +230,16 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             if (!perspective)
             {
                 bool free = KeyboardFree && Application.isFocused;
-                braking = !free || Input.GetKey(KeyCode.Space);
-                forward = free ? Axis(KeyCode.W, KeyCode.S) : 0;
-                turn = free ? Axis(KeyCode.D, KeyCode.A) : 0;
+                braking = !free || DrivingKeys.VP_Brake.IsDown;
+                forward = free ? Axis(DrivingKeys.VP_Forward, DrivingKeys.VP_Reverse) : 0;
+                turn = free ? Axis(DrivingKeys.VP_Right, DrivingKeys.VP_Left) : 0;
                 Send();
             }
             if (MultiplayerOrders.Interface) DrivePreview.Update(driver);
         }
 
-        private static int Axis(KeyCode positive, KeyCode negative) =>
-            (Input.GetKey(positive) ? 1 : 0) - (Input.GetKey(negative) ? 1 : 0);
+        private static int Axis(KeyBindingDef positive, KeyBindingDef negative) =>
+            (positive.IsDown ? 1 : 0) - (negative.IsDown ? 1 : 0);
 
         internal static void ReadControls(VehiclePawn vehicle, VehiclePhysicsBody body, out float throttle, out float brake,
             out float steer, out float yawRate)

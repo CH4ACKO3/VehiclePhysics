@@ -265,7 +265,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             float hardness = GetMaterialHardness(target);
             bool isNaturalRock = IsNaturalRock(target);
             VehiclePawn forceSource = activePusher ?? vehicle;
-            float vfMult = target is Building ? Mathf.Clamp(forceSource.BuildingCollisionMultiplier, 0.5f, 3.0f) : 1.0f;
+            float vfMult = target is Building ? BuildingMultiplier(forceSource) : 1f;
 
             float multiDiv = Mathf.Max(1f, Mathf.Sqrt(simultaneousHitCount));
             float rawPushDmg = (pushForce * 4.4f * vfMult) / (Mathf.Pow(hardness, 0.95f) * multiDiv);
@@ -281,7 +281,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                 target, impactDir, rawPushDmg, out int neighborCount, out float totalSink, out float backingRigidity);
 
             float armorNorm = GetNormalizedVehicleBluntArmor(vehicle, out float rawBluntArmor);
-            float recoilScale = Mathf.Clamp(vehicle.BuildingCollisionRecoilMultiplier, 0.04f, 0.6f) / 0.10f;
+            float recoilScale = RecoilScale(vehicle);
 
             // Sustained pushing: gentle on soft wood/trees, real hull/track/drivetrain wear on stone & solid rock!
             float effectiveMassForWear = externalPushForce > 0f ? Mathf.Max(massTon, externalPushForce / 3.5f) : massTon;
@@ -426,7 +426,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             float crushE = overrunBias * massTon * Mathf.Max(0.75f, speed) * 3.8f;
             float totalE = kineticE * (0.58f + 0.42f * etaH) + crushE;
 
-            float vfMult = target is Building ? Mathf.Clamp(vehicle.BuildingCollisionMultiplier, 0.5f, 3.0f) : 1.0f;
+            float vfMult = target is Building ? BuildingMultiplier(vehicle) : 1f;
             float targetBluntArmor = 0f;
             try
             {
@@ -462,7 +462,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             float energyRatio = Mathf.Clamp01(hpBefore / Mathf.Max(1f, directDmg));
 
             float armorNorm = GetNormalizedVehicleBluntArmor(vehicle, out float rawVehicleBluntArmor);
-            float recoilScale = Mathf.Clamp(vehicle.BuildingCollisionRecoilMultiplier, 0.04f, 0.6f) / 0.10f;
+            float recoilScale = RecoilScale(vehicle);
             float multiCellDiv = Mathf.Max(1f, simultaneousHitCount);
             float absorbedE = kineticE * Mathf.Clamp01(energyRatio * 0.85f + 0.15f);
 
@@ -1196,5 +1196,23 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                 OnCrewImpactShock?.Invoke(p, vehicle, gLoad);
             }
         }
+        private static float BuildingMultiplier(VehiclePawn vehicle)
+        {
+#if NETFRAMEWORK
+            return 1f;
+#else
+            return Mathf.Clamp(vehicle.BuildingCollisionMultiplier, 0.5f, 3.0f);
+#endif
+        }
+
+        private static float RecoilScale(VehiclePawn vehicle)
+        {
+#if NETFRAMEWORK
+            return 1f;
+#else
+            return Mathf.Clamp(vehicle.BuildingCollisionRecoilMultiplier, 0.04f, 0.6f) / 0.10f;
+#endif
+        }
+
     }
 }

@@ -42,7 +42,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
         private static readonly AccessTools.FieldRef<VehiclePathFollower, LocalTargetInfo> RefPatherDest =
             AccessTools.FieldRefAccess<VehiclePathFollower, LocalTargetInfo>("destination");
 
-        [ThreadStatic] private static (VehiclePathFollower Pather, PathOrderData Order) pendingOrder;
+        [ThreadStatic] private static (VehiclePathFollower Pather, IntVec3 Cell, Rot8 Rotation) pendingOrder;
         private static Action<VehiclePathFollower> DelegatePatherArrived;
         private static readonly Type UtilityVehicle = AccessTools.TypeByName("UtilityVehicles.CompUtilityVehicle");
         private static readonly System.Reflection.MethodInfo AutoDriving = UtilityVehicle?.GetProperty("IsAutoDriving", AccessTools.all)?.GetGetMethod(true);
@@ -340,9 +340,15 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                 DelegatePatherArrived = AccessTools.MethodDelegate<Action<VehiclePathFollower>>(mArrived);
             }
 
+#if NETFRAMEWORK
+            harmony.Patch(AccessTools.Method("Vehicles.FloatMenuOptionProvider_OrderVehicle:PawnGotoAction"),
+                prefix: new HarmonyMethod(typeof(VehiclePhysicsEngine), nameof(BeginOrder)),
+                finalizer: new HarmonyMethod(typeof(VehiclePhysicsEngine), nameof(EndOrder)));
+#else
             harmony.Patch(AccessTools.Method(typeof(VehiclePathFollower), nameof(VehiclePathFollower.TryOrderMoveTo)),
                 prefix: new HarmonyMethod(typeof(VehiclePhysicsEngine), nameof(BeginOrder)),
                 finalizer: new HarmonyMethod(typeof(VehiclePhysicsEngine), nameof(EndOrder)));
+#endif
             Patch(harmony, AccessTools.Method(typeof(VehiclePathFollower), nameof(VehiclePathFollower.StartPath),
                     new[] { typeof(LocalTargetInfo), typeof(PathEndMode), typeof(bool) }),
                 prefix: new HarmonyMethod(typeof(VehiclePhysicsEngine), nameof(StartPath_Prefix)));
@@ -376,6 +382,11 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             Patch(harmony, AccessTools.DeclaredMethod(typeof(VehiclePawn), nameof(VehiclePawn.DeSpawn)),
                 prefix: new HarmonyMethod(typeof(VehiclePhysicsEngine), nameof(EndPhysicsMotion)),
                 postfix: new HarmonyMethod(typeof(VehiclePhysicsEngine), nameof(InvalidateGroundPose)));
+            var parking = AccessTools.TypeByName("VehicleAutoParking.Core.CompParkingController");
+            if (parking != null && typeof(VehicleComp).IsAssignableFrom(parking) &&
+                AccessTools.DeclaredMethod(parking, "OnParkingCompleted", Type.EmptyTypes) is { } parked)
+                Patch(harmony, parked, postfix: new HarmonyMethod(typeof(VehiclePhysicsEngine), nameof(ParkingCompleted_Postfix)));
+
             Patch(harmony, AccessTools.Method(typeof(VehiclePathFollower), nameof(VehiclePathFollower.Notify_Teleported)),
                 postfix: new HarmonyMethod(typeof(VehiclePhysicsEngine), nameof(NotifyTeleported_Postfix)));
 

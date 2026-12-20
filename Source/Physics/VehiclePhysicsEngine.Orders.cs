@@ -520,6 +520,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                     {
                         body.MoveOwner = VehicleMoveOwner.None;
                     }
+#if !NETFRAMEWORK
                     // Continuous driving has no VF path nodes. Count the cells crossed during a manual stop.
                     float wear = body.HandbrakeCells * vehicle.VehicleDef.properties.brakeDamagePerNode;
                     body.HandbrakeCells = -1;
@@ -532,6 +533,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                             wheel.TakeDamage(vehicle, ref damage, ignoreArmor: true);
                         }
                     }
+#endif
                     NotifyMoving(vehicle, body, false);
                 }
                 return;
