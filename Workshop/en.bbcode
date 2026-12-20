@@ -1,80 +1,38 @@
-Adds some simple vehicle physics.
+Adds some simple vehicle physics. Take the wheel yourself or give right-click orders as usual.
 
-[h2]Vehicle dynamics[/h2]
-Terrain affects how vehicles turn and brake.
+[b]Handling[/b] Mud and snow affect traction. Take a corner too fast and the rear swings out.
 [img]https://raw.githubusercontent.com/CH4ACKO3/VehiclePhysics/main/Workshop/loop.gif[/img]
 
-[h2]Turret stabilization[/h2]
-The turret can stay on target as the hull turns.
+[b]Turret stabilization[/b] The turret stays on target as the hull turns.
 [img]https://raw.githubusercontent.com/CH4ACKO3/VehiclePhysics/main/Workshop/snow_turn.gif[/img]
 
-[h2]Ricochets[/h2]
-Rounds glance off the side armor and keep flying. Armor mechanics, crew injury effects and vehicle collision damage are all optional.
+[b]Ricochets[/b] Rounds can glance off the side armor and keep flying. Angled armor, crew injury effects and vehicle collision damage are all optional.
 [img]https://raw.githubusercontent.com/CH4ACKO3/VehiclePhysics/main/Workshop/ricochet.gif[/img]
 
-[h2]Breaking through walls[/h2]
-Sometimes the door is optional.
+[b]Breaking through walls[/b] Sometimes the door is optional.
 [img]https://raw.githubusercontent.com/CH4ACKO3/VehiclePhysics/main/Workshop/diagonal.gif[/img]
 
-[h2]Running things over[/h2]
-Trees and bushes get flattened. Mechanoids in the way had better move.
+[b]Running things over[/b] Trees and bushes get flattened. Mechanoids had better move.
 [img]https://raw.githubusercontent.com/CH4ACKO3/VehiclePhysics/main/Workshop/weave.gif[/img]
 
-[h2]Controls and mechanics[/h2]
-[b]Driving[/b]
+[h2]Controls[/h2]
+Select one drafted vehicle and click [b]Direct driving[/b]. Use W/S to go forward or reverse, A/D to steer, Space to brake and Esc to exit. Aim and fire with the mouse. Rebind the keys under Vehicle Physics in the key bindings menu.
+
+[b]Mouse orders[/b]
 [list]
-[*]Select one drafted vehicle and click [b]Direct driving[/b]. Use W/S to drive forward or reverse, A/D to steer and Space to brake. You can still aim and fire with the mouse. Press Esc to exit driving. If you’re picking a target, the first press cancels targeting.
-[*]To change the driving controls, look for [b]Vehicle Physics[/b] in the key bindings menu.
-[*]Right-click the ground to move. Drag with the right mouse button to set which way the vehicle faces when it stops.
-[*]To pivot in place, select one stationary tracked vehicle. Start a right-drag within one cell of its center and drag in the direction you want it to face. Leave enough room for the hull to turn.
-[*]Shift + right-click adds a waypoint.
-[*]Ctrl + right-click allows collisions and running things over.
-[*]Alt + right-click the ground to drive at full speed. The vehicle allows collisions and won’t brake before reaching the destination.
-[*]Alt + right-click a unit to follow it at full speed. The vehicle changes course as the unit moves.
-[*]Click just behind the vehicle to reverse automatically, or turn on reverse mode manually.
-[*]Crew return to their previous draft status when they get out. “Always draft when manually disembarking” leaves automated hauling jobs alone.
+[*]Right-click to move. Drag to set the final facing. Shift + right-click adds a waypoint.
+[*]To pivot a stationary tracked vehicle, right-drag from within one tile of its center.
+[*]Ctrl + right-click to ram. Alt + right-click the ground to charge at full speed or a unit to chase it down.
+[*]Left-click a turret icon to attack, or right-click to aim without firing. In attack mode, hold Shift and drag a box with the left mouse button to queue targets in the area.
 [/list]
-[b]Turret controls[/b]
+[b]Settings[/b] Choose handling and graphics per vehicle model. Set damage separately for driving and ramming. Hardcore mode enables armor, crew and collision effects in one click. You can still adjust each setting.
+
+[h2]Compatibility[/h2]
+Load Harmony and Vehicle Framework (VF) first.
 [list]
-[*]Left-click the turret icon for a normal attack. Right-click the icon to aim without firing.
-[*]Left-click the turret icon, then hold Shift and drag a box with the left mouse button. The turret automatically picks out valid targets in the box and adds them to its queue. Draw more boxes to add more targets.
-[*]Clear the destruction queue to cancel all queued targets for the vehicle.
-[*]The turret can stay on target while the hull turns. You can adjust when it recenters in the mod settings.
-[/list]
-[b]Handling[/b]
-Vehicles carry momentum. A sharp turn can send the rear sliding out, and hard braking makes the nose dip and rebound. Wheels and tracks handle differently on sand, mud and snow. Rain also affects grip.
-
-[b]Collisions[/b]
-By default, normal driving leaves the hull, buildings and items on the ground undamaged. You can adjust damage separately for normal driving and ramming, including full-speed orders.
-Whether a vehicle breaks through a wall or knocks down a tree depends on its weight, speed and the strength of the obstacle. A solid obstacle can stop the vehicle or damage it.
-
-[b]Knockdowns and runovers[/b]
-A collision can knock a pawn down or throw them clear. Once they’re down, the path of the wheels or tracks matters. Small pawns can sometimes survive by passing under the chassis.
-
-[b]Crew injuries[/b]
-Crew damage defaults to zero in both modes. Raise it if you want hard impacts to stun or injure the crew.
-
-[b]Armor and crew[/b]
-Shots can glance off sloped armor and keep flying. With Combat Extended, rounds that penetrate the armor can send fragments into the crew compartment. Seat positions determine who gets hit.
-Injured crew can slow acceleration, aiming and reloading. If a driver or gunner is incapacitated, their station may stop working until they recover or another crew member takes over.
-These options are off by default. Adjust them individually under Armor, or enable Hardcore mode to turn them on together with hull and crew collision damage.
-
-[b]Vehicle textures[/b]
-Wheeled vehicles use a rotating top-down view by default. Find a model under Vehicles to change its graphics and handling independently.
-
-[b]Multiplayer[/b]
-Use the community ports of Multiplayer and Multiplayer Compatibility for RimWorld 1.7 to play together on the same map. Enable Multifaction and join rival factions to face off against each other. Drive directly or issue right-click orders.
-
-Hover over Direct driving to see who’s at the wheel. If input stops, the vehicle brakes and then releases control. The host can set both timers before the session. Each player can adjust local prediction in the Multiplayer tab of Vehicle Physics settings.
-
-[h2]Mod compatibility[/h2]
-Vehicle Physics extends [b]Vehicle Framework (VF)[/b]. Load Harmony and VF first.
-[list]
-[*][b]Combat Extended (CE) and Vehicle Map Framework (VMF)[/b] work together. Vehicles can fire on the move, and pawns can shoot into and out of vehicles.
-[*][b]Vanilla Vehicles Expanded (VVE)[/b] upgrades, Vehicles at Work and Automatic Parking are supported.
-[*][b]Perspective Shift and IsoRim[/b] support first-person driving and smooth turns with 3D models.
-[*]If you use [b]VehicleRaid Framework[/b] with VMF, load VMF first.
-[*][b]VTOL[/b] handles aircraft movement while airborne.
+[*]Combat Extended and Vehicle Map Framework (VMF) work together. Load VMF before VehicleRaid Framework.
+[*]Supports Vanilla Vehicles Expanded (VVE) upgrades, Vehicles at Work, Automatic Parking and Driveby. Works with Perspective Shift, IsoRim and VTOL.
+[*]For multiplayer, use the RimWorld 1.7 community ports of Multiplayer and Multiplayer Compatibility. Enable Multifaction to play on opposing sides.
 [/list]
 
 [url=https://github.com/CH4ACKO3/VehiclePhysics]GitHub[/url]

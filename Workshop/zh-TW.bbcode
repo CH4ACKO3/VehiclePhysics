@@ -1,80 +1,38 @@
-增加了一些簡單的載具物理學。
+增加了一些簡單的載具物理學。你可以自己開車，也可以像平常一樣用右鍵下令。
 
-[h2]載具動力學[/h2]
-不同地面的抓地力會影響轉彎和煞車。
+[b]駕駛[/b]　泥地和積雪會影響抓地力。轉彎太急，車尾就會甩出去。
 [img]https://raw.githubusercontent.com/CH4ACKO3/VehiclePhysics/main/Workshop/loop.gif[/img]
 
-[h2]砲塔穩定[/h2]
-車身轉彎時，砲塔仍能朝向原來的目標。
+[b]砲塔穩定[/b]　車身轉彎，砲塔照樣能盯住目標。
 [img]https://raw.githubusercontent.com/CH4ACKO3/VehiclePhysics/main/Workshop/snow_turn.gif[/img]
 
-[h2]跳彈[/h2]
-砲彈擦過側甲，彈開後繼續飛行。裝甲機制、乘員傷勢對操作的影響和載具碰撞損傷都可依需求開啟。
+[b]跳彈[/b]　砲彈斜擦側甲後還能繼續飛行。等效裝甲、乘員傷勢對操作的影響和載具碰撞損傷均可單獨開啟。
 [img]https://raw.githubusercontent.com/CH4ACKO3/VehiclePhysics/main/Workshop/ricochet.gif[/img]
 
-[h2]破牆[/h2]
-有時候，門並不是唯一的入口。
+[b]破牆[/b]　有時候，門並不是唯一的入口。
 [img]https://raw.githubusercontent.com/CH4ACKO3/VehiclePhysics/main/Workshop/diagonal.gif[/img]
 
-[h2]輾壓[/h2]
-樹木和灌木會被壓倒，擋在車前的機械族也得當心。
+[b]輾壓[/b]　樹木和灌木會被壓倒，擋在車前的機械族也得當心。
 [img]https://raw.githubusercontent.com/CH4ACKO3/VehiclePhysics/main/Workshop/weave.gif[/img]
 
-[h2]機制與操作[/h2]
-[b]駕駛[/b]
+[h2]怎麼開車[/h2]
+選取一輛已徵召的載具，點[b]直接駕駛[/b]。W/S 前進或倒車，A/D 轉向，空白鍵煞車，滑鼠瞄準和開火，Esc 退出。要更改按鍵，請在遊戲的按鍵設定裡找到 Vehicle Physics。
+
+[b]滑鼠指令[/b]
 [list]
-[*]單選一輛已徵召的載具，點擊[b]直接駕駛[/b]。W/S 前進或倒車，A/D 轉向，空白鍵煞車。行駛中仍可用滑鼠瞄準和開火。按 Esc 退出駕駛，正在選擇目標時先按一次 Esc 取消瞄準。
-[*]在遊戲的按鍵設定中找到 [b]Vehicle Physics[/b]，即可更改駕駛按鍵。
-[*]右鍵點擊地面移動，按住右鍵拖曳可指定停車時的車頭朝向。
-[*]單選一輛停穩的履帶車，在車體中心 1 格內按住右鍵，往希望車頭朝向的方向拖曳，即可原地轉向。記得給車身留出旋轉空間。
-[*]Shift + 右鍵新增路徑點。
-[*]Ctrl + 右鍵允許碰撞與輾壓。
-[*]Alt + 右鍵點擊地面可全速行駛。車輛允許碰撞，抵達目的地前不會主動減速。
-[*]Alt + 右鍵點擊單位可鎖定並追蹤它。目標移動時，車輛會跟著調整方向。
-[*]點擊車尾附近的地面可自動倒車，也可以手動開啟「倒車移動」。
-[*]下車時，乘員預設恢復上車前的徵召狀態。開啟「手動下車時一律徵召」後，自動搬運的乘員仍按原狀態下車。
+[*]右鍵移動，拖曳指定停車朝向。Shift + 右鍵追加路徑點。
+[*]履帶車停穩後，從車體中心 1 格內按住右鍵拖曳，可原地轉向。
+[*]Ctrl + 右鍵允許撞擊和輾壓。Alt + 右鍵點地面全速衝撞，點單位則追蹤撞擊。
+[*]左鍵點砲塔圖示攻擊，右鍵只瞄準。進入攻擊模式後，按住 Shift 用左鍵框選區域可自動索敵。
 [/list]
-[b]砲塔控制[/b]
-[list]
-[*]左鍵點擊砲塔圖示進入一般攻擊模式。右鍵點擊圖示則只瞄準，不主動開火。
-[*]左鍵點擊砲塔圖示後，按住 Shift 用左鍵拖曳框選，砲塔會在框內自動索敵，將有效目標加入摧毀佇列。可多次框選追加目標。
-[*]點擊「清空摧毀佇列」取消這輛車的區域摧毀任務。
-[*]車身轉向時，砲塔可以保持瞄準。閒置後的自動回正行為可在設定中調整。
-[/list]
-[b]車體動力學[/b]
-車輛有慣性，急轉時會側滑，急煞時車頭會下沉再回彈。輪式車和履帶車在沙地、泥地和積雪上的表現不同，雨水也會影響抓地力。
-
-[b]碰撞與破壞[/b]
-一般行駛時，預設不會撞壞車體、建築和地面物品。可以分別調整一般行駛和碰撞模式（含全速）的傷害倍率。
-能否撞穿牆壁、撞倒樹木，取決於車重、車速和障礙物的強度。遇到堅固的障礙物，車輛也可能被擋住或受損。
-
-[b]撞倒與輾壓[/b]
-站立的單位可能先被撞倒或撞飛。倒地後是否被輾壓，要看車輪或履帶從哪裡經過。體型較小的單位有時能從車底的空隙中倖存。
-
-[b]乘員傷害[/b]
-兩種模式的乘員碰撞傷害預設均為 0。調高後，劇烈碰撞可能讓乘員短暫暈眩或受傷。
-
-[b]裝甲與乘員[/b]
-斜向擊中裝甲的砲彈可能彈開，繼續飛行。搭配 CE 時，砲彈擊穿裝甲後還可能產生車內破片。乘員坐在哪裡，會影響誰被擊中。
-乘員受傷會減慢加速、瞄準和裝填。駕駛員或砲手失能時，對應崗位可能停擺，直到乘員恢復或有人接替。
-這些選項預設關閉。可以在「裝甲」頁逐項調整，也可以開啟「硬核模式」，連同車體和乘員的碰撞傷害一起啟用。
-
-[b]車體貼圖[/b]
-輪式車預設使用俯視旋轉。在「載具設定」中搜尋車型，可以單獨切換貼圖和駕駛方式。
-
-[b]多人遊戲[/b]
-使用 RimWorld 1.7 社群移植版 Multiplayer 和 Multiplayer Compatibility，和朋友在同一張地圖上並肩作戰。開啟 Multifaction 後，也可以加入敵對陣營，來一場載具對戰。直接駕駛和右鍵下令都能用。
-
-隊友正在駕駛時，將滑鼠移到「直接駕駛」上就能看到駕駛員的名字。輸入中斷後，車輛會先煞車，再釋出駕駛權。房主可以在開局前設定這兩段延遲。每位玩家都能在 Vehicle Physics 的「多人」頁調整本機預測。
+[b]模組設定[/b]　可依車型調整操控和貼圖，分別設定一般行駛與撞擊時的傷害。「硬核模式」一鍵啟用裝甲、乘員和碰撞效果，之後仍可逐項調整。
 
 [h2]模組相容性[/h2]
-Vehicle Physics 是 [b]Vehicle Framework（VF）[/b] 的擴充模組，請先載入 Harmony 和 VF。
+先載入 Harmony 和 Vehicle Framework（VF）。
 [list]
-[*][b]Combat Extended（CE）與 Vehicle Map Framework（VMF）[/b] 可同時使用，支援行駛中開火和車內外互射。
-[*][b]Vanilla Vehicles Expanded（VVE）[/b] 支援車輛改裝，也可搭配 Vehicles at Work 和 Automatic Parking。
-[*][b]Perspective Shift 與 IsoRim[/b] 支援第一人稱駕駛和 3D 載具轉向。
-[*]同時使用 VMF 和 [b]VehicleRaid Framework[/b] 時，請把 VMF 排在前面。
-[*][b]VTOL[/b] 飛行器升空後由飛行模組接管。
+[*]Combat Extended 和 Vehicle Map Framework（VMF）可同時使用。搭配 VehicleRaid Framework 時，先載入 VMF。
+[*]支援 Vanilla Vehicles Expanded（VVE）改裝、Vehicles at Work、Automatic Parking 和 Driveby。可搭配 Perspective Shift、IsoRim 和 VTOL。
+[*]多人遊戲使用 RimWorld 1.7 社群移植版 Multiplayer 和 Multiplayer Compatibility。開啟 Multifaction 即可分陣營對戰。
 [/list]
 
 [url=https://github.com/CH4ACKO3/VehiclePhysics]GitHub[/url]
