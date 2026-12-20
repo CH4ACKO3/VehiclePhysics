@@ -63,8 +63,14 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                 VehicleCollisionPhysics.IsWallLikeHeight(VehicleCollisionPhysics.GetPhysicalHeightMeters(t), drive);
         }
 
-        private static bool IsPhysicalObstacle(Building b) =>
-            b.def.passability != Traversability.Standable || b is Building_Turret || b.def.fillPercent > 0.15f;
+        // Drawbridges replaces the water with concrete when lowered, but the deck has full fill.
+        internal static bool IsBridgeDeck(Building b) =>
+            b.def.passability == Traversability.PassThroughOnly &&
+            b.def.thingClass.FullName == "Drawbridges.Drawbridge" &&
+            !b.def.defName.EndsWith("Raised", System.StringComparison.Ordinal);
+
+        internal static bool IsPhysicalObstacle(Building b) =>
+            !IsBridgeDeck(b) && (b.def.passability != Traversability.Standable || b is Building_Turret || b.def.fillPercent > 0.15f);
 
         /// <summary>
         /// Exact 2D Separating Axis Theorem (SAT) OBB-vs-OBB intersection test between two rotated rectangles.
@@ -240,7 +246,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                     for (int i = 0; i < things.Count; i++)
                     {
                         Thing t = things[i];
-                        if (!ignoreVehicles && t is VehiclePawn other && other != self && !other.Destroyed && !other.Flying)
+                        if (!ignoreVehicles && t is VehiclePawn other && other != self && !other.Destroyed && !VehicleHeadingEngine.IsFlying(other))
                         {
                             if (departing != null && departing.Contains(other) && other.CanMoveFinal) continue;
                             if (other.thingIDNumber == lastSatSkippedVehId)
@@ -426,7 +432,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
 
                     for (int i = 0; i < things.Count; i++)
                     {
-                        if (things[i] is not VehiclePawn other || other == self || other.Destroyed || other.Flying)
+                        if (things[i] is not VehiclePawn other || other == self || other.Destroyed || VehicleHeadingEngine.IsFlying(other))
                         {
                             continue;
                         }
@@ -515,6 +521,16 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                 float l = nearEndpoint ? halfL + Mathf.Min(clearanceMargin * 0.65f, 0.10f) : testL;
                 Vector2 p = Vector2.Lerp(from, to, frac);
                 ObbCollisionResult hit = CheckPose(map, self, p, heading, w, l, false, overrideCrushIds);
+                // A deck can fit the hull exactly, leaving no space for the planner's side margin.
+                if (clearanceMargin > 0f && hit.Kind == ObbHitKind.ImpassableTerrain)
+                {
+                    Vector2 side = new Vector2(delta.y, -delta.x) / dist;
+                    Vector2 bank = new Vector2(hit.HitCell.x + 0.5f, hit.HitCell.z + 0.5f);
+                    Vector2 axis = bank - side * Vector2.Dot(bank - p, side);
+                    IntVec3 cell = new IntVec3(Mathf.FloorToInt(axis.x), 0, Mathf.FloorToInt(axis.y));
+                    if (cell.InBounds(map) && cell.GetEdifice(map) is Building deck && IsBridgeDeck(deck))
+                        hit = CheckPose(map, self, p, heading, halfW, l, false, overrideCrushIds);
+                }
                 if (hit.Kind != ObbHitKind.Clear)
                 {
                     blockedStep = i;

@@ -19,32 +19,12 @@
   <VehiclePhysics_Mixer>立体音響ミキシング</VehiclePhysics_Mixer>
   <VehiclePhysics_Smoke>煙とパーティクル</VehiclePhysics_Smoke>
   <VehiclePhysics_Listen>立体音響とマスの試聴（Alt+L）</VehiclePhysics_Listen>
-  <VehiclePhysics_Global>全体設定</VehiclePhysics_Global>
   <VehiclePhysics_Pause>煙と効果を一時停止（Alt+Shift+V）</VehiclePhysics_Pause>
   <VehiclePhysics_PauseHint>立体音響は継続します。</VehiclePhysics_PauseHint>
-  <VehiclePhysics_Timings>メイン: {0} ms · 描画: {1} ms · ワーカー: {2} ms</VehiclePhysics_Timings>
-  <VehiclePhysics_Monitor>負荷表示（Alt+P）</VehiclePhysics_Monitor>
-  <VehiclePhysics_MonitorHint>右上に毎秒4回、処理時間を表示します。</VehiclePhysics_MonitorHint>
-  <VehiclePhysics_Reset>ピークと平均をリセット</VehiclePhysics_Reset>
-  <VehiclePhysics_Breakdown>処理時間の内訳（{0}）</VehiclePhysics_Breakdown>
-  <VehiclePhysics_WaitMap>マップ描画後に表示します。</VehiclePhysics_WaitMap>
-  <VehiclePhysics_Channel>モジュール / 系統</VehiclePhysics_Channel>
-  <VehiclePhysics_Domain>区分</VehiclePhysics_Domain>
-  <VehiclePhysics_Average>平均</VehiclePhysics_Average>
   <VehiclePhysics_Peak>最大</VehiclePhysics_Peak>
-  <VehiclePhysics_Rate>Hz / 異常</VehiclePhysics_Rate>
-  <VehiclePhysics_Main>メイン</VehiclePhysics_Main>
-  <VehiclePhysics_Render>描画</VehiclePhysics_Render>
-  <VehiclePhysics_Worker>ワーカー</VehiclePhysics_Worker>
   <VehiclePhysics_Pack>効果</VehiclePhysics_Pack>
-  <VehiclePhysics_GraphicsPack>描画パック</VehiclePhysics_GraphicsPack>
-  <VehiclePhysics_Lights>動的照明</VehiclePhysics_Lights>
-  <VehiclePhysics_Steam>熱気と蒸気</VehiclePhysics_Steam>
   <VehiclePhysics_Sound>立体音響</VehiclePhysics_Sound>
   <VehiclePhysics_BulletSoundsNotice>内蔵の立体音響機能は削除されました。より優れた音響効果を楽しめるコミュニティ製Mod&lt;color=#80CFFF&gt;[Bullet Sounds]&lt;/color&gt;をご利用ください。</VehiclePhysics_BulletSoundsNotice>
-  <VehiclePhysics_Weather>煙と天候</VehiclePhysics_Weather>
-  <VehiclePhysics_Reflections>光と反射</VehiclePhysics_Reflections>
-  <VehiclePhysics_Extensions>拡張</VehiclePhysics_Extensions>
   <VehiclePhysics_Occlusion>遮音と距離減衰</VehiclePhysics_Occlusion>
   <VehiclePhysics_Recorded>実録の砲撃音</VehiclePhysics_Recorded>
   <VehiclePhysics_Hud>ImmersionCore · 主 {0} ms · 描画 {1} ms · 作業 {2} ms</VehiclePhysics_Hud>
@@ -131,6 +111,18 @@
   <VehiclePhysics_AimLines>追加の照準表示</VehiclePhysics_AimLines>
   <VehiclePhysics_AimHint>照準中や射界外で破線を表示します。標準の射程表示も残ります。</VehiclePhysics_AimHint>
   <VehiclePhysics_Steering>旋回とショートカット</VehiclePhysics_Steering>
+  <VehiclePhysics_MultiplayerTab>マルチプレイ</VehiclePhysics_MultiplayerTab>
+  <VehiclePhysics_LocalDriving>ローカル運転設定</VehiclePhysics_LocalDriving>
+  <VehiclePhysics_Prediction>車両の動きを予測する</VehiclePhysics_Prediction>
+  <VehiclePhysics_PredictionHint>サーバーの応答を待たずに加速、旋回、ブレーキを表示します。車両の位置が頻繁に戻る場合は上限を下げてください。</VehiclePhysics_PredictionHint>
+  <VehiclePhysics_LeadLimit>予測の上限  {0} ティック</VehiclePhysics_LeadLimit>
+  <VehiclePhysics_ConnectionLoss>運転入力が途切れたとき</VehiclePhysics_ConnectionLoss>
+  <VehiclePhysics_BrakeAfter>自動ブレーキまで  {0} ティック（通常速度で {1} 秒）</VehiclePhysics_BrakeAfter>
+  <VehiclePhysics_ReleaseAfter>運転権の解放まで  {0} ティック（通常速度で {1} 秒）</VehiclePhysics_ReleaseAfter>
+  <VehiclePhysics_LocalReset>ローカル運転設定をリセット</VehiclePhysics_LocalReset>
+  <VehiclePhysics_MultiplayerReset>マルチプレイ設定をリセット</VehiclePhysics_MultiplayerReset>
+  <VehiclePhysics_SessionSettings>マルチプレイ中は開始時のホストの車両設定を使用します。</VehiclePhysics_SessionSettings>
+  <VehiclePhysics_DraftOnExit>手動で降車するときは常に徴兵する</VehiclePhysics_DraftOnExit>
   <VehiclePhysics_Facing>停車時に向きを維持</VehiclePhysics_Facing>
   <VehiclePhysics_FacingHint>到着時に固定方向へ向き直りません。</VehiclePhysics_FacingHint>
   <VehiclePhysics_Swap>ShiftとCtrlを入れ替える</VehiclePhysics_Swap>
@@ -155,6 +147,8 @@
   <VehiclePhysics_Collision>衝突を許可</VehiclePhysics_Collision>
   <VehiclePhysics_CollisionHint>次の指示のみ。 低い障害物を乗り越え、建物や岩への衝突を許可します。{0}＋右クリックで今回のみ、{1}＋右クリックで経路追加。</VehiclePhysics_CollisionHint>
   <VehiclePhysics_DirectDriving>直接運転</VehiclePhysics_DirectDriving>
+  <VehiclePhysics_DriverOccupied>{0} がこの車両を運転中です。</VehiclePhysics_DriverOccupied>
+  <VehiclePhysics_DriveFailed>運転を開始できませんでした。もう一度お試しください。</VehiclePhysics_DriveFailed>
   <VehiclePhysics_DirectDrivingHint>W/S で前進・後退、A/D で旋回、スペースでブレーキ、Esc で終了。履帯車両はその場で旋回できます。</VehiclePhysics_DirectDrivingHint>
   <VehiclePhysics_SpeedLimit>速度制限</VehiclePhysics_SpeedLimit>
   <VehiclePhysics_SpeedLimitHint>ドラッグして前進・後退それぞれの最高速度に対する割合を設定します。</VehiclePhysics_SpeedLimitHint>

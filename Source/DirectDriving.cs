@@ -16,6 +16,31 @@ namespace CH4AcKO3.VehicleTurretStabilizer
         private static (int vehicle, int forward, int turn) heldAtOrder;
         private static int forward, turn;
         private static bool braking;
+        private static int lastSent, lastTick = -1, requestedAt;
+        private static bool confirmed;
+
+        private static void Send(bool begin = false)
+        {
+            if (!MultiplayerOrders.Interface || driver == null) return;
+            int code = (forward + 1) * 3 + turn + 1 + (braking ? 9 : 0);
+            int tick = VehiclePhysicsEngine.GetBody(driver).LastTickSimulated;
+            if (begin) requestedAt = tick;
+            if (!begin && code == lastSent && tick - lastTick < MultiplayerOrders.Heartbeat && tick >= lastTick) return;
+            if (begin || code != lastSent) DrivePreview.Record(tick, forward, turn, braking);
+            lastTick = tick;
+            lastSent = code;
+            MultiplayerOrders.Drive(driver, forward, turn, braking, false, begin, tick);
+        }
+
+        private static void Stop()
+        {
+            if (MultiplayerOrders.Active)
+            {
+                if (MultiplayerOrders.Interface && driver.Spawned) MultiplayerOrders.Drive(driver, 0, 0, true, true, false, lastTick);
+                Clear();
+            }
+            else VehiclePhysicsEngine.OrderBrakeStop(driver);
+        }
 
         internal static void ApplyPatches(Harmony harmony)
         {
@@ -26,11 +51,20 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             DrivingCompatibility.ApplyPatches(harmony);
         }
 
-        internal static bool Controls(VehiclePawn vehicle) => driver != null && driver == vehicle;
-        internal static bool HasInput(VehiclePawn vehicle) => Controls(vehicle) && (forward != 0 || turn != 0);
+        internal static bool IsLocalDriver(VehiclePawn vehicle) => driver == vehicle;
+
+        internal static bool Controls(VehiclePawn vehicle) => MultiplayerOrders.Active && !MultiplayerOrders.Interface
+            ? vehicle != null && VehiclePhysicsEngine.GetBody(vehicle).Driver != null
+            : driver != null && driver == vehicle;
+        internal static bool HasInput(VehiclePawn vehicle) => MultiplayerOrders.Active
+            ? VehiclePhysicsEngine.GetBody(vehicle).Driver is { } input && (input.Forward != 0 || input.Turn != 0)
+            : Controls(vehicle) && (forward != 0 || turn != 0);
 
         internal static void Clear()
         {
+            DrivePreview.Clear();
+            confirmed = false;
+            lastTick = -1;
             driver = null;
             perspective = false;
             heldAtOrder = default;
@@ -40,12 +74,19 @@ namespace CH4AcKO3.VehicleTurretStabilizer
 
         internal static void Release(VehiclePawn vehicle)
         {
-            if (Controls(vehicle)) Clear();
+            if (MultiplayerOrders.Active && vehicle != null)
+            {
+                var body = VehiclePhysicsEngine.GetBody(vehicle);
+                if (body.Driver == null) return;
+                body.Driver = null;
+            }
+            if (driver != null && driver == vehicle) Clear();
         }
 
         internal static void ReleaseForOrder(VehiclePawn vehicle)
         {
-            if (!Controls(vehicle)) return;
+            if (MultiplayerOrders.Active) VehiclePhysicsEngine.GetBody(vehicle).Driver = null;
+            if (driver == null || driver != vehicle) return;
             var held = perspective ? (vehicle.thingIDNumber, forward, turn) : default;
             Clear();
             heldAtOrder = held;
@@ -60,11 +101,21 @@ namespace CH4AcKO3.VehicleTurretStabilizer
 
         private static bool Begin(VehiclePawn v, bool fromPerspective)
         {
-            if (!CanDrive(v)) return false;
+            if (!CanDrive(v) || MultiplayerOrders.OccupiedReason(v) != null) return false;
+            if (driver != null) Stop();
+            if (!MultiplayerOrders.Active && !StartMotion(v)) return false;
+            driver = v;
+            perspective = fromPerspective;
+            Send(begin: true);
+            return true;
+        }
+
+        internal static bool StartMotion(VehiclePawn v)
+        {
             var body = VehiclePhysicsEngine.EnsureInitialized(v);
+            if (body.BoggedInDeepWater) return false;
             if (body.MoveOwner == VehicleMoveOwner.VanillaVf && v.CurJobDef != JobDefOf.Goto &&
                 v.vehiclePather.Moving) return false;
-            if (driver != null) VehiclePhysicsEngine.OrderBrakeStop(driver);
             if (v.CurJobDef == JobDefOf.Goto)
                 v.jobs.EndCurrentJob(JobCondition.InterruptForced, false, false);
             VehiclePhysicsEngine.TakeOverVfPath(v, body);
@@ -73,14 +124,12 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             body.BrakingToHalt = false;
             body.MoveOwner = VehicleMoveOwner.Physics;
             body.HasContinuousPose = true;
-            driver = v;
-            perspective = fromPerspective;
             return true;
         }
 
         internal static void Toggle(VehiclePawn v)
         {
-            if (Controls(v)) VehiclePhysicsEngine.OrderBrakeStop(v);
+            if (driver == v) Stop();
             else if (Find.Selector.SingleSelectedThing == v) Begin(v, false);
         }
 
@@ -94,12 +143,13 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             heldAtOrder = default;
             if ((!Controls(v) || !perspective) && !Begin(v, true)) return;
             (_, forward, turn) = input;
+            Send();
         }
 
         internal static void PerspectiveStop(Pawn vehicle)
         {
             if (heldAtOrder.vehicle == vehicle?.thingIDNumber) heldAtOrder = default;
-            if (perspective && driver == vehicle) VehiclePhysicsEngine.OrderBrakeStop(driver);
+            if (perspective && driver == vehicle) Stop();
         }
 
         private static bool KeyboardFree => !Find.WindowStack.WindowsForcePause &&
@@ -124,7 +174,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                         break;
                     }
                     if (Find.Targeter.IsTargeting) return;
-                    VehiclePhysicsEngine.OrderBrakeStop(driver);
+                    Stop();
                     break;
                 case KeyCode.W:
                 case KeyCode.S:
@@ -150,33 +200,60 @@ namespace CH4AcKO3.VehicleTurretStabilizer
         internal static void Update()
         {
             if (driver == null) return;
+            if (MultiplayerOrders.Active)
+            {
+                if (!MultiplayerOrders.Interface) return;
+                var body = VehiclePhysicsEngine.GetBody(driver);
+                if (body.Driver is { } owner)
+                {
+                    if (!MultiplayerOrders.Local(owner))
+                    {
+                        MultiplayerOrders.RejectOccupied(driver);
+                        Clear();
+                        return;
+                    }
+                    confirmed = true;
+                }
+                else if (confirmed || body.LastTickSimulated - requestedAt >= MultiplayerOrders.DriverTimeout)
+                {
+                    Messages.Message("VehiclePhysics_DriveFailed".Translate(), MessageTypeDefOf.RejectInput, false);
+                    Stop();
+                    return;
+                }
+            }
             if (!CanDrive(driver) || WorldRendererUtility.WorldSelected ||
                 (perspective ? !Application.isFocused || !DrivingCompatibility.PerspectiveActive || Time.frameCount - lastInputFrame > 1 :
                     Find.Selector.SingleSelectedThing != driver || DrivingCompatibility.PerspectiveActive))
             {
-                VehiclePhysicsEngine.OrderBrakeStop(driver);
+                Stop();
                 return;
             }
-            if (perspective) return;
-            if (!KeyboardFree || !Application.isFocused)
+            if (!perspective)
             {
-                forward = turn = 0;
-                braking = true;
-                return;
+                bool free = KeyboardFree && Application.isFocused;
+                braking = !free || Input.GetKey(KeyCode.Space);
+                forward = free ? Axis(KeyCode.W, KeyCode.S) : 0;
+                turn = free ? Axis(KeyCode.D, KeyCode.A) : 0;
+                Send();
             }
-            braking = Input.GetKey(KeyCode.Space);
-            forward = Axis(KeyCode.W, KeyCode.S);
-            turn = Axis(KeyCode.D, KeyCode.A);
+            if (MultiplayerOrders.Interface) DrivePreview.Update(driver);
         }
 
         private static int Axis(KeyCode positive, KeyCode negative) =>
             (Input.GetKey(positive) ? 1 : 0) - (Input.GetKey(negative) ? 1 : 0);
 
-        internal static void ReadControls(VehiclePhysicsBody body, out float throttle, out float brake,
+        internal static void ReadControls(VehiclePawn vehicle, VehiclePhysicsBody body, out float throttle, out float brake,
             out float steer, out float yawRate)
         {
+            GetControls(body, body.Driver?.Forward ?? forward, body.Driver?.Turn ?? turn,
+                (body.Driver?.Brake ?? braking) || !vehicle.Drafted || !vehicle.CanMoveFinal || Deployed(vehicle),
+                out throttle, out brake, out steer, out yawRate);
+        }
+
+        internal static void GetControls(VehiclePhysicsBody body, int forward, int turn, bool stop,
+            out float throttle, out float brake, out float steer, out float yawRate)
+        {
             var p = body.Profile;
-            bool stop = braking || !driver.Drafted || !driver.CanMoveFinal || Deployed(driver);
             bool reverseDirection = forward * body.ForwardSpeed < -0.1f;
             throttle = stop || reverseDirection ? 0f : forward;
             brake = stop || reverseDirection ? 1f : forward == 0 ? 0.35f : 0f;

@@ -51,7 +51,12 @@ namespace CH4AcKO3.ImmersionCore.Audio.Backends
 
     public static class AcousticBackendRegistry
     {
-        private static readonly IAcousticBackend[] Backends = new IAcousticBackend[3];
+        private static readonly IAcousticBackend[] Backends =
+        {
+            new WaylithMiniAudioBackend(),
+            new RaycastSoundPhysicsBackend(),
+            new SteamAudioBackend()
+        };
         private static bool initialized;
         private static string modRootDir = string.Empty;
         private static string selectedBackendId = "waylith_miniaudio";
@@ -93,26 +98,21 @@ namespace CH4AcKO3.ImmersionCore.Audio.Backends
             }
             initialized = true;
 
-            Backends[0] = new WaylithMiniAudioBackend();
-            Backends[1] = new RaycastSoundPhysicsBackend();
-            Backends[2] = new SteamAudioBackend();
-
-            for (int i = 0; i < Backends.Length; i++)
-            {
-                try
-                {
-                    Backends[i].Initialize(modRootDir);
-                }
-                catch (Exception ex)
-                {
-                    Log.Warning($"[ImmersionCore.Audio] Backend '{Backends[i].Id}' init failed: {ex.Message}");
-                }
-            }
-
+            foreach (var backend in Backends)
+                if (backend.Kind != AcousticBackendKind.SteamAudio) InitializeBackend(backend);
             ResolveActiveBackend();
-            Log.Message(
-                $"[ImmersionCore.Audio] Acoustic backends ready (Active={activeBackend?.Id}): " +
-                $"available: {Backends[0].Id}={Backends[0].IsAvailable}, {Backends[1].Id}={Backends[1].IsAvailable}, {Backends[2].Id}={Backends[2].IsAvailable}");
+        }
+
+        private static void InitializeBackend(IAcousticBackend backend)
+        {
+            try
+            {
+                backend.Initialize(modRootDir);
+            }
+            catch (Exception ex)
+            {
+                Log.Warning($"[ImmersionCore.Audio] Backend '{backend.Id}' init failed: {ex.Message}");
+            }
         }
 
         public static void SelectBackend(string id)
@@ -125,8 +125,8 @@ namespace CH4AcKO3.ImmersionCore.Audio.Backends
 
             IAcousticBackend prev = activeBackend;
             selectedBackendId = nextId;
-            EnsureInitialized();
-            ResolveActiveBackend();
+            if (initialized) ResolveActiveBackend();
+            else EnsureInitialized();
 
             if (prev != null && prev != activeBackend)
             {
@@ -140,34 +140,15 @@ namespace CH4AcKO3.ImmersionCore.Audio.Backends
             {
                 return;
             }
-            for (int i = 0; i < Backends.Length; i++)
-            {
-                Backends[i]?.Reset();
-            }
+            foreach (var backend in Backends) backend.Reset();
         }
 
         private static void ResolveActiveBackend()
         {
-            for (int i = 0; i < Backends.Length; i++)
-            {
-                IAcousticBackend b = Backends[i];
-                if (b != null && string.Equals(b.Id, selectedBackendId, StringComparison.OrdinalIgnoreCase) && b.IsAvailable)
-                {
-                    activeBackend = b;
-                    return;
-                }
-            }
-
-            for (int i = 0; i < Backends.Length; i++)
-            {
-                if (Backends[i] != null && Backends[i].IsAvailable)
-                {
-                    activeBackend = Backends[i];
-                    return;
-                }
-            }
-
-            activeBackend = Backends[0];
+            var selected = Array.Find(Backends, b => string.Equals(b.Id, selectedBackendId, StringComparison.OrdinalIgnoreCase));
+            // Keep the legacy slot visible, but load the optional library only on explicit selection.
+            if (selected?.Kind == AcousticBackendKind.SteamAudio) InitializeBackend(selected);
+            activeBackend = selected?.IsAvailable == true ? selected : Array.Find(Backends, b => b.IsAvailable) ?? Backends[0];
         }
     }
 }

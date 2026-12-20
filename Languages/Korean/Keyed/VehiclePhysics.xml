@@ -19,32 +19,12 @@
   <VehiclePhysics_Mixer>공간 음향 믹싱</VehiclePhysics_Mixer>
   <VehiclePhysics_Smoke>연기와 입자</VehiclePhysics_Smoke>
   <VehiclePhysics_Listen>공간 음향과 칸 소리 듣기 (Alt+L)</VehiclePhysics_Listen>
-  <VehiclePhysics_Global>전체 설정</VehiclePhysics_Global>
   <VehiclePhysics_Pause>연기와 효과 일시 정지 (Alt+Shift+V)</VehiclePhysics_Pause>
   <VehiclePhysics_PauseHint>공간 음향은 유지됩니다.</VehiclePhysics_PauseHint>
-  <VehiclePhysics_Timings>메인: {0} ms · 렌더링: {1} ms · 작업: {2} ms</VehiclePhysics_Timings>
-  <VehiclePhysics_Monitor>성능 표시 (Alt+P)</VehiclePhysics_Monitor>
-  <VehiclePhysics_MonitorHint>오른쪽 위에 초당 4회 처리 시간을 표시합니다.</VehiclePhysics_MonitorHint>
-  <VehiclePhysics_Reset>최댓값과 평균 초기화</VehiclePhysics_Reset>
-  <VehiclePhysics_Breakdown>처리 시간 상세 ({0})</VehiclePhysics_Breakdown>
-  <VehiclePhysics_WaitMap>지도 표시 후 측정값이 나타납니다.</VehiclePhysics_WaitMap>
-  <VehiclePhysics_Channel>모듈 / 채널</VehiclePhysics_Channel>
-  <VehiclePhysics_Domain>분류</VehiclePhysics_Domain>
-  <VehiclePhysics_Average>평균</VehiclePhysics_Average>
   <VehiclePhysics_Peak>최대</VehiclePhysics_Peak>
-  <VehiclePhysics_Rate>Hz / 오류</VehiclePhysics_Rate>
-  <VehiclePhysics_Main>메인</VehiclePhysics_Main>
-  <VehiclePhysics_Render>렌더링</VehiclePhysics_Render>
-  <VehiclePhysics_Worker>작업</VehiclePhysics_Worker>
   <VehiclePhysics_Pack>효과</VehiclePhysics_Pack>
-  <VehiclePhysics_GraphicsPack>그래픽 팩</VehiclePhysics_GraphicsPack>
-  <VehiclePhysics_Lights>동적 조명</VehiclePhysics_Lights>
-  <VehiclePhysics_Steam>열기와 증기</VehiclePhysics_Steam>
   <VehiclePhysics_Sound>공간 음향</VehiclePhysics_Sound>
   <VehiclePhysics_BulletSoundsNotice>내장 공간 음향 기능이 제거되었습니다. 더 나은 음향 효과를 제공하는 커뮤니티 모드 &lt;color=#80CFFF&gt;[Bullet Sounds]&lt;/color&gt;를 사용해 보세요.</VehiclePhysics_BulletSoundsNotice>
-  <VehiclePhysics_Weather>연기와 날씨</VehiclePhysics_Weather>
-  <VehiclePhysics_Reflections>조명과 반사</VehiclePhysics_Reflections>
-  <VehiclePhysics_Extensions>확장</VehiclePhysics_Extensions>
   <VehiclePhysics_Occlusion>차폐와 거리 감쇠</VehiclePhysics_Occlusion>
   <VehiclePhysics_Recorded>실제 포격 녹음</VehiclePhysics_Recorded>
   <VehiclePhysics_Hud>ImmersionCore · 메인 {0} ms · 렌더 {1} ms · 작업 {2} ms</VehiclePhysics_Hud>
@@ -131,6 +111,18 @@
   <VehiclePhysics_AimLines>추가 조준 표시</VehiclePhysics_AimLines>
   <VehiclePhysics_AimHint>조준 중이거나 대상이 사격 범위를 벗어나면 점선을 표시합니다. 기본 사거리 표시는 유지됩니다.</VehiclePhysics_AimHint>
   <VehiclePhysics_Steering>조향과 단축키</VehiclePhysics_Steering>
+  <VehiclePhysics_MultiplayerTab>멀티플레이</VehiclePhysics_MultiplayerTab>
+  <VehiclePhysics_LocalDriving>로컬 운전 설정</VehiclePhysics_LocalDriving>
+  <VehiclePhysics_Prediction>차량 움직임 예측</VehiclePhysics_Prediction>
+  <VehiclePhysics_PredictionHint>서버 응답 전에 가속, 회전, 제동을 표시합니다. 차량이 자주 원래 위치로 돌아가면 예측 한도를 낮추세요.</VehiclePhysics_PredictionHint>
+  <VehiclePhysics_LeadLimit>예측 한도  {0}틱</VehiclePhysics_LeadLimit>
+  <VehiclePhysics_ConnectionLoss>운전 입력이 끊겼을 때</VehiclePhysics_ConnectionLoss>
+  <VehiclePhysics_BrakeAfter>자동 제동까지  {0}틱 (보통 속도에서 {1}초)</VehiclePhysics_BrakeAfter>
+  <VehiclePhysics_ReleaseAfter>운전 권한 해제까지  {0}틱 (보통 속도에서 {1}초)</VehiclePhysics_ReleaseAfter>
+  <VehiclePhysics_LocalReset>로컬 운전 설정 초기화</VehiclePhysics_LocalReset>
+  <VehiclePhysics_MultiplayerReset>멀티플레이 설정 초기화</VehiclePhysics_MultiplayerReset>
+  <VehiclePhysics_SessionSettings>멀티플레이에서는 세션 시작 시 호스트의 차량 설정을 사용합니다.</VehiclePhysics_SessionSettings>
+  <VehiclePhysics_DraftOnExit>수동 하차 시 항상 징집</VehiclePhysics_DraftOnExit>
   <VehiclePhysics_Facing>정지 시 방향 유지</VehiclePhysics_Facing>
   <VehiclePhysics_FacingHint>도착할 때 고정 방향으로 돌아가지 않습니다.</VehiclePhysics_FacingHint>
   <VehiclePhysics_Swap>Shift와 Ctrl 바꾸기</VehiclePhysics_Swap>
@@ -155,6 +147,8 @@
   <VehiclePhysics_Collision>충돌 허용</VehiclePhysics_Collision>
   <VehiclePhysics_CollisionHint>다음 명령에만 적용됩니다. 낮은 장애물을 넘고 건물이나 바위와 충돌합니다. {0} + 우클릭으로 한 번만 적용하고 {1} + 우클릭으로 경유지를 추가합니다.</VehiclePhysics_CollisionHint>
   <VehiclePhysics_DirectDriving>직접 운전</VehiclePhysics_DirectDriving>
+  <VehiclePhysics_DriverOccupied>{0} 님이 운전 중입니다.</VehiclePhysics_DriverOccupied>
+  <VehiclePhysics_DriveFailed>운전을 시작할 수 없습니다. 다시 시도하세요.</VehiclePhysics_DriveFailed>
   <VehiclePhysics_DirectDrivingHint>W/S 전진 및 후진, A/D 방향 전환, 스페이스바 제동, Esc 종료. 궤도 차량은 제자리에서 회전할 수 있습니다.</VehiclePhysics_DirectDrivingHint>
   <VehiclePhysics_SpeedLimit>속도 제한</VehiclePhysics_SpeedLimit>
   <VehiclePhysics_SpeedLimitHint>드래그하여 전진 및 후진 최고 속도의 비율을 설정합니다.</VehiclePhysics_SpeedLimitHint>

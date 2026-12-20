@@ -19,32 +19,12 @@
   <VehiclePhysics_Mixer>Mezcla espacial</VehiclePhysics_Mixer>
   <VehiclePhysics_Smoke>Humo y partículas</VehiclePhysics_Smoke>
   <VehiclePhysics_Listen>Audio espacial y escucha por casilla (Alt+L)</VehiclePhysics_Listen>
-  <VehiclePhysics_Global>Ajustes generales</VehiclePhysics_Global>
   <VehiclePhysics_Pause>Pausar humo y efectos (Alt+Shift+V)</VehiclePhysics_Pause>
   <VehiclePhysics_PauseHint>El audio espacial sigue activo.</VehiclePhysics_PauseHint>
-  <VehiclePhysics_Timings>Principal: {0} ms · Gráficos: {1} ms · Auxiliar: {2} ms</VehiclePhysics_Timings>
-  <VehiclePhysics_Monitor>Mostrar rendimiento (Alt+P)</VehiclePhysics_Monitor>
-  <VehiclePhysics_MonitorHint>Actualiza los tiempos arriba a la derecha cuatro veces por segundo.</VehiclePhysics_MonitorHint>
-  <VehiclePhysics_Reset>Reiniciar picos y promedios</VehiclePhysics_Reset>
-  <VehiclePhysics_Breakdown>Tiempos por módulo ({0})</VehiclePhysics_Breakdown>
-  <VehiclePhysics_WaitMap>Los tiempos aparecen al dibujar el mapa.</VehiclePhysics_WaitMap>
-  <VehiclePhysics_Channel>Módulo / canal</VehiclePhysics_Channel>
-  <VehiclePhysics_Domain>Área</VehiclePhysics_Domain>
-  <VehiclePhysics_Average>Media</VehiclePhysics_Average>
   <VehiclePhysics_Peak>Pico</VehiclePhysics_Peak>
-  <VehiclePhysics_Rate>Hz / errores</VehiclePhysics_Rate>
-  <VehiclePhysics_Main>Principal</VehiclePhysics_Main>
-  <VehiclePhysics_Render>Gráficos</VehiclePhysics_Render>
-  <VehiclePhysics_Worker>Auxiliar</VehiclePhysics_Worker>
   <VehiclePhysics_Pack>Efectos</VehiclePhysics_Pack>
-  <VehiclePhysics_GraphicsPack>Pack visual</VehiclePhysics_GraphicsPack>
-  <VehiclePhysics_Lights>Iluminación dinámica</VehiclePhysics_Lights>
-  <VehiclePhysics_Steam>Calor y vapor</VehiclePhysics_Steam>
   <VehiclePhysics_Sound>Sonido espacial</VehiclePhysics_Sound>
   <VehiclePhysics_BulletSoundsNotice>Se ha eliminado el sonido espacial integrado. Para mejorar el sonido, prueba el mod de la comunidad &lt;color=#80CFFF&gt;[Bullet Sounds]&lt;/color&gt;.</VehiclePhysics_BulletSoundsNotice>
-  <VehiclePhysics_Weather>Humo y clima</VehiclePhysics_Weather>
-  <VehiclePhysics_Reflections>Luz y reflejos</VehiclePhysics_Reflections>
-  <VehiclePhysics_Extensions>Extensiones</VehiclePhysics_Extensions>
   <VehiclePhysics_Occlusion>Atenuación por obstáculos y distancia</VehiclePhysics_Occlusion>
   <VehiclePhysics_Recorded>Disparos grabados</VehiclePhysics_Recorded>
   <VehiclePhysics_Hud>ImmersionCore · Principal {0} ms · Gráficos {1} ms · Aux. {2} ms</VehiclePhysics_Hud>
@@ -131,6 +111,18 @@
   <VehiclePhysics_AimLines>Indicadores de apuntado adicionales</VehiclePhysics_AimLines>
   <VehiclePhysics_AimHint>Muestra líneas discontinuas al apuntar o al salir del arco de tiro. Se mantienen las guías originales.</VehiclePhysics_AimHint>
   <VehiclePhysics_Steering>Dirección y atajos</VehiclePhysics_Steering>
+  <VehiclePhysics_MultiplayerTab>Multijugador</VehiclePhysics_MultiplayerTab>
+  <VehiclePhysics_LocalDriving>Conducción local</VehiclePhysics_LocalDriving>
+  <VehiclePhysics_Prediction>Predecir el movimiento</VehiclePhysics_Prediction>
+  <VehiclePhysics_PredictionHint>Muestra la aceleración, los giros y el frenado antes de recibir la respuesta del servidor. Reduce el límite si el vehículo da saltos.</VehiclePhysics_PredictionHint>
+  <VehiclePhysics_LeadLimit>Límite de predicción  {0} ticks</VehiclePhysics_LeadLimit>
+  <VehiclePhysics_ConnectionLoss>Pérdida de órdenes de conducción</VehiclePhysics_ConnectionLoss>
+  <VehiclePhysics_BrakeAfter>Frenar tras  {0} ticks ({1} s a velocidad normal)</VehiclePhysics_BrakeAfter>
+  <VehiclePhysics_ReleaseAfter>Ceder el control tras  {0} ticks ({1} s a velocidad normal)</VehiclePhysics_ReleaseAfter>
+  <VehiclePhysics_LocalReset>Restablecer la conducción local</VehiclePhysics_LocalReset>
+  <VehiclePhysics_MultiplayerReset>Restablecer los ajustes multijugador</VehiclePhysics_MultiplayerReset>
+  <VehiclePhysics_SessionSettings>En multijugador se usan los ajustes de vehículos del anfitrión al iniciar la partida.</VehiclePhysics_SessionSettings>
+  <VehiclePhysics_DraftOnExit>Reclutar siempre al desembarcar manualmente</VehiclePhysics_DraftOnExit>
   <VehiclePhysics_Facing>Mantener orientación al parar</VehiclePhysics_Facing>
   <VehiclePhysics_FacingHint>Al llegar, no se ajusta a una dirección fija.</VehiclePhysics_FacingHint>
   <VehiclePhysics_Swap>Intercambiar Shift y Ctrl</VehiclePhysics_Swap>
@@ -155,6 +147,8 @@
   <VehiclePhysics_Collision>Permitir colisiones</VehiclePhysics_Collision>
   <VehiclePhysics_CollisionHint>Solo para la próxima orden. Permite superar obstáculos bajos y chocar con edificios o rocas. {0} + clic derecho para una orden, {1} + clic derecho para añadir un punto.</VehiclePhysics_CollisionHint>
   <VehiclePhysics_DirectDriving>Conducción directa</VehiclePhysics_DirectDriving>
+  <VehiclePhysics_DriverOccupied>{0} ya conduce este vehículo.</VehiclePhysics_DriverOccupied>
+  <VehiclePhysics_DriveFailed>No se pudo tomar el control. Inténtalo de nuevo.</VehiclePhysics_DriveFailed>
   <VehiclePhysics_DirectDrivingHint>W/S para avanzar o retroceder, A/D para girar, Espacio para frenar. Esc para salir. Los vehículos de orugas pueden girar sobre sí mismos.</VehiclePhysics_DirectDrivingHint>
   <VehiclePhysics_SpeedLimit>Velocidad límite</VehiclePhysics_SpeedLimit>
   <VehiclePhysics_SpeedLimitHint>Arrastra para fijar el porcentaje de velocidad máxima hacia delante y marcha atrás.</VehiclePhysics_SpeedLimitHint>

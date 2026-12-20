@@ -1,1 +1,1 @@
-v1.0.9 Fixed vehicles repeatedly replanning instead of leaving the map with a caravan. Fixed a visual effects error when the camera has no valid view.
+v1.1.0 Added multiplayer co-op and PvP with direct driving, right-click orders and local prediction. Vehicles brake when driver input stops. Crew recover their previous draft status on exit. Improved VTOL and VMF compatibility, reduced overhead on maps without vehicles and refactored driving and collision logic.

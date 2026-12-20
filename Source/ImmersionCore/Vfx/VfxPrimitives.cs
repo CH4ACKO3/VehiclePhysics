@@ -5,12 +5,30 @@ using HarmonyLib;
 using RimWorld;
 using UnityEngine;
 using Verse;
+using Rand = CH4AcKO3.ImmersionCore.Vfx.ParticleRandom;
 using CH4AcKO3.ImmersionCore.Fx;
 using CH4AcKO3.ImmersionCore.Modules;
 using CH4AcKO3.ImmersionCore.Profiling;
 
 namespace CH4AcKO3.ImmersionCore.Vfx
 {
+    // Particle admission depends on the local camera and pool capacity. Never advance
+    // the simulation RNG from this renderer.
+    internal static class ParticleRandom
+    {
+        public static float Range(float min, float max) => min + System.Random.Shared.NextSingle() * (max - min);
+        public static bool Chance(float probability) => System.Random.Shared.NextSingle() < probability;
+        public static Vector2 InsideUnitCircle
+        {
+            get
+            {
+                Vector2 v;
+                do v = new Vector2(Range(-1f, 1f), Range(-1f, 1f)); while (v.sqrMagnitude > 1f);
+                return v;
+            }
+        }
+    }
+
     /// <summary>
     /// Reusable procedural GPU sprite shapes shared across all atmospheric, lighting &amp; vehicle VFX.
     /// Every shape is generated once at 64x64 (~16 KB VRAM each) with zero external texture dependencies.
@@ -228,7 +246,6 @@ namespace CH4AcKO3.ImmersionCore.Vfx
         private const int MaxPendingEmits = 256;
         private const int MaxDisturbers = 32;
         private const int SpriteCount = 10;
-        private const int PaletteCount = 19;
         private const int AlphaBuckets = 16;
 
         private static readonly AccessTools.FieldRef<GasGrid, bool> RefAnyGasEverAdded =
@@ -2685,6 +2702,10 @@ namespace CH4AcKO3.ImmersionCore.Vfx
             }
             float simDt = dt * timeScale;
             simClockSec += simDt;
+
+            if (frontRenderCount == 0 && backRenderCount == 0 && workerActiveCount == 0 &&
+                pendingEmitCount == 0 && FxEngine.ActiveCount == 0 && !SmokeBackendRegistry.UsesFieldRenderer &&
+                !ImmersionModuleRegistry.HasFrameHandlers) return;
 
             WeatherAtmosphere atmo = SampleAtmosphere(curMap);
             CellRect rawViewRect = Find.CameraDriver != null

@@ -174,7 +174,6 @@ namespace CH4AcKO3.ImmersionCore.Audio
         private static int shotDedupCursor;
 
         private static readonly Dictionary<ThingDef, WeaponAcousticTier> TierCache = new(128);
-        private static readonly Dictionary<DamageDef, bool> ExplosiveFilterCache = new(32);
 
         private static Type ceProjectileType;
         private static Func<object, Vector3> ceExactPosGetter;
@@ -1245,38 +1244,6 @@ namespace CH4AcKO3.ImmersionCore.Audio
         {
             ShotDedups[shotDedupCursor] = new ShotDedupEntry { CasterId = casterId, Tick = curTick };
             shotDedupCursor = (shotDedupCursor + 1) % MaxShotDedups;
-        }
-
-        private static bool IsAcousticExplosion(DamageDef damType, float radius)
-        {
-            if (damType == null)
-            {
-                return radius >= 2.0f;
-            }
-
-            if (ExplosiveFilterCache.TryGetValue(damType, out bool cached))
-            {
-                return cached;
-            }
-
-            bool result = false;
-            if (damType != DamageDefOf.EMP &&
-                damType != DamageDefOf.Extinguish &&
-                damType != DamageDefOf.Smoke &&
-                damType != DamageDefOf.Stun &&
-                damType != DamageDefOf.ToxGas &&
-                damType != DamageDefOf.Deterioration &&
-                damType != DamageDefOf.Rotting &&
-                damType != DamageDefOf.VacuumBurn &&
-                damType != DamageDefOf.Frostbite &&
-                damType != DamageDefOf.SurgicalCut &&
-                damType != DamageDefOf.ExecutionCut)
-            {
-                result = damType.isExplosive || damType == DamageDefOf.Bomb || damType == DamageDefOf.Flame || damType.soundExplosion != null;
-            }
-
-            ExplosiveFilterCache[damType] = result;
-            return result;
         }
 
         private static bool IsMissileOrRocket(ThingDef weaponDef, ThingDef projDef)

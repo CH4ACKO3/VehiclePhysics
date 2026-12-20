@@ -19,32 +19,12 @@
   <VehiclePhysics_Mixer>空间声场模拟与音频混合</VehiclePhysics_Mixer>
   <VehiclePhysics_Smoke>烟雾与粒子特效</VehiclePhysics_Smoke>
   <VehiclePhysics_Listen>空间声场与 Alt+L 格子监听</VehiclePhysics_Listen>
-  <VehiclePhysics_Global>全局控制</VehiclePhysics_Global>
   <VehiclePhysics_Pause>暂停烟雾与特效（Alt+Shift+V）</VehiclePhysics_Pause>
   <VehiclePhysics_PauseHint>暂停烟雾和特效绘制，保留独立声场。</VehiclePhysics_PauseHint>
-  <VehiclePhysics_Timings>主线程: {0} ms   |   渲染线程: {1} ms   |   工作线程: {2} ms</VehiclePhysics_Timings>
-  <VehiclePhysics_Monitor>显示游戏内右上角性能监控浮窗 (快捷键 Alt+P)</VehiclePhysics_Monitor>
-  <VehiclePhysics_MonitorHint>开启后在地图右上角以低开销形式实时显示各线程与各资源包耗时（4Hz 刷新，零 GC 分配）。</VehiclePhysics_MonitorHint>
-  <VehiclePhysics_Reset>重置统计峰值与均值</VehiclePhysics_Reset>
-  <VehiclePhysics_Breakdown>各模块与通道耗时明细 ({0} 项)</VehiclePhysics_Breakdown>
-  <VehiclePhysics_WaitMap>进入地图渲染一帧后将显示实时耗时采样。</VehiclePhysics_WaitMap>
-  <VehiclePhysics_Channel>模块 / 通道</VehiclePhysics_Channel>
-  <VehiclePhysics_Domain>所属域</VehiclePhysics_Domain>
-  <VehiclePhysics_Average>平均</VehiclePhysics_Average>
   <VehiclePhysics_Peak>峰值</VehiclePhysics_Peak>
-  <VehiclePhysics_Rate>频次/故障</VehiclePhysics_Rate>
-  <VehiclePhysics_Main>主线程</VehiclePhysics_Main>
-  <VehiclePhysics_Render>渲染线程</VehiclePhysics_Render>
-  <VehiclePhysics_Worker>后台线程</VehiclePhysics_Worker>
   <VehiclePhysics_Pack>资源包</VehiclePhysics_Pack>
-  <VehiclePhysics_GraphicsPack>渲染资源包</VehiclePhysics_GraphicsPack>
-  <VehiclePhysics_Lights>动态光照</VehiclePhysics_Lights>
-  <VehiclePhysics_Steam>热浪与雾气</VehiclePhysics_Steam>
   <VehiclePhysics_Sound>空间声场与音效</VehiclePhysics_Sound>
   <VehiclePhysics_BulletSoundsNotice>本模组自带的声场已移除，请使用一个实现更好的社区模组&lt;color=#80CFFF&gt;[子弹声音]&lt;/color&gt;</VehiclePhysics_BulletSoundsNotice>
-  <VehiclePhysics_Weather>烟雾与天气</VehiclePhysics_Weather>
-  <VehiclePhysics_Reflections>光影与水面反射</VehiclePhysics_Reflections>
-  <VehiclePhysics_Extensions>扩展模块</VehiclePhysics_Extensions>
   <VehiclePhysics_Occlusion>通用世界声场遮挡与距离衰减</VehiclePhysics_Occlusion>
   <VehiclePhysics_Recorded>火炮与弹道实录音效</VehiclePhysics_Recorded>
   <VehiclePhysics_Hud>ImmersionCore [烟雾与声场]  主:{0}ms  渲:{1}ms  异:{2}ms</VehiclePhysics_Hud>
@@ -131,6 +111,18 @@
   <VehiclePhysics_AimLines>显示自定义炮塔瞄准/超界记忆虚线 (默认关闭)</VehiclePhysics_AimLines>
   <VehiclePhysics_AimHint>开启后在瞄准炮塔或目标超出射界时显示额外虚线与瞄准指示（原版射程圈与射界线始终保留）。</VehiclePhysics_AimHint>
   <VehiclePhysics_Steering>转向与操作热键</VehiclePhysics_Steering>
+  <VehiclePhysics_MultiplayerTab>多人</VehiclePhysics_MultiplayerTab>
+  <VehiclePhysics_LocalDriving>本机驾驶</VehiclePhysics_LocalDriving>
+  <VehiclePhysics_Prediction>启用本地预测</VehiclePhysics_Prediction>
+  <VehiclePhysics_PredictionHint>提前显示加速、转向和刹车。若车身经常跳回原位，可调低预测上限。</VehiclePhysics_PredictionHint>
+  <VehiclePhysics_LeadLimit>预测上限  {0} 刻</VehiclePhysics_LeadLimit>
+  <VehiclePhysics_ConnectionLoss>输入中断保护</VehiclePhysics_ConnectionLoss>
+  <VehiclePhysics_BrakeAfter>未收到驾驶指令时自动刹车  {0} 刻（正常速度下 {1} 秒）</VehiclePhysics_BrakeAfter>
+  <VehiclePhysics_ReleaseAfter>释放驾驶权  {0} 刻（正常速度下 {1} 秒）</VehiclePhysics_ReleaseAfter>
+  <VehiclePhysics_LocalReset>重置本机驾驶设置</VehiclePhysics_LocalReset>
+  <VehiclePhysics_MultiplayerReset>重置多人设置</VehiclePhysics_MultiplayerReset>
+  <VehiclePhysics_SessionSettings>联机期间使用房主开局时的载具设置。</VehiclePhysics_SessionSettings>
+  <VehiclePhysics_DraftOnExit>手动下车时始终征召</VehiclePhysics_DraftOnExit>
   <VehiclePhysics_Facing>停车保持当前任意朝向</VehiclePhysics_Facing>
   <VehiclePhysics_FacingHint>避免载具到达终点后强制回正为四方向或原版贴图方向。</VehiclePhysics_FacingHint>
   <VehiclePhysics_Swap>对调 Shift 与 Ctrl 快捷键功能</VehiclePhysics_Swap>
@@ -155,6 +147,8 @@
   <VehiclePhysics_Collision>碰撞碾压</VehiclePhysics_Collision>
   <VehiclePhysics_CollisionHint>仅下一条指令。 开启后允许碾压低矮掩体并撞击/推倒建筑与山岩（按住 {0} + 右键可临时生效；{1} + 右键追加路径点）。</VehiclePhysics_CollisionHint>
   <VehiclePhysics_DirectDriving>直接驾驶</VehiclePhysics_DirectDriving>
+  <VehiclePhysics_DriverOccupied>{0} 正在驾驶这辆车。</VehiclePhysics_DriverOccupied>
+  <VehiclePhysics_DriveFailed>未能接管车辆，请重试。</VehiclePhysics_DriveFailed>
   <VehiclePhysics_DirectDrivingHint>W/S 前进或倒车，A/D 转向，空格刹车，Esc 退出。履带车可原地转向。</VehiclePhysics_DirectDrivingHint>
   <VehiclePhysics_SpeedLimit>限速</VehiclePhysics_SpeedLimit>
   <VehiclePhysics_SpeedLimitHint>拖动设置前进和倒车的最高速度百分比。</VehiclePhysics_SpeedLimitHint>

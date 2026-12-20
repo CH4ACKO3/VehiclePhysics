@@ -19,32 +19,12 @@
   <VehiclePhysics_Mixer>Микшер объёмного звука</VehiclePhysics_Mixer>
   <VehiclePhysics_Smoke>Дым и частицы</VehiclePhysics_Smoke>
   <VehiclePhysics_Listen>Объёмный звук и прослушивание клеток (Alt+L)</VehiclePhysics_Listen>
-  <VehiclePhysics_Global>Общие настройки</VehiclePhysics_Global>
   <VehiclePhysics_Pause>Приостановить дым и эффекты (Alt+Shift+V)</VehiclePhysics_Pause>
   <VehiclePhysics_PauseHint>Объёмный звук продолжит работать.</VehiclePhysics_PauseHint>
-  <VehiclePhysics_Timings>Основной: {0} мс · Рендер: {1} мс · Рабочий: {2} мс</VehiclePhysics_Timings>
-  <VehiclePhysics_Monitor>Показать монитор производительности (Alt+P)</VehiclePhysics_Monitor>
-  <VehiclePhysics_MonitorHint>Обновлять время обработки в правом верхнем углу 4 раза в секунду.</VehiclePhysics_MonitorHint>
-  <VehiclePhysics_Reset>Сбросить пики и средние</VehiclePhysics_Reset>
-  <VehiclePhysics_Breakdown>Время по модулям ({0})</VehiclePhysics_Breakdown>
-  <VehiclePhysics_WaitMap>Данные появятся после отрисовки карты.</VehiclePhysics_WaitMap>
-  <VehiclePhysics_Channel>Модуль / канал</VehiclePhysics_Channel>
-  <VehiclePhysics_Domain>Категория</VehiclePhysics_Domain>
-  <VehiclePhysics_Average>Среднее</VehiclePhysics_Average>
   <VehiclePhysics_Peak>Пик</VehiclePhysics_Peak>
-  <VehiclePhysics_Rate>Гц / ошибки</VehiclePhysics_Rate>
-  <VehiclePhysics_Main>Основной</VehiclePhysics_Main>
-  <VehiclePhysics_Render>Рендер</VehiclePhysics_Render>
-  <VehiclePhysics_Worker>Рабочий</VehiclePhysics_Worker>
   <VehiclePhysics_Pack>Эффекты</VehiclePhysics_Pack>
-  <VehiclePhysics_GraphicsPack>Графика</VehiclePhysics_GraphicsPack>
-  <VehiclePhysics_Lights>Динамическое освещение</VehiclePhysics_Lights>
-  <VehiclePhysics_Steam>Жар и пар</VehiclePhysics_Steam>
   <VehiclePhysics_Sound>Объёмный звук</VehiclePhysics_Sound>
   <VehiclePhysics_BulletSoundsNotice>Встроенный объёмный звук удалён. Для более качественного звучания рекомендуем мод сообщества &lt;color=#80CFFF&gt;[Bullet Sounds]&lt;/color&gt;.</VehiclePhysics_BulletSoundsNotice>
-  <VehiclePhysics_Weather>Дым и погода</VehiclePhysics_Weather>
-  <VehiclePhysics_Reflections>Свет и отражения</VehiclePhysics_Reflections>
-  <VehiclePhysics_Extensions>Расширения</VehiclePhysics_Extensions>
   <VehiclePhysics_Occlusion>Преграды и затухание звука</VehiclePhysics_Occlusion>
   <VehiclePhysics_Recorded>Записи выстрелов</VehiclePhysics_Recorded>
   <VehiclePhysics_Hud>ImmersionCore · Осн. {0} мс · Рендер {1} мс · Фон {2} мс</VehiclePhysics_Hud>
@@ -131,6 +111,18 @@
   <VehiclePhysics_AimLines>Дополнительные линии прицеливания</VehiclePhysics_AimLines>
   <VehiclePhysics_AimHint>Пунктир при прицеливании и выходе цели из сектора. Стандартные границы дальности остаются.</VehiclePhysics_AimHint>
   <VehiclePhysics_Steering>Повороты и клавиши</VehiclePhysics_Steering>
+  <VehiclePhysics_MultiplayerTab>Сетевая игра</VehiclePhysics_MultiplayerTab>
+  <VehiclePhysics_LocalDriving>Локальное управление</VehiclePhysics_LocalDriving>
+  <VehiclePhysics_Prediction>Предсказывать движение транспорта</VehiclePhysics_Prediction>
+  <VehiclePhysics_PredictionHint>Показывает разгон, повороты и торможение до ответа сервера. Уменьшите предел, если машину часто отбрасывает назад.</VehiclePhysics_PredictionHint>
+  <VehiclePhysics_LeadLimit>Предел прогноза  {0} тактов</VehiclePhysics_LeadLimit>
+  <VehiclePhysics_ConnectionLoss>Потеря связи с водителем</VehiclePhysics_ConnectionLoss>
+  <VehiclePhysics_BrakeAfter>Торможение через  {0} тактов ({1} с на обычной скорости)</VehiclePhysics_BrakeAfter>
+  <VehiclePhysics_ReleaseAfter>Освобождение управления через  {0} тактов ({1} с на обычной скорости)</VehiclePhysics_ReleaseAfter>
+  <VehiclePhysics_LocalReset>Сбросить локальные настройки вождения</VehiclePhysics_LocalReset>
+  <VehiclePhysics_MultiplayerReset>Сбросить настройки сетевой игры</VehiclePhysics_MultiplayerReset>
+  <VehiclePhysics_SessionSettings>В сетевой игре действуют настройки транспорта хоста на момент начала сеанса.</VehiclePhysics_SessionSettings>
+  <VehiclePhysics_DraftOnExit>Всегда призывать при высадке вручную</VehiclePhysics_DraftOnExit>
   <VehiclePhysics_Facing>Сохранять направление при остановке</VehiclePhysics_Facing>
   <VehiclePhysics_FacingHint>При остановке машина не привязывается к углам спрайта.</VehiclePhysics_FacingHint>
   <VehiclePhysics_Swap>Поменять Shift и Ctrl местами</VehiclePhysics_Swap>
@@ -155,6 +147,8 @@
   <VehiclePhysics_Collision>Разрешить столкновения</VehiclePhysics_Collision>
   <VehiclePhysics_CollisionHint>Только для следующего приказа. Разрешает переезд низких препятствий и столкновения со зданиями и скалами. {0} + ПКМ для одного приказа, {1} + ПКМ добавляет точку пути.</VehiclePhysics_CollisionHint>
   <VehiclePhysics_DirectDriving>Ручное управление</VehiclePhysics_DirectDriving>
+  <VehiclePhysics_DriverOccupied>За рулём уже находится {0}.</VehiclePhysics_DriverOccupied>
+  <VehiclePhysics_DriveFailed>Не удалось взять управление. Попробуйте ещё раз.</VehiclePhysics_DriveFailed>
   <VehiclePhysics_DirectDrivingHint>W/S — вперёд и назад, A/D — поворот, пробел — тормоз, Esc — выход. Гусеничные машины могут разворачиваться на месте.</VehiclePhysics_DirectDrivingHint>
   <VehiclePhysics_SpeedLimit>Лимит скорости</VehiclePhysics_SpeedLimit>
   <VehiclePhysics_SpeedLimitHint>Задайте процент от максимальной скорости переднего и заднего хода.</VehiclePhysics_SpeedLimitHint>

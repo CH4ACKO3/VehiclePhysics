@@ -58,6 +58,8 @@ namespace CH4AcKO3.ImmersionCore.Modules
             this.onClear = onClear;
         }
 
+        internal bool HasFrameHandler => onFrame != null;
+
         public void OnFrame(Map map, in WeatherAtmosphere atmo, CellRect viewRect, float simDt)
         {
             onFrame?.Invoke(map, in atmo, viewRect, simDt);
@@ -79,6 +81,7 @@ namespace CH4AcKO3.ImmersionCore.Modules
         private static readonly Dictionary<string, int> ModuleProfHandles = new(StringComparer.OrdinalIgnoreCase);
         private static readonly HashSet<string> FaultedModuleIds = new(StringComparer.OrdinalIgnoreCase);
 
+        internal static bool HasFrameHandlers { get; private set; }
         public static IReadOnlyList<IImmersionModule> AllModules => Modules;
 
         public static void Register(IImmersionModule module)
@@ -97,6 +100,7 @@ namespace CH4AcKO3.ImmersionCore.Modules
                 module.DisplayName,
                 ProfileDomain.EffectPack);
             Modules.Add(module);
+            HasFrameHandlers |= module is not SimpleImmersionModule { HasFrameHandler: false };
         }
 
         public static bool IsFaulted(string moduleId)
@@ -188,10 +192,11 @@ namespace CH4AcKO3.ImmersionCore.Modules
             {
                 try
                 {
-                    Modules[i]?.OnClear();
+                    Modules[i].OnClear();
                 }
-                catch
+                catch (Exception ex)
                 {
+                    Log.Warning($"[ImmersionCore] Module '{Modules[i].ModuleId}' failed to clear: {ex.Message}");
                 }
             }
         }

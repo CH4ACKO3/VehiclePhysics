@@ -22,7 +22,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             float width = p.HalfWidth + 0.22f, length = p.HalfLength + 0.15f;
             if (!VehicleOBBCollision.IsCorridorClear(vehicle.Map, vehicle, entry, leg.DestPos, width, length, 0f))
                 return false;
-            int originalCount = body.Waypoints.Count;
+            int originalCount = body.Route.Count;
             int side = Vector2.Dot(start - entry, right) < 0f ? -1 : 1;
             for (int attempt = 0; attempt < 2; attempt++, side = -side)
             {
@@ -49,15 +49,15 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                         clear = false;
                         break;
                     }
-                    body.Waypoints.Add(point);
+                    body.Route.Add(point);
                     prev = point;
                 }
                 if (clear)
                 {
-                    body.Waypoints.Add(leg.DestPos);
+                    body.Route.Add(leg.DestPos);
                     return true;
                 }
-                body.Waypoints.RemoveRange(originalCount, body.Waypoints.Count - originalCount);
+                body.Route.Truncate(originalCount);
             }
             return false;
         }
@@ -65,7 +65,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
         public static IEnumerable<bool> TryPlan(VehiclePawn vehicle, VehiclePhysicsBody body, Vector2 goal, VehicleNavLeg? parking, int budget = Budget)
         {
             var p = body.Profile;
-            var route = body.Waypoints;
+            var route = body.Route;
             float[] remaining = new float[route.Count];
             for (int i = route.Count - 2; i >= 0; i--)
                 remaining[i] = remaining[i + 1] + Vector2.Distance(route[i], route[i + 1]);
@@ -93,13 +93,11 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                     Mathf.Abs(Mathf.DeltaAngle(node.Heading, angle)) <= turn * 0.65f &&
                     VehicleOBBCollision.IsCorridorClear(vehicle.Map, vehicle, node.Pos, goal, width, length, 0f)))
                 {
-                    route.RemoveRange(0, prefix);
+                    route.RemovePrefix(prefix);
                     int tail = route.Count;
                     for (int i = index; i > 0; i = nodes[i].Parent)
                         route.Add(nodes[i].Pos);
-                    route.Reverse(0, tail);
-                    route.Reverse();
-                    if (tail == 0) route.Add(goal);
+                    route.FinishBacktrack(tail, goal);
                     yield return true;
                     yield break;
                 }

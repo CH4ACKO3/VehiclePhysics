@@ -3,6 +3,7 @@ using System.Reflection;
 using System.Threading;
 using CH4AcKO3.ImmersionCore.Audio;
 using CH4AcKO3.ImmersionCore.Fx;
+using CH4AcKO3.ImmersionCore.Modules;
 using CH4AcKO3.ImmersionCore.Vfx;
 using HarmonyLib;
 using Verse;
@@ -60,9 +61,7 @@ namespace CH4AcKO3.ImmersionCore
             Interlocked.Increment(ref sessionId);
             VfxPrimitives.ClearAll();
             SmokeFieldSimulator.Reset();
-            BallisticImpactVfxPack.Reset();
-            ExplosionVfxPack.Reset();
-            ArmorRicochetVfxPack.Reset();
+            ImmersionModuleRegistry.ClearAll();
             SoundfieldApi.ResetAllVoices();
             BallisticAcousticPack.Reset();
         }

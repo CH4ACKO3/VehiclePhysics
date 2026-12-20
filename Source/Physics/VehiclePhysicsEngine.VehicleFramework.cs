@@ -1,0 +1,507 @@
+using RimWorld;
+using SmashTools;
+using UnityEngine;
+using Vehicles;
+using Verse;
+using Verse.AI;
+
+namespace CH4AcKO3.VehicleTurretStabilizer
+{
+    public static partial class VehiclePhysicsEngine
+    {
+        // VehicleRaid Framework wraps Goto to set the final heading of an assault move.
+        private static bool IsMoveJob(JobDef job) =>
+            job == JobDefOf.Goto || job?.defName == "VRF_VanillaAssaultGoto";
+
+        private static bool ShouldDeferToVanillaVf(VehiclePawn vehicle, LocalTargetInfo dest, PathEndMode peMode)
+        {
+            if (!dest.IsValid || vehicle?.Map == null)
+            {
+                return true;
+            }
+            if (peMode != PathEndMode.OnCell || vehicle.CurJob?.exitMapOnArrival == true)
+            {
+                return true;
+            }
+            if (dest.HasThing && dest.Thing != null)
+            {
+                return true;
+            }
+            IntVec3 cell = dest.Cell;
+            // Home-map caravan departures use a travel duty without exitMapOnArrival.
+            var duty = vehicle.mindState?.duty;
+            if (duty?.def == DutyDefOf_Vehicles.TravelOrWaitVehicle && duty.focus.Cell == cell && vehicle.CurJob?.playerForced != true)
+                return true;
+            if (cell.x <= 1 || cell.z <= 1 || cell.x >= vehicle.Map.Size.x - 2 || cell.z >= vehicle.Map.Size.z - 2)
+            {
+                return true;
+            }
+            if (vehicle.CurJobDef != null && !IsMoveJob(vehicle.CurJobDef) && vehicle.CurJobDef.defName != "IdleVehicle")
+            {
+                return true;
+            }
+            // Fleet routing needs VF path nodes. Work trips treat prolonged low-speed manoeuvres as a stalled route.
+            if (AutoDriving != null && vehicle.GetComp(UtilityVehicle) is ThingComp rig && AutoDriving.Invoke(rig, null) is true)
+                return true;
+            if (TripOfVehicle != null && vehicle.CurJob?.playerForced != true &&
+                vehicle.Map.GetComponent(WorkTrips) is MapComponent trips && TripOfVehicle.Invoke(trips, new object[] { vehicle }) != null)
+                return true;
+            return false;
+        }
+
+        // VF can start the Goto job synchronously before it writes endRot.
+        private static bool BeginOrder(VehiclePathFollower __instance, in PathOrderData data, ref bool __result,
+            out (VehiclePathFollower, PathOrderData) __state)
+        {
+            __state = pendingOrder;
+            pendingOrder = (__instance, data);
+            VehiclePawn vehicle = __instance.vehicle;
+            if (vehicle.CurJobDef != JobDefOf.Goto || !Bodies.TryGetValue(vehicle, out var body) ||
+                body.MoveOwner != VehicleMoveOwner.Physics || !body.FromVfGotoJob || !body.HasActiveOrder ||
+                !KeyBindingDefOf.QueueOrder.IsDownEvent || !SupportsPhysics(vehicle))
+                return true;
+
+            // VF drains its queue only while following a native path.
+            IntVec3 cell = data.destination;
+            if (data.exitMapOnArrival || ShouldDeferToVanillaVf(vehicle, cell, PathEndMode.OnCell))
+                return true;
+
+            __result = OrderMoveLeg(vehicle, new VehicleNavLeg
+            {
+                DestPos = new Vector2(cell.x + 0.5f, cell.z + 0.5f),
+                HasDestHeading = data.endRotation.IsValid,
+                DestHeadingDeg = data.endRotation.IsValid ? data.endRotation.AsAngle : 0f
+            }, appendQueue: true, fromVfGoto: true);
+            if (__result)
+            {
+                RefPatherDest(__instance) = cell;
+                RefPatherEndRot(__instance) = data.endRotation;
+            }
+            return false;
+        }
+
+        private static void EndOrder((VehiclePathFollower, PathOrderData) __state) => pendingOrder = __state;
+
+        private static bool StartPath_Prefix(VehiclePathFollower __instance, LocalTargetInfo dest, PathEndMode peMode, bool ignoreReachability)
+        {
+            EnsureEnabledEpochSynced();
+            VehiclePawn vehicle = __instance?.vehicle;
+            if (vehicle == null)
+            {
+                return true;
+            }
+
+            DirectDriving.ReleaseForOrder(vehicle);
+            if (!SupportsPhysics(vehicle) || !vehicle.Spawned || !vehicle.Drafted || !vehicle.CanMoveFinal || ShouldDeferToVanillaVf(vehicle, dest, peMode))
+            {
+                if (Bodies.TryGetValue(vehicle, out VehiclePhysicsBody existing))
+                {
+                    if (existing.HasActiveOrder || existing.IsActiveOrCoasting)
+                    {
+                        if (vehicle.Spawned && existing.LastMap == vehicle.Map && !VehicleHeadingEngine.IsVtolAirborne(vehicle))
+                        {
+                            SyncDiscreteVehicleState(vehicle, existing);
+                        }
+                        OrderBrakeStop(vehicle);
+                        existing.BrakingToHalt = false;
+                        existing.Velocity = Vector2.zero;
+                        existing.ForwardSpeed = 0f;
+                        existing.LateralSpeed = 0f;
+                        existing.YawRateDeg = 0f;
+                        existing.SuspensionOffset = Vector2.zero;
+                        existing.SuspensionVel = Vector2.zero;
+                    }
+                    existing.MoveOwner = VehicleMoveOwner.VanillaVf;
+                    NotifyMoving(vehicle, existing, false);
+                    existing.HasContinuousPose = false;
+                    existing.EnabledEpoch = physicsEnabledEpoch;
+                }
+                return true;
+            }
+
+            VehiclePhysicsBody body = EnsureInitialized(vehicle);
+            if (body.BoggedInDeepWater)
+            {
+                Messages.Message(string.Format("VehiclePhysics_Stuck".TranslateSimple(), vehicle.LabelShort), vehicle, MessageTypeDefOf.RejectInput, false);
+                body.MoveOwner = VehicleMoveOwner.None;
+                if (vehicle.jobs?.curDriver is JobDriver_IdleVehicle || vehicle.CurJobDef?.defName == "IdleVehicle")
+                {
+                    StopVfPathSilently(__instance);
+                }
+                else
+                {
+                    __instance.PatherFailed();
+                }
+                return false;
+            }
+
+            Vector3 targetVec3 = dest.HasThing && dest.Thing != null && !dest.Thing.Destroyed && dest.Thing.Spawned
+                ? dest.Thing.DrawPos
+                : dest.CenterVector3;
+            Vector2 destPos = new Vector2(targetVec3.x, targetVec3.z);
+            Rot8 endRot = pendingOrder.Pather == __instance && dest.Cell == (IntVec3)pendingOrder.Order.destination
+                ? pendingOrder.Order.endRotation : RefPatherEndRot(__instance);
+            float? endHeading = endRot.IsValid ? endRot.AsAngle : (float?)null;
+
+            if (OrderStopAtPose(vehicle, destPos, endHeading, fromVfGoto: true))
+            {
+                RefPatherDest(__instance) = dest;
+                body.MoveOwner = VehicleMoveOwner.Physics;
+                body.HasContinuousPose = true;
+                return false;
+            }
+
+            body.MoveOwner = VehicleMoveOwner.VanillaVf;
+            body.HasContinuousPose = false;
+            return true;
+        }
+
+        private static bool PatherTick_Prefix(VehiclePathFollower __instance)
+        {
+            EnsureEnabledEpochSynced();
+            VehiclePawn vehicle = __instance?.vehicle;
+            if (!SupportsPhysics(vehicle) || !vehicle.Spawned)
+            {
+                // Discard the takeoff pose once. The first ground tick reads the actual landing cell.
+                if (VehicleHeadingEngine.IsVtolAirborne(vehicle) &&
+                    Bodies.TryGetValue(vehicle, out var airborne) && airborne.Initialized)
+                {
+                    EndPhysicsMotion(vehicle);
+                    InvalidateGroundPose(vehicle);
+                }
+                return true;
+            }
+
+            VehiclePhysicsBody body = EnsureInitialized(vehicle);
+            int curTick = Find.TickManager?.TicksGame ?? 0;
+
+            if (body.MoveOwner == VehicleMoveOwner.VanillaVf)
+            {
+                Vector3 tc = vehicle.TrueCenter();
+                body.Pos = new Vector2(tc.x, tc.z);
+                body.PrevPos = body.Pos;
+                body.HeadingDeg = VehicleHeadingEngine.ClampAngle360(vehicle.FullRotation.AsAngle);
+                body.PrevHeadingDeg = body.HeadingDeg;
+                body.Velocity = Vector2.zero;
+                body.ForwardSpeed = 0f;
+                body.LateralSpeed = 0f;
+                body.YawRateDeg = 0f;
+
+                if (IsVanillaVfMoving(__instance))
+                {
+                    body.HasContinuousPose = false;
+                    body.LastTickSimulated = curTick;
+                    return true;
+                }
+
+                body.MoveOwner = VehicleMoveOwner.None;
+                body.HasContinuousPose = true;
+            }
+            else if (body.MoveOwner == VehicleMoveOwner.None && !body.IsActiveOrCoasting && IsVanillaVfMoving(__instance))
+            {
+                Vector3 tc = vehicle.TrueCenter();
+                body.Pos = new Vector2(tc.x, tc.z);
+                body.PrevPos = body.Pos;
+                body.HeadingDeg = VehicleHeadingEngine.ClampAngle360(vehicle.FullRotation.AsAngle);
+                body.PrevHeadingDeg = body.HeadingDeg;
+                body.Velocity = Vector2.zero;
+                body.ForwardSpeed = 0f;
+                body.LateralSpeed = 0f;
+                body.YawRateDeg = 0f;
+                body.MoveOwner = VehicleMoveOwner.VanillaVf;
+                body.HasContinuousPose = false;
+                body.LastTickSimulated = curTick;
+                return true;
+            }
+            else if (body.MoveOwner == VehicleMoveOwner.None && !body.IsActiveOrCoasting &&
+                     (!body.HasContinuousPose || (vehicle.VehicleDef.graphicData.drawRotated &&
+                       Rot8.FromAngle(body.HeadingDeg) != vehicle.FullRotation)))
+            {
+                Vector3 tc = vehicle.TrueCenter();
+                body.Pos = new Vector2(tc.x, tc.z);
+                body.PrevPos = body.Pos;
+                body.HeadingDeg = VehicleHeadingEngine.ClampAngle360(vehicle.FullRotation.AsAngle);
+                body.PrevHeadingDeg = body.HeadingDeg;
+                body.HasContinuousPose = true;
+            }
+
+            if (body.LastTickSimulated == curTick)
+            {
+                return false;
+            }
+            body.LastTickSimulated = curTick;
+
+            if (MultiplayerOrders.Active)
+            {
+                body.Driver?.CheckTimeout(vehicle, curTick);
+                Bootstrap.SyncTurretsToContinuousHullMainThread(vehicle);
+            }
+            VehicleEntityCollision.TickActiveKnockbacks(curTick);
+
+            if (vehicle.stances?.stunner?.Stunned == true)
+            {
+                StepSuspensionSpring(body, FixedDt);
+                return false;
+            }
+
+            // Raid AI can replace Goto with Wait_Combat without stopping the vehicle pather.
+            if (body.HasActiveOrder && (!vehicle.Drafted || !vehicle.CanMoveFinal ||
+                (body.FromVfGotoJob && vehicle.CurJobDef == JobDefOf.Wait_Combat)))
+            {
+                OrderBrakeStop(vehicle);
+            }
+
+            if (body.IsActiveOrCoasting || DirectDriving.HasInput(vehicle))
+            {
+                StepBodyTick(vehicle, body, curTick);
+                return false;
+            }
+
+            // Update stationary engine power state: 0% when engine off (undrafted/disabled), 12% idling when drafted & ready!
+            if (body.BoggedInDeepWater && curTick - body.LastStationaryTerrainTick >= 15)
+            {
+                body.LastStationaryTerrainTick = curTick;
+                body.CachedStationaryTerrain = VehicleEnvironmentPhysics.SampleTerrainPhysics(vehicle.Map, body.Pos, body.Profile.DriveType);
+                if (!body.CachedStationaryTerrain.IsDeepWater)
+                {
+                    body.BoggedInDeepWater = false; // Rescued via bridge/terrain change!
+                }
+            }
+
+            bool engineRunning = UpdateStationaryEnginePower(vehicle, body);
+
+            // Stationary idle exhaust, damaged-engine smoke/sparks, and dynamic engine audio (cached terrain sample every 15 ticks!)
+            if (vehicle.Drafted || body.Profile.EngineHealth < 0.72f)
+            {
+                RefreshProfileIfNeeded(vehicle, body);
+                if (curTick - body.LastStationaryTerrainTick >= 15)
+                {
+                    body.LastStationaryTerrainTick = curTick;
+                    body.CachedStationaryTerrain = SmoothVehicleMod.Settings.TerrainGripActive
+                        ? VehicleEnvironmentPhysics.SampleTerrainPhysics(vehicle.Map, body.Pos, body.Profile.DriveType)
+                        : new TerrainPhysicsSample(1f, 1f, 1f);
+                }
+                VehicleOBBCollision.ComputeObbAxes(body.HeadingDeg, out Vector2 idleRight, out Vector2 idleFwd);
+                VehicleVfxAndAudio.TickVehicleAtmosphere(vehicle, body, body.Profile, body.CachedStationaryTerrain, idleRight, idleFwd, curTick, engineRunning);
+            }
+
+            // Even when parked/stationary, keep any prone pawn pinned under the hull from standing up & apply static weight pressure!
+            if (VehicleEntityCollision.DueForIdleCheck(vehicle, curTick) && SmoothVehicleMod.Settings.enableEntityCollisionPhysics && VehicleMod.settings.main.runOverPawns)
+            {
+                RefreshProfileIfNeeded(vehicle, body);
+                VehicleOBBCollision.ComputeObbAxes(body.HeadingDeg, out Vector2 sRight, out Vector2 sFwd);
+                VehicleEntityCollision.StepEntityCollisions(vehicle, body, body.Profile, body.Pos, body.HeadingDeg, sRight, sFwd, curTick, out _, out _, out _, out _);
+            }
+
+            body.PrevPos = body.Pos;
+            body.PrevHeadingDeg = body.HeadingDeg;
+            return false;
+        }
+
+        private static void StopDead_Prefix(VehiclePathFollower __instance)
+        {
+            if (__instance?.vehicle == null) return;
+            VehiclePawn vehicle = __instance.vehicle;
+            if (Bodies.TryGetValue(vehicle, out VehiclePhysicsBody body) && body.Initialized)
+            {
+                if (body.MoveOwner == VehicleMoveOwner.VanillaVf)
+                {
+                    // VF sends MoveStart before a path exists, but StopDead only notifies for a completed path.
+                    if (vehicle.Spawned && __instance.curPath == null && IsVanillaVfMoving(__instance))
+                        vehicle.EventRegistry[VehicleEventDefOf.MoveStop].ExecuteEvents();
+                    if (internalStopDeadGuard) return;
+                    if (vehicle.Spawned)
+                    {
+                        Vector3 tc = vehicle.TrueCenter();
+                        body.Pos = new Vector2(tc.x, tc.z);
+                        body.PrevPos = body.Pos;
+                        body.HeadingDeg = VehicleHeadingEngine.ClampAngle360(vehicle.FullRotation.AsAngle);
+                        body.PrevHeadingDeg = body.HeadingDeg;
+                        body.Velocity = Vector2.zero;
+                        body.ForwardSpeed = 0f;
+                        body.LateralSpeed = 0f;
+                        body.YawRateDeg = 0f;
+                        body.HasContinuousPose = true;
+                    }
+                    body.MoveOwner = VehicleMoveOwner.None;
+                    return;
+                }
+                if (!internalStopDeadGuard && (!vehicle.Spawned || !vehicle.Drafted || !vehicle.CanMoveFinal || body.FromVfGotoJob))
+                {
+                    OrderBrakeStop(vehicle);
+                }
+            }
+        }
+
+        private static bool PatherFailed_Prefix(VehiclePathFollower __instance)
+        {
+            EnsureEnabledEpochSynced();
+            VehiclePawn vehicle = __instance?.vehicle;
+            if (vehicle == null || !Enabled || !SupportsPhysics(vehicle))
+            {
+                return true;
+            }
+            if (Bodies.TryGetValue(vehicle, out VehiclePhysicsBody body) && body.MoveOwner == VehicleMoveOwner.VanillaVf)
+            {
+                return true;
+            }
+            if (vehicle.jobs?.curDriver is JobDriver_IdleVehicle || vehicle.CurJobDef?.defName == "IdleVehicle")
+            {
+                StopVfPathSilently(__instance);
+                return false;
+            }
+            return true;
+        }
+
+        private static void AwaitOrders_TryGiveJob_Prefix()
+        {
+            inJobGiverAwaitOrders = true;
+        }
+
+        private static void AwaitOrders_TryGiveJob_Postfix()
+        {
+            inJobGiverAwaitOrders = false;
+        }
+
+        private static bool EngageBrakes_Prefix(VehiclePathFollower __instance)
+        {
+            EnsureEnabledEpochSynced();
+            if (__instance?.vehicle == null || !SupportsPhysics(__instance.vehicle))
+            {
+                return true;
+            }
+            if (Bodies.TryGetValue(__instance.vehicle, out VehiclePhysicsBody body) &&
+                body.MoveOwner == VehicleMoveOwner.VanillaVf)
+            {
+                return true;
+            }
+            if (inJobGiverAwaitOrders &&
+                body != null &&
+                (body.HasActiveOrder || DirectDriving.Controls(__instance.vehicle)))
+            {
+                return false;
+            }
+            if (body?.BrakingToHalt == true && body.HandbrakeCells >= 0)
+                return false;
+            bool handbrake = !inJobGiverAwaitOrders && body?.HasActiveOrder == true && VehicleMod.settings.main.useHandBrakes;
+            OrderBrakeStop(__instance.vehicle);
+            if (handbrake && body.BrakingToHalt)
+                body.HandbrakeCells = 0;
+            __instance.vehicle.EventRegistry[VehicleEventDefOf.Braking].ExecuteEvents();
+            return false;
+        }
+
+        internal static void EndPhysicsMotion(VehiclePawn __instance)
+        {
+            DirectDriving.Release(__instance);
+            if (Bodies.TryGetValue(__instance, out var body))
+            {
+                body.HasContinuousPose = false;
+                NotifyMoving(__instance, body, false);
+            }
+        }
+
+        private static void InvalidateGroundPose(VehiclePawn __instance)
+        {
+            if (!Bodies.TryGetValue(__instance, out var body)) return;
+            body.Initialized = false;
+            body.HasContinuousPose = false;
+            body.LastMap = null;
+            body.ResetTransientNavigationState(clearBlockedAndHistory: true);
+        }
+
+        private static void NotifyTeleported_Postfix(VehiclePathFollower __instance)
+        {
+            if (__instance?.vehicle == null)
+            {
+                return;
+            }
+            DirectDriving.Release(__instance.vehicle);
+            if (Bodies.TryGetValue(__instance.vehicle, out VehiclePhysicsBody body))
+            {
+                Vector3 tc = __instance.vehicle.TrueCenter();
+                body.Pos = new Vector2(tc.x, tc.z);
+                body.PrevPos = body.Pos;
+                body.HeadingDeg = VehicleHeadingEngine.ClampAngle360(__instance.vehicle.FullRotation.AsAngle);
+                body.PrevHeadingDeg = body.HeadingDeg;
+                body.Velocity = Vector2.zero;
+                body.ForwardSpeed = 0f;
+                body.LateralSpeed = 0f;
+                body.YawRateDeg = 0f;
+                body.SuspensionOffset = Vector2.zero;
+                body.SuspensionVel = Vector2.zero;
+                body.ResetTransientNavigationState(clearBlockedAndHistory: true);
+                body.LastMap = __instance.vehicle.Map;
+                NotifyMoving(__instance.vehicle, body, false);
+            }
+        }
+
+        private static void PatherMoving_Postfix(VehiclePathFollower __instance, ref bool __result)
+        {
+            if (internalVfMovingCheckGuard)
+            {
+                return;
+            }
+            if (!__result && __instance?.vehicle != null && IsPhysicsMoving(__instance.vehicle))
+            {
+                __result = true;
+            }
+        }
+
+        private static bool Tweener_TweenedPosRoot_Prefix(VehicleTweener __instance, ref Vector3 __result)
+        {
+            EnsureEnabledEpochSynced();
+            VehiclePawn vehicle = RefTweenerVehicle(__instance);
+            if (!SupportsPhysics(vehicle) || !vehicle.Spawned) return true;
+            if (!Bodies.TryGetValue(vehicle, out VehiclePhysicsBody body) ||
+                !body.Initialized ||
+                !body.HasContinuousPose ||
+                body.MoveOwner == VehicleMoveOwner.VanillaVf ||
+                body.LastMap != vehicle.Map ||
+                body.EnabledEpoch != physicsEnabledEpoch)
+            {
+                return true;
+            }
+
+            float y = vehicle.def.Altitude;
+            __result = new Vector3(body.Pos.x + body.SuspensionOffset.x, y, body.Pos.y + body.SuspensionOffset.y);
+            return false;
+        }
+
+        private static bool Tweener_PreDrawPosCalculation_Prefix(VehicleTweener __instance)
+        {
+            EnsureEnabledEpochSynced();
+            VehiclePawn vehicle = RefTweenerVehicle(__instance);
+            if (!SupportsPhysics(vehicle) || !vehicle.Spawned) return true;
+            if (!Bodies.TryGetValue(vehicle, out VehiclePhysicsBody body) ||
+                !body.Initialized ||
+                !body.HasContinuousPose ||
+                body.MoveOwner == VehicleMoveOwner.VanillaVf ||
+                body.LastMap != vehicle.Map ||
+                body.EnabledEpoch != physicsEnabledEpoch)
+            {
+                return true;
+            }
+
+            if (MultiplayerOrders.Active && !MultiplayerOrders.Interface)
+            {
+                __instance.ResetTweenedPosToRoot();
+                return false;
+            }
+
+            int frame = RealTime.frameCount;
+            if (RefTweenerLastFrame(__instance) == frame)
+            {
+                return false;
+            }
+            float y = vehicle.def.Altitude;
+            Vector3 cur = new Vector3(body.Pos.x + body.SuspensionOffset.x, y, body.Pos.y + body.SuspensionOffset.y);
+            if (DrivePreview.Vehicle == vehicle && MultiplayerOrders.Interface)
+                cur += DrivePreview.Offset;
+            RefTweenerLastPos(__instance) = RefTweenerPos(__instance);
+            RefTweenerPos(__instance) = cur;
+            RefTweenerLastFrame(__instance) = frame;
+            return false;
+        }
+    }
+}

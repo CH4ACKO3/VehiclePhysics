@@ -291,11 +291,6 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             bool twoWheeler = !isTracked && VehicleStatConverter.IsTwoWheeler(vehicle.VehicleDef);
             float lateralOff = twoWheeler ? 0f : p.HalfWidth * (isTracked ? 0.72f : 0.76f);
 
-            // Clear legacy wet-shore fields; shoreline land trailing stays disabled.
-            body.WetLeftDistRemaining = 0f;
-            body.WetRightDistRemaining = 0f;
-            body.WetTireDistRemaining = 0f;
-
             // Advance continuous per-side track odometers every motion step so cleats lock to world phase cleanly.
             float dFwd = Vector2.Dot(body.Pos - body.PrevPos, forward);
             float signedYawRad = Mathf.DeltaAngle(body.PrevHeadingDeg, body.HeadingDeg) * Mathf.Deg2Rad;

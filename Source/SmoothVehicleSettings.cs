@@ -154,6 +154,11 @@ namespace CH4AcKO3.VehicleTurretStabilizer
         public bool enableVehicleShadows = true;
         public bool showTurretAimRangeLines = false;
         public bool swapShiftAndCtrlModifiers = false;
+        public bool alwaysDraftOnManualExit;
+        internal const int MinBrakeTicks = 24, DefaultBrakeTicks = 36, MaxBrakeTicks = 60;
+        internal int brakeAfterTicks = DefaultBrakeTicks;
+        internal const int MinReleaseTicks = 72, DefaultReleaseTicks = 90, MaxReleaseTicks = 180;
+        internal int releaseAfterTicks = DefaultReleaseTicks;
         public bool keepHeadingOnStop = true;
         public float baseTurnRateDegPerSec = 165f;
         public int postShotHoldTicks = 60;
@@ -163,6 +168,10 @@ namespace CH4AcKO3.VehicleTurretStabilizer
         public override void ExposeData()
         {
             ExposeDriveSettings();
+            Scribe_Values.Look(ref brakeAfterTicks, "brakeAfterTicks", DefaultBrakeTicks);
+            Scribe_Values.Look(ref releaseAfterTicks, "releaseAfterTicks", DefaultReleaseTicks);
+            brakeAfterTicks = Mathf.Clamp(brakeAfterTicks, MinBrakeTicks, MaxBrakeTicks);
+            releaseAfterTicks = Mathf.Clamp(releaseAfterTicks, MinReleaseTicks, MaxReleaseTicks);
             Scribe_Values.Look(ref wheeledMode, "wheeledMode", HullRenderMode.TopDown360);
             Scribe_Collections.Look(ref vehicleModes, "vehicleModes", LookMode.Value, LookMode.Value);
             vehicleModes ??= new();
@@ -192,6 +201,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             Scribe_Values.Look(ref enableVehicleShadows, "enableVehicleShadows", true);
             Scribe_Values.Look(ref showTurretAimRangeLines, "showTurretAimRangeLines", false);
             Scribe_Values.Look(ref swapShiftAndCtrlModifiers, "swapShiftAndCtrlModifiers", false);
+            Scribe_Values.Look(ref alwaysDraftOnManualExit, "alwaysDraftOnManualExit", false);
             Scribe_Values.Look(ref keepHeadingOnStop, "keepHeadingOnStop", true);
             Scribe_Values.Look(ref baseTurnRateDegPerSec, "baseTurnRateDegPerSec", 165f);
             Scribe_Values.Look(ref postShotHoldTicks, "postShotHoldTicks", 60);
@@ -206,19 +216,23 @@ namespace CH4AcKO3.VehicleTurretStabilizer
         }
     }
 
-    public class SmoothVehicleMod : Mod
+    public partial class SmoothVehicleMod : Mod
     {
-        public static SmoothVehicleSettings Settings { get; private set; } = new SmoothVehicleSettings();
+        private static SmoothVehicleSettings local = new();
+        public static SmoothVehicleSettings Settings => MultiplayerOrders.Active
+            ? Current.Game?.GetComponent<SmoothVehicleGameComponent>()?.SessionSettings ?? local : local;
         private Vector2 settingsScrollPos = Vector2.zero;
         private float settingsViewHeight = 560f;
         private int activeTab;
 
         private static readonly string[] TabLabels = { "VehiclePhysics_PhysicsTab", "VehiclePhysics_ControlsTab",
-            "VehiclePhysics_ImpactTab", "VehiclePhysics_VehiclesTab", "VehiclePhysics_SmokeTab" };
+            "VehiclePhysics_ImpactTab", "VehiclePhysics_VehiclesTab", "VehiclePhysics_SmokeTab", "VehiclePhysics_MultiplayerTab" };
+        private static int MultiplayerTab => TabLabels.Length - 1;
 
         public SmoothVehicleMod(ModContentPack content) : base(content)
         {
-            Settings = GetSettings<SmoothVehicleSettings>();
+            local = GetSettings<SmoothVehicleSettings>();
+            if (ModsConfig.IsActive("rwmt.multiplayer")) MultiplayerPreferences.Load();
             Settings.immersion ??= new ImmersionCoreSettings();
             ImmersionCoreMod.Initialize(content?.RootDir, Settings.immersion);
         }
@@ -227,25 +241,34 @@ namespace CH4AcKO3.VehicleTurretStabilizer
 
         public override void DoSettingsWindowContents(Rect inRect)
         {
+            bool inSession = MultiplayerOrders.Active;
+            int tabCount = inSession || ModsConfig.IsActive("rwmt.multiplayer") ? TabLabels.Length : MultiplayerTab;
+            if (inSession && activeTab != MultiplayerTab) SelectTab(MultiplayerTab);
+            if (activeTab >= tabCount) SelectTab(0);
             Rect tabBarRect = new Rect(inRect.x, inRect.y, inRect.width, 32f);
-            float tabW = (tabBarRect.width - 4f * (TabLabels.Length - 1)) / TabLabels.Length;
-            for (int t = 0; t < TabLabels.Length; t++)
+            float tabW = (tabBarRect.width - 4f * (tabCount - 1)) / tabCount;
+            for (int t = 0; t < tabCount; t++)
             {
                 Rect btnRect = new Rect(tabBarRect.x + t * (tabW + 4f), tabBarRect.y, tabW, 30f);
                 string title = TabLabels[t].TranslateSimple();
-                if (activeTab == t)
+                if (inSession && t != MultiplayerTab)
+                    TooltipHandler.TipRegion(btnRect, "VehiclePhysics_SessionSettings".TranslateSimple());
+                else if (Text.CalcSize(title).x > tabW - 10f)
+                    TooltipHandler.TipRegion(btnRect, title);
+                title = title.Truncate(tabW - 10f);
+                if (activeTab == t || inSession)
                 {
-                    Widgets.DrawBoxSolid(btnRect, new Color(0.24f, 0.30f, 0.38f, 0.95f));
+                    var oldColor = GUI.color;
+                    if (activeTab == t) Widgets.DrawBoxSolid(btnRect, new Color(0.24f, 0.30f, 0.38f, 0.95f));
+                    else GUI.color = Color.gray;
                     TextAnchor old = Text.Anchor;
                     Text.Anchor = TextAnchor.MiddleCenter;
                     Widgets.Label(btnRect, title);
                     Text.Anchor = old;
+                    GUI.color = oldColor;
                 }
                 else if (Widgets.ButtonText(btnRect, title))
-                {
-                    activeTab = t;
-                    settingsScrollPos = Vector2.zero;
-                }
+                    SelectTab(t);
             }
 
             Rect bodyRect = new Rect(inRect.x, inRect.y + 38f, inRect.width, inRect.height - 38f);
@@ -275,6 +298,10 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             {
                 DrawVehiclesTab(listing);
             }
+            else if (activeTab == MultiplayerTab)
+            {
+                DrawMultiplayerTab(listing, inSession);
+            }
             else
             {
                 DrawRenderingTab(listing);
@@ -284,6 +311,13 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             settingsViewHeight = listing.CurHeight + 24f;
             listing.End();
             Widgets.EndScrollView();
+        }
+
+        private void SelectTab(int tab)
+        {
+            activeTab = tab;
+            settingsScrollPos = Vector2.zero;
+            settingsViewHeight = 0f;
         }
 
         private static Rect DamageColumn(Rect row, int index)
@@ -419,6 +453,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
 
             listing.Gap(10f);
             DrawSectionHeader(listing, "VehiclePhysics_Steering".TranslateSimple());
+            listing.CheckboxLabeled("VehiclePhysics_DraftOnExit".TranslateSimple(), ref Settings.alwaysDraftOnManualExit);
             listing.CheckboxLabeled(
                 "VehiclePhysics_Facing".TranslateSimple(),
                 ref Settings.keepHeadingOnStop,
@@ -441,7 +476,8 @@ namespace CH4AcKO3.VehicleTurretStabilizer
 
         public override void WriteSettings()
         {
-            base.WriteSettings();
+            if (!MultiplayerOrders.Active) base.WriteSettings();
+            MultiplayerPreferences.Save();
             expandedMods.Clear();
             collapsedMatches.Clear();
             modelFilter = "";

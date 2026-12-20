@@ -27,6 +27,7 @@
 [*]Alt + 右鍵點擊地面可全速行駛。車輛允許碰撞，抵達目的地前不會主動減速。
 [*]Alt + 右鍵點擊單位可鎖定並追蹤它。目標移動時，車輛會跟著調整方向。
 [*]點擊車尾附近的地面可自動倒車，也可以手動開啟「倒車移動」。
+[*]下車時，乘員預設恢復上車前的徵召狀態。開啟「手動下車時一律徵召」後，自動搬運的乘員仍按原狀態下車。
 [/list]
 [b]砲塔控制[/b]
 [list]
@@ -49,7 +50,12 @@
 兩種模式的乘員碰撞傷害預設均為 0。調高後，劇烈碰撞可能讓乘員短暫暈眩或受傷。
 
 [b]車體貼圖[/b]
-輪式車預設使用俯視旋轉。如果某款車看起來變形，可以在「載具設定」中搜尋車型，單獨換回原版朝向。切換貼圖不會改變操控。
+輪式車預設使用俯視旋轉。在「載具設定」中搜尋車型，可以單獨切換貼圖和駕駛方式。
+
+[b]多人遊戲[/b]
+使用 RimWorld 1.7 社群移植版 Multiplayer 和 Multiplayer Compatibility，和朋友在同一張地圖上並肩作戰。開啟 Multifaction 後，也可以加入敵對陣營，來一場載具對戰。直接駕駛和右鍵下令都能用。
+
+隊友正在駕駛時，將滑鼠移到「直接駕駛」上就能看到駕駛員的名字。輸入中斷後，車輛會先煞車，再釋出駕駛權。房主可以在開局前設定這兩段延遲。每位玩家都能在 Vehicle Physics 的「多人」頁調整本機預測。
 
 [h2]模組相容性[/h2]
 Vehicle Physics 是 [b]Vehicle Framework（VF）[/b] 的擴充模組，請先載入 Harmony 和 VF。
@@ -58,8 +64,8 @@ Vehicle Physics 是 [b]Vehicle Framework（VF）[/b] 的擴充模組，請先載
 [*][b]Vanilla Vehicles Expanded（VVE）[/b] 支援車輛改裝，也可搭配 Vehicles at Work 和 Automatic Parking。
 [*][b]Perspective Shift 與 IsoRim[/b] 支援第一人稱駕駛和 3D 載具轉向。
 [*]同時使用 VMF 和 [b]VehicleRaid Framework[/b] 時，請把 VMF 排在前面。
-[*][b]RimWorld Multiplayer[/b] 有玩家回報移動指令落點偏移、載具動畫缺失。
-[*][b]Zombrex - 3D Ground Vehicles[/b] 也會控制車體轉向，建議擇一使用。
+[*][b]VTOL[/b] 飛行器升空後由飛行模組接管。
+[*]車體轉向請在 Vehicle Physics 和 [b]Zombrex - 3D Ground Vehicles[/b] 中擇一使用。
 [/list]
 
 [url=https://github.com/CH4ACKO3/VehiclePhysics]GitHub[/url]

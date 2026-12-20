@@ -19,32 +19,12 @@
   <VehiclePhysics_Mixer>Spatial audio mixing</VehiclePhysics_Mixer>
   <VehiclePhysics_Smoke>Smoke and particles</VehiclePhysics_Smoke>
   <VehiclePhysics_Listen>Spatial audio and cell listening (Alt+L)</VehiclePhysics_Listen>
-  <VehiclePhysics_Global>Global controls</VehiclePhysics_Global>
   <VehiclePhysics_Pause>Pause smoke and effects (Alt+Shift+V)</VehiclePhysics_Pause>
   <VehiclePhysics_PauseHint>Spatial audio stays on.</VehiclePhysics_PauseHint>
-  <VehiclePhysics_Timings>Main: {0} ms · Render: {1} ms · Worker: {2} ms</VehiclePhysics_Timings>
-  <VehiclePhysics_Monitor>Show performance overlay (Alt+P)</VehiclePhysics_Monitor>
-  <VehiclePhysics_MonitorHint>Show timings in the upper right four times a second.</VehiclePhysics_MonitorHint>
-  <VehiclePhysics_Reset>Reset peaks and averages</VehiclePhysics_Reset>
-  <VehiclePhysics_Breakdown>Timing breakdown ({0})</VehiclePhysics_Breakdown>
-  <VehiclePhysics_WaitMap>Timings appear after the first map frame.</VehiclePhysics_WaitMap>
-  <VehiclePhysics_Channel>Module / channel</VehiclePhysics_Channel>
-  <VehiclePhysics_Domain>Domain</VehiclePhysics_Domain>
-  <VehiclePhysics_Average>Mean</VehiclePhysics_Average>
   <VehiclePhysics_Peak>Peak</VehiclePhysics_Peak>
-  <VehiclePhysics_Rate>Hz / errors</VehiclePhysics_Rate>
-  <VehiclePhysics_Main>Main</VehiclePhysics_Main>
-  <VehiclePhysics_Render>Render</VehiclePhysics_Render>
-  <VehiclePhysics_Worker>Worker</VehiclePhysics_Worker>
   <VehiclePhysics_Pack>Effects</VehiclePhysics_Pack>
-  <VehiclePhysics_GraphicsPack>Graphics pack</VehiclePhysics_GraphicsPack>
-  <VehiclePhysics_Lights>Dynamic lighting</VehiclePhysics_Lights>
-  <VehiclePhysics_Steam>Heat and steam</VehiclePhysics_Steam>
   <VehiclePhysics_Sound>Spatial audio</VehiclePhysics_Sound>
   <VehiclePhysics_BulletSoundsNotice>The built-in spatial audio has been removed. For better sound, try the community mod &lt;color=#80CFFF&gt;[Bullet Sounds]&lt;/color&gt;.</VehiclePhysics_BulletSoundsNotice>
-  <VehiclePhysics_Weather>Smoke and weather</VehiclePhysics_Weather>
-  <VehiclePhysics_Reflections>Lighting and reflections</VehiclePhysics_Reflections>
-  <VehiclePhysics_Extensions>Extensions</VehiclePhysics_Extensions>
   <VehiclePhysics_Occlusion>Sound occlusion and distance falloff</VehiclePhysics_Occlusion>
   <VehiclePhysics_Recorded>Recorded gunfire</VehiclePhysics_Recorded>
   <VehiclePhysics_Hud>ImmersionCore · Main {0} ms · Render {1} ms · Worker {2} ms</VehiclePhysics_Hud>
@@ -131,6 +111,18 @@
   <VehiclePhysics_AimLines>Show additional aim indicators</VehiclePhysics_AimLines>
   <VehiclePhysics_AimHint>Show dashed lines while aiming or when a target leaves the firing arc. The original range guides remain visible.</VehiclePhysics_AimHint>
   <VehiclePhysics_Steering>Steering and shortcuts</VehiclePhysics_Steering>
+  <VehiclePhysics_MultiplayerTab>Multiplayer</VehiclePhysics_MultiplayerTab>
+  <VehiclePhysics_LocalDriving>Local driving</VehiclePhysics_LocalDriving>
+  <VehiclePhysics_Prediction>Predict vehicle movement</VehiclePhysics_Prediction>
+  <VehiclePhysics_PredictionHint>Preview acceleration, steering and braking before the server responds. Lower the limit if your vehicle often snaps back.</VehiclePhysics_PredictionHint>
+  <VehiclePhysics_LeadLimit>Prediction limit  {0} ticks</VehiclePhysics_LeadLimit>
+  <VehiclePhysics_ConnectionLoss>Lost driver input</VehiclePhysics_ConnectionLoss>
+  <VehiclePhysics_BrakeAfter>Brake after  {0} ticks ({1} s at normal speed)</VehiclePhysics_BrakeAfter>
+  <VehiclePhysics_ReleaseAfter>Release control after  {0} ticks ({1} s at normal speed)</VehiclePhysics_ReleaseAfter>
+  <VehiclePhysics_LocalReset>Reset local driving settings</VehiclePhysics_LocalReset>
+  <VehiclePhysics_MultiplayerReset>Reset multiplayer settings</VehiclePhysics_MultiplayerReset>
+  <VehiclePhysics_SessionSettings>Multiplayer uses the host’s vehicle settings at the start of the session.</VehiclePhysics_SessionSettings>
+  <VehiclePhysics_DraftOnExit>Always draft when manually disembarking</VehiclePhysics_DraftOnExit>
   <VehiclePhysics_Facing>Keep heading when stopped</VehiclePhysics_Facing>
   <VehiclePhysics_FacingHint>Do not snap to a fixed sprite direction on arrival.</VehiclePhysics_FacingHint>
   <VehiclePhysics_Swap>Swap Shift and Ctrl</VehiclePhysics_Swap>
@@ -155,6 +147,8 @@
   <VehiclePhysics_Collision>Allow collisions</VehiclePhysics_Collision>
   <VehiclePhysics_CollisionHint>Next order only. Drive through low obstacles and collide with buildings or rocks. {0} + right-click for one order. {1} + right-click adds a waypoint.</VehiclePhysics_CollisionHint>
   <VehiclePhysics_DirectDriving>Direct driving</VehiclePhysics_DirectDriving>
+  <VehiclePhysics_DriverOccupied>Already driven by {0}.</VehiclePhysics_DriverOccupied>
+  <VehiclePhysics_DriveFailed>Could not take control. Try again.</VehiclePhysics_DriveFailed>
   <VehiclePhysics_DirectDrivingHint>W/S to drive forward or reverse, A/D to steer, Space to brake. Esc exits. Tracked vehicles can turn in place.</VehiclePhysics_DirectDrivingHint>
   <VehiclePhysics_SpeedLimit>Speed limit</VehiclePhysics_SpeedLimit>
   <VehiclePhysics_SpeedLimitHint>Drag to set a percentage of the top speed in each direction.</VehiclePhysics_SpeedLimitHint>

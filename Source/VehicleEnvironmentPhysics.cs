@@ -71,6 +71,12 @@ namespace CH4AcKO3.VehicleTurretStabilizer
         private static readonly List<Plant> ScratchPlants = new(48);
         private static readonly List<Thing> ScratchItems = new(32);
 
+        internal static void ClearSessionState()
+        {
+            ScratchPlants.Clear();
+            ScratchItems.Clear();
+        }
+
         private readonly struct TerrainClassInfo
         {
             public readonly bool IsWater;

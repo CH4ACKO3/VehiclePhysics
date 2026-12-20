@@ -47,6 +47,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
         private static readonly ConditionalWeakTable<VehiclePawn, HullHeadingState> States = new();
         private static readonly float[] CardinalAngles = { 0f, 90f, 180f, 270f };
 
+        private static Func<Pawn, bool> vtolAirborne;
         private static Type hoverCompType;
         private static Func<object, bool> hoverIsAirborneGetter;
         private static bool hoverLookupDone;
@@ -55,6 +56,17 @@ namespace CH4AcKO3.VehicleTurretStabilizer
         {
             if (hoverLookupDone) return;
             hoverLookupDone = true;
+            // VTOL runs its own flight state machine without setting Pawn.Flying.
+            var vtol = AccessTools.TypeByName("VTOLVehicle.VtolVehiclePawn");
+            var airborne = vtol?.GetProperty("IsAirborne", BindingFlags.Instance | BindingFlags.Public)?.GetMethod;
+            if (airborne?.ReturnType == typeof(bool) && airborne.GetParameters().Length == 0)
+            {
+                var pawn = Expression.Parameter(typeof(Pawn));
+                vtolAirborne = Expression.Lambda<Func<Pawn, bool>>(
+                    Expression.AndAlso(Expression.TypeIs(pawn, vtol),
+                        Expression.Call(Expression.Convert(pawn, vtol), airborne)), pawn).Compile();
+            }
+
             hoverCompType = AccessTools.TypeByName("VehicleRaid.CompVehicleHover");
             if (hoverCompType != null)
             {
@@ -139,7 +151,11 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             return States.GetOrCreateValue(vehicle);
         }
 
-        internal static bool UsesExternalPose(VehiclePawn vehicle) => DrivingCompatibility.FpsOwns(vehicle) || IsAirborneHover(vehicle);
+        internal static bool IsVtolAirborne(Pawn pawn) => vtolAirborne?.Invoke(pawn) == true;
+        internal static bool IsFlying(Pawn pawn) => pawn.Flying || IsVtolAirborne(pawn);
+
+        internal static bool UsesExternalPose(VehiclePawn vehicle) =>
+            IsVtolAirborne(vehicle) || DrivingCompatibility.FpsOwns(vehicle) || IsAirborneHover(vehicle);
 
         public static bool IsAirborneHover(VehiclePawn vehicle)
         {
@@ -232,7 +248,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                 state.VisualHeading = vehicle.FullRotation.AsAngle;
                 state.VisualHeadingSnapshot = state.VisualHeading;
                 state.ResidualRotation = 0f;
-                Bootstrap.SyncTurretsToContinuousHullMainThread(vehicle);
+                if (!MultiplayerOrders.Active) Bootstrap.SyncTurretsToContinuousHullMainThread(vehicle);
                 return;
             }
 
@@ -260,11 +276,12 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                 state.Initialized = true;
                 state.LastPos = new Vector3(physPos.x, 0f, physPos.y);
                 state.TargetHeading = physHeading;
-                state.VisualHeading = physHeading;
+                state.VisualHeading = DrivePreview.Vehicle == vehicle && MultiplayerOrders.Interface
+                    ? ClampAngle360(physHeading + DrivePreview.YawOffset) : physHeading;
                 state.HeadingVelocity = 0f;
                 state.LastUpdatedTick = Find.TickManager?.TicksGame ?? 0;
                 PublishSnapshot(state, mode, pack);
-                Bootstrap.SyncTurretsToContinuousHullMainThread(vehicle);
+                if (!MultiplayerOrders.Active) Bootstrap.SyncTurretsToContinuousHullMainThread(vehicle);
                 return;
             }
 
@@ -342,7 +359,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             }
 
             PublishSnapshot(state, mode, pack);
-            Bootstrap.SyncTurretsToContinuousHullMainThread(vehicle);
+            if (!MultiplayerOrders.Active) Bootstrap.SyncTurretsToContinuousHullMainThread(vehicle);
         }
 
         private static Vector3 ComputeRotationInvariantPos(VehiclePawn vehicle)
@@ -444,6 +461,16 @@ namespace CH4AcKO3.VehicleTurretStabilizer
     /// </summary>
     public class SmoothVehicleGameComponent : GameComponent
     {
+        internal SmoothVehicleSettings SessionSettings;
+
+        public override void ExposeData()
+        {
+            if (!MultiplayerOrders.Active) return;
+            var settings = Scribe.mode == LoadSaveMode.Saving ? SmoothVehicleMod.Settings : SessionSettings;
+            Scribe_Deep.Look(ref settings, "vpSessionSettings");
+            if (Scribe.mode != LoadSaveMode.Saving) SessionSettings = settings;
+        }
+
         public SmoothVehicleGameComponent(Game game)
         {
         }
@@ -458,11 +485,17 @@ namespace CH4AcKO3.VehicleTurretStabilizer
         {
             base.LoadedGame();
             ResetSessionCaches();
+            if (MultiplayerOrders.Active)
+                foreach (var map in Find.Maps)
+                    foreach (var v in VehiclePhysicsEngine.VehiclesOn(map))
+                        MultiplayerOrders.RestoreMotion(v);
         }
 
         private static void ResetSessionCaches()
         {
             VehicleEntityCollision.ClearSessionState();
+            VehicleEnvironmentPhysics.ClearSessionState();
+            VehicleAreaDestruction.ClearSessionState();
             VehicleVfxAndAudio.ClearCaches();
             VehicleTrackMarkRenderer.ClearAll();
             VehiclePhysicsEngine.ClearSessionState();
@@ -480,6 +513,8 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                 return;
             }
             VehiclePhysicsEngine.UpdateSearchClock(Find.TickManager.Paused);
+            VehiclePhysicsEngine.PumpRoutes();
+            MultiplayerOrders.CheckDrivers();
             DirectDriving.Update();
             Map map = Find.CurrentMap;
             if (map?.mapPawns == null)

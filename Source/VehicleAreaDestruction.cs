@@ -36,9 +36,6 @@ namespace CH4AcKO3.VehicleTurretStabilizer
         private static Vector3 dragStartMap;
         private static VehicleTurret dragTurret;
 
-        private static readonly AccessTools.FieldRef<BaseTargeter, VehiclePawn> RefTargeterVehicle =
-            AccessTools.FieldRefAccess<BaseTargeter, VehiclePawn>("vehicle");
-
         public static bool IsBoxDragging => boxDragging;
         public static bool InBeginTargeting { get; private set; }
 
@@ -47,6 +44,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             boxDragging = false;
             dragTurret = null;
             InBeginTargeting = false;
+            Queues.Clear();
             ScratchBoxCandidates.Clear();
             ScratchCandidateIds.Clear();
         }
@@ -196,7 +194,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                 }
 
                 // Normal left-click: default VF single-target direct attack (overrides any previous area queue)
-                ClearQueue(turret);
+                if (!MultiplayerOrders.Active) ClearQueue(turret);
                 return true;
             }
 
@@ -215,6 +213,13 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                     dragTurret = null;
                     ev.Use();
 
+                    if (MultiplayerOrders.Interface)
+                    {
+                        var v = targetTurret.vehicle;
+                        MultiplayerOrders.Area(v, MultiplayerOrders.Index(targetTurret), dragStartMap, endMap);
+                        __instance.StopTargeting();
+                        return false;
+                    }
                     int added = CommitBoxSelection(targetTurret, dragStartMap, endMap);
                     if (added > 0)
                     {
@@ -260,7 +265,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                 return true;
             }
 
-            turret.vehicle.ResetIdleTicks();
+            MultiplayerOrders.ResetPreviewIdleTicks(turret.vehicle);
             CollectBoxCandidates(turret, dragStartMap, UI.MouseMapPosition(), ScratchBoxCandidates);
 
             float y = Altitudes.AltitudeFor(AltitudeLayer.Blueprint) + 0.05f;
@@ -367,7 +372,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             return false;
         }
 
-        private static int CommitBoxSelection(VehicleTurret turret, Vector3 startMap, Vector3 endMap)
+        internal static int CommitBoxSelection(VehicleTurret turret, Vector3 startMap, Vector3 endMap)
         {
             if (turret?.vehicle?.Map == null) return 0;
 
