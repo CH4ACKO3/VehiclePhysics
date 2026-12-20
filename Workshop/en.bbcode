@@ -1,38 +1,39 @@
-Adds some simple vehicle physics. Take the wheel yourself or give right-click orders as usual.
+Adds some simple vehicle physics.
 
-[b]Handling[/b] Mud and snow affect traction. Take a corner too fast and the rear swings out.
+[b]Driving[/b] Mud and snow affect traction.
 [img]https://raw.githubusercontent.com/CH4ACKO3/VehiclePhysics/main/Workshop/loop.gif[/img]
 
-[b]Turret stabilization[/b] The turret stays on target as the hull turns.
+[b]Turret stabilization[/b] Better aiming and target acquisition.
 [img]https://raw.githubusercontent.com/CH4ACKO3/VehiclePhysics/main/Workshop/snow_turn.gif[/img]
 
-[b]Ricochets[/b] Rounds can glance off the side armor and keep flying. Angled armor, crew injury effects and vehicle collision damage are all optional.
+[b]Ricochets[/b] Optional features include effective armor thickness, the effects of crew injuries on vehicle operation and vehicle collision damage.
 [img]https://raw.githubusercontent.com/CH4ACKO3/VehiclePhysics/main/Workshop/ricochet.gif[/img]
 
-[b]Breaking through walls[/b] Sometimes the door is optional.
+[b]Breaking through walls[/b] Sometimes the door isn’t the only way in.
 [img]https://raw.githubusercontent.com/CH4ACKO3/VehiclePhysics/main/Workshop/diagonal.gif[/img]
 
-[b]Running things over[/b] Trees and bushes get flattened. Mechanoids had better move.
+[b]Running things over[/b] Units and items can take damage from being run over, crushed or hit by a vehicle.
 [img]https://raw.githubusercontent.com/CH4ACKO3/VehiclePhysics/main/Workshop/weave.gif[/img]
 
-[h2]Controls[/h2]
-Select one drafted vehicle and click [b]Direct driving[/b]. Use W/S to go forward or reverse, A/D to steer, Space to brake and Esc to exit. Aim and fire with the mouse. Rebind the keys under Vehicle Physics in the key bindings menu.
+[h2]How to drive[/h2]
+Select a drafted vehicle and click [b]Direct driving[/b]. Use W/S to drive forward or reverse, A/D to steer, Space to brake, the mouse to aim and fire, and Esc to exit.
 
-[b]Mouse orders[/b]
+[b]Mouse commands[/b]
 [list]
-[*]Right-click to move. Drag to set the final facing. Shift + right-click adds a waypoint.
-[*]To pivot a stationary tracked vehicle, right-drag from within one tile of its center.
-[*]Ctrl + right-click to ram. Alt + right-click the ground to charge at full speed or a unit to chase it down.
-[*]Left-click a turret icon to attack, or right-click to aim without firing. In attack mode, hold Shift and drag a box with the left mouse button to queue targets in the area.
+[*]Right-click to move. Drag to set the direction the vehicle faces when it stops. Shift + right-click adds a waypoint.
+[*]To turn a stationary tracked vehicle in place, hold the right mouse button and drag from within one tile of the vehicle’s center.
+[*]Ctrl + right-click allows ramming and running things over. Alt + right-click the ground to charge at full speed, or a unit to chase it down and ram it.
+[*]Left-click the turret icon to pick a target and attack. Right-click the icon to pick a target and aim without firing. In attack mode, hold Shift and drag a box with the left mouse button to automatically acquire targets in that area.
 [/list]
-[b]Settings[/b] Choose handling and graphics per vehicle model. Set damage separately for driving and ramming. Hardcore mode enables armor, crew and collision effects in one click. You can still adjust each setting.
+[b]Mod settings[/b] Adjust handling and textures by vehicle model. Set damage separately for normal driving and ramming. Hardcore mode enables armor, crew and collision effects with one click. (The default settings leave out these elements of realism to keep the game moving at a brisker pace.)
 
-[h2]Compatibility[/h2]
-Load Harmony and Vehicle Framework (VF) first.
+[h2]Mod compatibility[/h2]
+Load after Harmony and Vehicle Framework (VF).
 [list]
-[*]Combat Extended and Vehicle Map Framework (VMF) work together. Load VMF before VehicleRaid Framework.
-[*]Supports Vanilla Vehicles Expanded (VVE) upgrades, Vehicles at Work, Automatic Parking and Driveby. Works with Perspective Shift, IsoRim and VTOL.
-[*]For multiplayer, use the RimWorld 1.7 community ports of Multiplayer and Multiplayer Compatibility. Enable Multifaction to play on opposing sides.
+[*]Combat Extended and Vehicle Map Framework (VMF) work together. When using VehicleRaid Framework, load VMF first.
+[*]Basic support for Vanilla Vehicles Expanded (VVE) upgrades, Vehicles at Work, Automatic Parking and Driveby. Works with Perspective Shift and IsoRim.
+[*]For multiplayer, use the RimWorld 1.7 community ports of Multiplayer and Multiplayer Compatibility.
 [/list]
 
-[url=https://github.com/CH4ACKO3/VehiclePhysics]GitHub[/url]
+[h2]AI disclosure[/h2]
+I used AI tools to help write and review code. I designed the software architecture and chose the technical approach, tuned the gameplay mechanics, tested and adjusted the visuals and sound, and handled the creative work. No art assets were made with generative models. The pseudo-3D effect uses purely geometric techniques from computer graphics.

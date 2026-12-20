@@ -1,38 +1,39 @@
-增加了一些简单的载具物理学。你可以自己开车，也可以像平常一样右键下令。
+增加了一些简单的载具物理学。
 
-[b]驾驶[/b]　泥地和积雪会影响抓地力。转弯太急，车尾就会甩出去。
+[b]驾驶[/b]　泥地和积雪会影响抓地力。
 [img]https://raw.githubusercontent.com/CH4ACKO3/VehiclePhysics/main/Workshop/loop.gif[/img]
 
-[b]炮塔稳定[/b]　车身转弯，炮塔照样能盯住目标。
+[b]炮塔稳定[/b]　更好的瞄准和索敌。
 [img]https://raw.githubusercontent.com/CH4ACKO3/VehiclePhysics/main/Workshop/snow_turn.gif[/img]
 
-[b]跳弹[/b]　炮弹斜擦侧甲后还能继续飞行。等效装甲、乘员伤势对操作的影响和载具碰撞损伤均可单独开启。
+[b]跳弹[/b]　可选用的等效装甲、乘员伤势对操作的影响和载具碰撞损伤等特性。
 [img]https://raw.githubusercontent.com/CH4ACKO3/VehiclePhysics/main/Workshop/ricochet.gif[/img]
 
 [b]破墙[/b]　有时候，门并不是唯一的入口。
 [img]https://raw.githubusercontent.com/CH4ACKO3/VehiclePhysics/main/Workshop/diagonal.gif[/img]
 
-[b]碾压[/b]　树木和灌木会被压倒，挡在车前的机械族也得当心。
+[b]碾压[/b]　对实体与物品的碾压、挤压和碰撞伤害。
 [img]https://raw.githubusercontent.com/CH4ACKO3/VehiclePhysics/main/Workshop/weave.gif[/img]
 
 [h2]怎么开车[/h2]
-选中一辆已征召的载具，点[b]直接驾驶[/b]。W/S 前进或倒车，A/D 转向，空格刹车，鼠标瞄准和开火，Esc 退出。改键请在游戏的按键设置里找到 Vehicle Physics。
+选中一辆已征召的载具，点[b]直接驾驶[/b]。W/S 前进或倒车，A/D 转向，空格刹车，鼠标瞄准和开火，Esc 退出。
 
 [b]鼠标指令[/b]
 [list]
 [*]右键移动，拖动指定停车朝向。Shift + 右键追加路径点。
 [*]履带车停稳后，从车体中心 1 格内按住右键拖动，可原地转向。
 [*]Ctrl + 右键允许撞击和碾压。Alt + 右键点地面全速冲撞，点单位则追踪撞击。
-[*]左键点炮塔图标攻击，右键只瞄准。进入攻击模式后，按住 Shift 用左键框选区域可自动索敌。
+[*]左键点炮塔图标选中目标攻击，右键点图标选中仅瞄准。进入攻击模式后，按住 Shift 用左键框选区域可自动索敌。
 [/list]
-[b]模组设置[/b]　可按车型调整操控和贴图，分别设置普通行驶与撞击时的伤害。「硬核模式」一键启用装甲、乘员和碰撞效果，之后仍可逐项调整。
+[b]模组设置[/b]　可按车型调整操控和贴图，分别设置普通行驶与撞击时的伤害。「硬核模式」可一键启用装甲、乘员和碰撞效果。（默认配置中省略了这些真实性，来保持一个更明快的体验）
 
 [h2]模组兼容[/h2]
-先加载 Harmony 和 Vehicle Framework（VF）。
+在 Harmony 和 Vehicle Framework（VF）之后加载。
 [list]
-[*]Combat Extended 和 Vehicle Map Framework（VMF）可同时使用。搭配 VehicleRaid Framework 时，先加载 VMF。
-[*]支持 Vanilla Vehicles Expanded（VVE）改装、Vehicles at Work、Automatic Parking 和 Driveby。可搭配 Perspective Shift、IsoRim 和 VTOL。
-[*]多人游戏使用 RimWorld 1.7 社区移植版 Multiplayer 和 Multiplayer Compatibility。开启 Multifaction 即可分阵营对战。
+[*]Combat Extended 和 Vehicle Map Framework（VMF）可同时使用。搭配 VehicleRaid Framework 时，VMF 需要在前加载。
+[*]基本支持 Vanilla Vehicles Expanded（VVE）改装、Vehicles at Work、Automatic Parking 和 Driveby。可搭配 Perspective Shift、IsoRim。
+[*]多人游戏使用 RimWorld 1.7 社区移植版 Multiplayer 和 Multiplayer Compatibility。
 [/list]
 
-[url=https://github.com/CH4ACKO3/VehiclePhysics]GitHub[/url]
+[h2]AI 使用声明[/h2]
+AI 工具被用于辅助代码编写和审查。我在代码架构和技术路径层面设计实现方案，调整游戏性机制，测试和调整视觉和听觉效果，处理创意性工作。没有艺术素材是生成式模型制作的，伪3D效果基于计算机图形学的纯几何方案。
