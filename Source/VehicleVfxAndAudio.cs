@@ -23,7 +23,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
         private static readonly AccessTools.FieldRef<VehicleSustainers, List<Sustainer>> RefActiveSustainers =
             TryFieldRef<VehicleSustainers, List<Sustainer>>("activeSustainers");
 
-        private static readonly Dictionary<ThingDef, float> ProjectileImpulseCache = new();
+        private static readonly Dictionary<(ThingDef projectile, ThingDef ammo, VehicleTurretDef turret), float> ProjectileImpulseCache = new();
         private static readonly Dictionary<int, int> LastSfxTickByVehicle = new();
         private static readonly Dictionary<int, int> LastSkidSfxTickByVehicle = new();
         private static readonly Dictionary<int, int> LastSplashSfxTickByVehicle = new();
@@ -259,14 +259,9 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                 return;
             }
 
-            ThingDef stuff = target.Stuff;
-            bool isMetal = (stuff != null && stuff.stuffProps?.categories?.Contains(StuffCategoryDefOf.Metallic) == true) ||
-                           (target.def?.defName != null &&
-                            (target.def.defName.IndexOf("Steel", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                             target.def.defName.IndexOf("Metal", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                             target.def.defName.IndexOf("Pipe", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                             target.def.defName.IndexOf("Barricade", StringComparison.OrdinalIgnoreCase) >= 0));
-            bool isWood = stuff != null && stuff.stuffProps?.categories?.Contains(StuffCategoryDefOf.Woody) == true;
+            var material = VehicleMaterials.Of(target);
+            bool isMetal = material == StuffCategoryDefOf.Metallic;
+            bool isWood = material == StuffCategoryDefOf.Woody;
 
             if (isMetal)
             {

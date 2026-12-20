@@ -71,7 +71,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
         private static int cachedFootprintMapId = -1;
         private static float cachedFootprintMinX, cachedFootprintMaxX, cachedFootprintMinZ, cachedFootprintMaxZ;
 
-        public static bool Enabled => SmoothVehicleMod.Settings.enablePhysicsEngine;
+        public static bool Enabled => SmoothVehicleMod.Settings.PhysicsActive;
 
         private sealed class MapVehicles
         {
@@ -858,6 +858,8 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                 string suspText = suspPct < 99 ? " · " + string.Format("VehiclePhysics_Springs".TranslateSimple(), suspPct) : "";
                 line += "\n" + string.Format("VehiclePhysics_Condition".TranslateSimple(), engPct, drvText, suspText, mobName, lPct, rPct, pullHint);
             }
+            string crew = VehicleCrewEffects.Inspect(vehicle);
+            if (crew != null) line += "\n" + crew;
             __result = __result.NullOrEmpty() ? line : (__result + "\n" + line);
         }
     }

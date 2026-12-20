@@ -110,6 +110,26 @@
   <VehiclePhysics_Hold>Удержание после выстрела: {0} тиков</VehiclePhysics_Hold>
   <VehiclePhysics_AimLines>Дополнительные линии прицеливания</VehiclePhysics_AimLines>
   <VehiclePhysics_AimHint>Пунктир при прицеливании и выходе цели из сектора. Стандартные границы дальности остаются.</VehiclePhysics_AimHint>
+  <VehiclePhysics_Hardcore>Хардкорный режим</VehiclePhysics_Hardcore>
+  <VehiclePhysics_HardcoreHint>Включает физику вождения, наезд, броню и эффекты экипажа. В обоих режимах урон врагам при наезде и урон корпусу и экипажу при столкновении устанавливаются на 100 %. Каждый параметр можно менять. При отключении восстанавливаются только значения, совпадающие с предустановкой.</VehiclePhysics_HardcoreHint>
+  <VehiclePhysics_CrewEffects>Отключать управление при потере экипажем дееспособности</VehiclePhysics_CrewEffects>
+  <VehiclePhysics_CrewEffectsHint>Если из-за потери сознания, оглушения или слепоты не хватает экипажа, вождение или работа соответствующего оружия блокируется до выздоровления или замены оператора.</VehiclePhysics_CrewEffectsHint>
+  <VehiclePhysics_CrewUnavailable>Недоступные посты: {0}</VehiclePhysics_CrewUnavailable>
+  <VehiclePhysics_SpallHint>Осколки попадают на высоте удара снаряда. Учитывается броня на поражённой части тела.</VehiclePhysics_SpallHint>
+  <VehiclePhysics_ArmorTab>Броня</VehiclePhysics_ArmorTab>
+  <VehiclePhysics_ArmorCrew>Попадания по экипажу</VehiclePhysics_ArmorCrew>
+  <VehiclePhysics_CrewLayout>Попадания по местам экипажа</VehiclePhysics_CrewLayout>
+  <VehiclePhysics_CrewLayoutHint>Урон получает тот, кто занимает задетое место. Если позиции не заданы, места распределяются автоматически. Для общих зон без отдельных мест действуют прежние правила.</VehiclePhysics_CrewLayoutHint>
+  <VehiclePhysics_CrewEfficiency>Ранения снижают эффективность экипажа</VehiclePhysics_CrewEfficiency>
+  <VehiclePhysics_CrewEfficiencyHint>Ухудшение зрения или подвижности рук замедляет разгон и прицеливание. На перезарядку влияет только подвижность рук. На каждом посту работают самые дееспособные члены экипажа.</VehiclePhysics_CrewEfficiencyHint>
+  <VehiclePhysics_Armor>Броня корпуса</VehiclePhysics_Armor>
+  <VehiclePhysics_EffectiveArmor>Приведённая броня с учётом угла попадания</VehiclePhysics_EffectiveArmor>
+  <VehiclePhysics_EffectiveArmorHint>При косом попадании снаряд проходит больший путь в броне. При прямом попадании используется номинальная толщина.</VehiclePhysics_EffectiveArmorHint>
+  <VehiclePhysics_ArmorRicochet>Полёт снаряда после рикошета</VehiclePhysics_ArmorRicochet>
+  <VehiclePhysics_ArmorNormalization>Нормализация снарядов</VehiclePhysics_ArmorNormalization>
+  <VehiclePhysics_ArmorOvermatch>Правило превосходства калибра</VehiclePhysics_ArmorOvermatch>
+  <VehiclePhysics_ArmorScreens>Гусеницы и разнесённая броня</VehiclePhysics_ArmorScreens>
+  <VehiclePhysics_ArmorSpall>Осколки внутри машины после пробития</VehiclePhysics_ArmorSpall>
   <VehiclePhysics_Steering>Повороты и клавиши</VehiclePhysics_Steering>
   <VehiclePhysics_MultiplayerTab>Сетевая игра</VehiclePhysics_MultiplayerTab>
   <VehiclePhysics_LocalDriving>Локальное управление</VehiclePhysics_LocalDriving>

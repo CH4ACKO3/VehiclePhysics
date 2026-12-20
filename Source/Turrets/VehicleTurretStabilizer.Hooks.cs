@@ -156,6 +156,11 @@ namespace CH4AcKO3.VehicleTurretStabilizer
 
         private static bool TurretRotationTick_Prefix(VehicleTurret __instance, ref bool __result)
         {
+            if (VehicleCrewEffects.Blocked(__instance))
+            {
+                __result = __instance.targetInfo.IsValid || __instance.TurretRotationTargeted != __instance.Transform.rotation;
+                return false;
+            }
             if (!StabilizerEnabled || __instance.vehicle == null || __instance.ComponentDisabled || !__instance.IsTargetable)
             {
                 return true;

@@ -367,9 +367,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                 var cats = stuff.stuffProps.categories;
                 if (cats.Contains(StuffCategoryDefOf.Metallic))
                 {
-                    string dn = stuff.defName ?? "";
-                    if (dn.IndexOf("Plasteel", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                        dn.IndexOf("Uranium", StringComparison.OrdinalIgnoreCase) >= 0)
+                    if (stuff.stuffProps.statFactors?.GetStatFactorFromList(StatDefOf.MaxHitPoints) >= 2f)
                     {
                         return 1.75f;
                     }
@@ -856,7 +854,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             }
 
             VehicleComponent primaryComp = PickImpactComponent(comps, impactSide);
-            bool primaryIsDrivetrain = IsDrivetrainComponent(primaryComp);
+            bool primaryIsDrivetrain = VehiclePartRole.For(primaryComp?.props).Powertrain;
             DamageInfo primaryDinfo = primaryIsDrivetrain
                 ? new DamageInfo(dinfo.Def, dinfo.Amount * 0.35f, dinfo.ArmorPenetrationInt, dinfo.Angle, dinfo.Instigator)
                 : dinfo;
@@ -900,14 +898,10 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                 {
                     VehicleComponent c = comps[i];
                     if (c?.props == null || c.Health <= 1.5f) continue;
-                    string k = c.props.key ?? "";
-                    if (k.IndexOf("Fuel", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                        k.IndexOf("Ammo", StringComparison.OrdinalIgnoreCase) >= 0)
-                    {
-                        continue;
-                    }
+                    var role = VehiclePartRole.For(c.props);
+                    if (role.Storage) continue;
                     bool isExt = c.props.depth == VehicleComponent.VehiclePartDepth.External;
-                    bool isDrivetrain = IsDrivetrainComponent(c);
+                    bool isDrivetrain = role.Powertrain;
                     if (!isExt)
                     {
                         if (isDrivetrain ? selfDmg < 32f : selfDmg < 26f) continue;
@@ -922,14 +916,10 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                     {
                         VehicleComponent c = comps[i];
                         if (c?.props == null || c.Health <= 1.5f) continue;
-                        string k = c.props.key ?? "";
-                        if (k.IndexOf("Fuel", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                            k.IndexOf("Ammo", StringComparison.OrdinalIgnoreCase) >= 0)
-                        {
-                            continue;
-                        }
+                        var role = VehiclePartRole.For(c.props);
+                        if (role.Storage) continue;
                         bool isExt = c.props.depth == VehicleComponent.VehiclePartDepth.External;
-                        bool isDrivetrain = IsDrivetrainComponent(c);
+                        bool isDrivetrain = role.Powertrain;
                         if (!isExt)
                         {
                             if (isDrivetrain ? selfDmg < 32f : selfDmg < 26f) continue;
@@ -952,21 +942,6 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             }
         }
 
-        private static bool IsDrivetrainComponent(VehicleComponent c)
-        {
-            if (c?.props == null) return false;
-            string k = c.props.key ?? "";
-            string lbl = c.props.label ?? "";
-            return k.IndexOf("Engine", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                   k.IndexOf("Motor", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                   k.IndexOf("Transmission", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                   k.IndexOf("Gearbox", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                   lbl.IndexOf("engine", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                   lbl.IndexOf("motor", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                   lbl.IndexOf("transmission", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                   lbl.IndexOf("gearbox", StringComparison.OrdinalIgnoreCase) >= 0;
-        }
-
         private static VehicleComponent PickImpactComponent(List<VehicleComponent> comps, VehicleComponentPosition side)
         {
             if (comps == null || comps.Count == 0) return null;
@@ -978,16 +953,11 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                 VehicleComponent c = comps[i];
                 if (c?.props == null || c.Health <= 0f) continue;
 
-                string k = c.props.key ?? "";
-                if (k.IndexOf("Fuel", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                    k.IndexOf("Ammo", StringComparison.OrdinalIgnoreCase) >= 0)
-                {
-                    continue;
-                }
-
+                var role = VehiclePartRole.For(c.props);
+                if (role.Storage) continue;
                 bool isExt = c.props.depth == VehicleComponent.VehiclePartDepth.External;
                 float score = isExt ? 35f : 2f;
-                if (IsDrivetrainComponent(c))
+                if (role.Powertrain)
                 {
                     score -= 18f;
                 }
@@ -1001,18 +971,12 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                 }
 
                 // Prefer bumpers, armor plates, tracks, and wheels on impact faces
-                if (side == VehicleComponentPosition.Front &&
-                    (k.IndexOf("Front", StringComparison.OrdinalIgnoreCase) >= 0 || k.IndexOf("Bumper", StringComparison.OrdinalIgnoreCase) >= 0))
+                if ((side == VehicleComponentPosition.Front && role.Front) ||
+                    (side == VehicleComponentPosition.Back && role.Rear))
                 {
                     score += 8f;
                 }
-                else if (side == VehicleComponentPosition.Back &&
-                         (k.IndexOf("Rear", StringComparison.OrdinalIgnoreCase) >= 0 || k.IndexOf("Back", StringComparison.OrdinalIgnoreCase) >= 0))
-                {
-                    score += 8f;
-                }
-                else if ((side == VehicleComponentPosition.Left || side == VehicleComponentPosition.Right) &&
-                         (k.IndexOf("Track", StringComparison.OrdinalIgnoreCase) >= 0 || k.IndexOf("Wheel", StringComparison.OrdinalIgnoreCase) >= 0))
+                else if (side is VehicleComponentPosition.Left or VehicleComponentPosition.Right && role.RunningGear)
                 {
                     score += 7f;
                 }
@@ -1046,17 +1010,10 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             {
                 VehicleComponent c = comps[i];
                 if (c?.props == null || c.Health <= 0f) continue;
-                string k = c.props.key ?? "";
-                string lbl = c.props.label ?? "";
-                if (k.IndexOf("Engine", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                    k.IndexOf("Transmission", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                    k.IndexOf("Gearbox", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                    lbl.IndexOf("engine", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                    lbl.IndexOf("transmission", StringComparison.OrdinalIgnoreCase) >= 0)
-                {
-                    engineComp = c;
-                    if (k.IndexOf("Engine", StringComparison.OrdinalIgnoreCase) >= 0) break;
-                }
+                var role = VehiclePartRole.For(c.props);
+                if (!role.Powertrain) continue;
+                engineComp = c;
+                if (role.Engine) break;
             }
 
             if (engineComp == null)

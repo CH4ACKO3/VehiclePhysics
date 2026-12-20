@@ -99,6 +99,54 @@ namespace CH4AcKO3.VehicleTurretStabilizer
         }
     }
 
+    internal readonly struct VehiclePartRole
+    {
+        private static readonly Dictionary<VehicleComponentProperties, VehiclePartRole> Cache = new();
+        internal readonly bool Engine, Thruster, Transmission, Suspension, Track, Wheel, Storage;
+        internal readonly bool Left, Right, Front, Rear;
+        internal bool Powertrain => Engine || Transmission;
+        internal bool RunningGear => Track || Wheel;
+
+        internal static VehiclePartRole For(VehicleComponentProperties part)
+        {
+            if (part == null) return default;
+            if (!Cache.TryGetValue(part, out var role)) Cache.Add(part, role = new(part));
+            return role;
+        }
+
+        private VehiclePartRole(VehicleComponentProperties part)
+        {
+            // Keys and tags are stable across client languages. VF uses Wheel for tracks as well.
+            string key = part.key ?? "";
+            bool Has(string token) => key.Contains(token, StringComparison.OrdinalIgnoreCase);
+            bool Tag(string token) => part.tags?.Contains(token) == true;
+            bool moves = part.categories?.Contains(VehicleStatDefOf.MoveSpeed) == true;
+            bool cover = Has("Cover") || Has("Hood") || Has("Armor") || Has("Plating");
+            Storage = Tag("Ammo") || Tag("Fuel") || Has("Ammo") || Has("Fuel");
+            Track = Tag("Track") || (!cover && (Has("Track") || Has("Tread") || Has("Sprocket") || Has("RoadWheel")));
+            Suspension = Tag("Suspension") || (!cover && (Has("Suspension") || Has("Shock") || Has("Bogie") || Has("Spring")));
+            bool spare = !moves && (Has("Backup") || Has("Spare") || Has("Reserve"));
+            Wheel = !Track && !Has("Steering") && (Tag("Wheel") ||
+                (!cover && !spare && (Has("Wheel") || Has("Tire") || Has("Tyre") || Has("Axle"))));
+            Engine = Tag("Engine") || (!cover && !Storage && (Has("Engine") || Has("Motor") || Has("Reactor")));
+            Thruster = !Engine && moves && !cover && Has("Thruster");
+            Transmission = !Engine && (Tag("Transmission") || (!cover &&
+                (Has("Transmission") || Has("Gearbox") || Has("DriveShaft") || Has("Alternator") || Has("Radiator"))));
+
+            var side = part.hitbox?.side;
+            bool lateral = side is VehicleComponentPosition.Left or VehicleComponentPosition.Right;
+            Left = lateral ? side == VehicleComponentPosition.Left : Has("Left") ||
+                (RunningGear && (key.StartsWith("LWheel", StringComparison.Ordinal) || key.StartsWith("LTrack", StringComparison.Ordinal) ||
+                    key.StartsWith("LF", StringComparison.Ordinal) || key.StartsWith("LR", StringComparison.Ordinal)));
+            Right = lateral ? side == VehicleComponentPosition.Right : Has("Right") ||
+                (RunningGear && (key.StartsWith("RWheel", StringComparison.Ordinal) || key.StartsWith("RTrack", StringComparison.Ordinal) ||
+                    key.StartsWith("RF", StringComparison.Ordinal) || key.StartsWith("RR", StringComparison.Ordinal)));
+            bool longitudinal = side is VehicleComponentPosition.Front or VehicleComponentPosition.Back;
+            Rear = longitudinal ? side == VehicleComponentPosition.Back : Has("Rear") || Has("Back");
+            Front = longitudinal ? side == VehicleComponentPosition.Front : !Rear && (Has("Front") || Has("Bumper"));
+        }
+    }
+
     internal static class VehicleStatConverter
     {
         private static readonly Dictionary<VehicleDef, (VehicleDriveType drive, bool singleTrack)> Layouts = new();
@@ -145,18 +193,13 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             bool inline = false;
             foreach (var comp in def.components)
             {
-                string key = comp?.key;
-                if (!ContainsCI(key, "Wheel") || ContainsCI(key, "SteeringWheel")) continue;
-                if (ContainsCI(key, "Left") || ContainsCI(key, "Right") ||
-                    comp.hitbox?.side is VehicleComponentPosition.Left or VehicleComponentPosition.Right) return false;
-                if (ContainsCI(key, "Front") || ContainsCI(key, "Back") || ContainsCI(key, "Rear")) inline = true;
+                var role = VehiclePartRole.For(comp);
+                if (!role.Wheel || role.Suspension) continue;
+                if (role.Left || role.Right) return false;
+                if (role.Front || role.Rear) inline = true;
             }
             return inline;
         }
-
-        private static bool IsTrack(string key, string label) =>
-            ContainsCI(key, "Track") || ContainsCI(key, "Sprocket") || ContainsCI(key, "RoadWheel") ||
-            ContainsCI(key, "Tread") || ContainsCI(label, "track") || ContainsCI(label, "tread");
 
         public static bool IsAircraft(VehicleDef def)
         {
@@ -206,17 +249,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
 
             if (def.components != null)
                 foreach (var comp in def.components)
-                    if (comp != null && IsTrack(comp.key, comp.label)) return VehicleDriveType.Tracked;
-
-            // Fallback heuristic by defName if a tracked tank didn't name components with "Track"
-            string dn = def.defName ?? "";
-            if (dn.IndexOf("Tank", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                dn.IndexOf("BMP", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                dn.IndexOf("M113", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                dn.IndexOf("Pz", StringComparison.OrdinalIgnoreCase) >= 0)
-            {
-                return VehicleDriveType.Tracked;
-            }
+                    if (VehiclePartRole.For(comp).Track) return VehicleDriveType.Tracked;
 
             return VehicleDriveType.Wheeled;
         }
@@ -406,34 +439,6 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                 drivetrainHealth: drivetrainHealth);
         }
 
-        private static readonly Dictionary<(string key, string label), (bool engine, bool drive, bool suspension, bool wheel)> ComponentRoles = new();
-
-        private static (bool, bool, bool, bool) ComponentRole(string key, string label)
-        {
-            if (!ComponentRoles.TryGetValue((key, label), out var role))
-            {
-                bool isPureEngine = ContainsCI(key, "Engine") || ContainsCI(key, "Motor") ||
-                                    ContainsCI(key, "Reactor") || ContainsCI(label, "engine");
-                bool isDrivetrain = !isPureEngine && (
-                                    ContainsCI(key, "Transmission") || ContainsCI(key, "Gearbox") ||
-                                    ContainsCI(key, "DriveShaft") || ContainsCI(key, "Alternator") ||
-                                    ContainsCI(key, "Radiator") || ContainsCI(label, "transmission") ||
-                                    ContainsCI(label, "gearbox"));
-
-                bool isSusp = ContainsCI(key, "Suspension") || ContainsCI(key, "Shock") ||
-                              ContainsCI(key, "Bogie") || ContainsCI(key, "Spring") ||
-                              ContainsCI(label, "suspension");
-
-                bool isTrackOrWheel = IsTrack(key, label) || ContainsCI(key, "Wheel") ||
-                                      ContainsCI(key, "Tire") || ContainsCI(key, "Tyre") ||
-                                      ContainsCI(key, "Axle") || ContainsCI(label, "wheel") ||
-                                      ContainsCI(label, "tire");
-                role = (isPureEngine, isDrivetrain, isSusp, isTrackOrWheel);
-                ComponentRoles.Add((key, label), role);
-            }
-            return role;
-        }
-
         private static void SampleComponentHealth(
             VehiclePawn vehicle,
             out float engineHealth,
@@ -457,6 +462,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             }
 
             float engCur = 0f, engMax = 0f;
+            float thrustCur = 0f, thrustMax = 0f;
             float driveCur = 0f, driveMax = 0f;
             float leftCur = 0f, leftMax = 0f;
             float rightCur = 0f, rightMax = 0f;
@@ -468,41 +474,33 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                 VehicleComponent c = comps[i];
                 if (c?.props == null || c.MaxHealth <= 0.01f) continue;
 
-                string key = c.props.key ?? "";
-                string label = c.props.label ?? "";
+                var role = VehiclePartRole.For(c.props);
                 float cur = Mathf.Clamp(c.Health, 0f, c.MaxHealth);
                 float max = c.MaxHealth;
 
-                var (isPureEngine, isDrivetrain, isSusp, isTrackOrWheel) = ComponentRole(key, label);
-
-                if (isPureEngine)
+                if (role.Engine)
                 {
                     engCur += cur;
                     engMax += max;
                 }
-                if (isDrivetrain)
+                else if (role.Thruster)
+                {
+                    thrustCur += cur;
+                    thrustMax += max;
+                }
+                if (role.Transmission)
                 {
                     driveCur += cur;
                     driveMax += max;
                 }
-                if (isSusp)
+                if (role.Suspension)
                 {
                     suspCur += cur;
                     suspMax += max;
                 }
-                if (isTrackOrWheel)
+                if (role.RunningGear && !role.Suspension)
                 {
-                    bool isLeft = ContainsCI(key, "Left") || ContainsCI(label, "left") ||
-                                  (key.StartsWith("L", StringComparison.Ordinal) && (ContainsCI(key, "LWheel") || ContainsCI(key, "LTrack") || ContainsCI(key, "LF") || ContainsCI(key, "LR")));
-                    bool isRight = ContainsCI(key, "Right") || ContainsCI(label, "right") ||
-                                   (key.StartsWith("R", StringComparison.Ordinal) && (ContainsCI(key, "RWheel") || ContainsCI(key, "RTrack") || ContainsCI(key, "RF") || ContainsCI(key, "RR")));
-
-                    if (!isLeft && !isRight && c.props.hitbox != null)
-                    {
-                        if (c.props.hitbox.side == VehicleComponentPosition.Left) isLeft = true;
-                        else if (c.props.hitbox.side == VehicleComponentPosition.Right) isRight = true;
-                    }
-
+                    bool isLeft = role.Left, isRight = role.Right;
                     if (isLeft && !isRight)
                     {
                         leftCur += cur;
@@ -521,6 +519,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                 }
             }
 
+            if (engMax <= 0.01f) (engCur, engMax) = (thrustCur, thrustMax);
             if (engMax > 0.01f) rawEngineHealth = Mathf.Clamp01(engCur / engMax);
             if (driveMax > 0.01f) drivetrainHealth = Mathf.Clamp01(driveCur / driveMax);
             engineHealth = engMax > 0.01f && driveMax > 0.01f
@@ -545,9 +544,5 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             }
         }
 
-        private static bool ContainsCI(string text, string needle)
-        {
-            return !string.IsNullOrEmpty(text) && text.IndexOf(needle, StringComparison.OrdinalIgnoreCase) >= 0;
-        }
     }
 }

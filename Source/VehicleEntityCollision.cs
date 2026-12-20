@@ -386,7 +386,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
         private static bool CheckForCollisions_Prefix(VehiclePawn __instance)
         {
             if (VehiclePhysicsEngine.Enabled &&
-                SmoothVehicleMod.Settings.enableEntityCollisionPhysics &&
+                SmoothVehicleMod.Settings.EntityCollisionActive &&
                 VehiclePhysicsEngine.SupportsPhysics(__instance))
             {
                 return false;

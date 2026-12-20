@@ -83,7 +83,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             else trackedDrive = value ?? DriveMode.Auto;
 
             DriveMode after = DriveSetting(def, group);
-            if (!enablePhysicsEngine || before == after) return;
+            if (!PhysicsActive || before == after) return;
             VehiclePhysicsEngine.OnPhysicsEnabledChanged(after != DriveMode.Disabled, candidate =>
                 (def != null ? VehicleMapBridge.SettingsModel(candidate) == def :
                     VehicleStatConverter.NativeDriveType(candidate) == group && !HasDriveOverride(candidate)) &&
@@ -134,6 +134,74 @@ namespace CH4AcKO3.VehicleTurretStabilizer
         public HullRenderMode defaultRenderMode = HullRenderMode.RealtimeAffine25D;
         public HullRenderMode fallbackRenderMode = HullRenderMode.RealtimeAffine25D;
         public bool enableTurretStabilizer = true;
+        // Only the preset owns this snapshot. Gameplay always reads the editable values.
+        private Dictionary<string, float> beforeHardcore;
+        internal bool Hardcore => beforeHardcore != null;
+
+        internal void SetHardcore(bool enabled)
+        {
+            if (enabled == Hardcore) return;
+            if (enabled) beforeHardcore = new();
+            void Option(string key, ref bool value)
+            {
+                if (enabled)
+                {
+                    beforeHardcore[key] = value ? 1f : 0f;
+                    value = true;
+                }
+                else if (value && beforeHardcore.TryGetValue(key, out float previous)) value = previous != 0f;
+            }
+            void Damage(string key, ref float value)
+            {
+                if (enabled)
+                {
+                    beforeHardcore[key] = value;
+                    value = 1f;
+                }
+                else if (value == 1f && beforeHardcore.TryGetValue(key, out float previous)) value = previous;
+            }
+
+            Option(nameof(enablePhysicsEngine), ref enablePhysicsEngine);
+            Option(nameof(enableEntityCollisionPhysics), ref enableEntityCollisionPhysics);
+            Option(nameof(enableEffectiveArmor), ref enableEffectiveArmor);
+            Option(nameof(enableArmorRicochet), ref enableArmorRicochet);
+            Option(nameof(enableArmorNormalization), ref enableArmorNormalization);
+            Option(nameof(enableArmorOvermatch), ref enableArmorOvermatch);
+            Option(nameof(enableArmorScreens), ref enableArmorScreens);
+            Option(nameof(enableArmorSpall), ref enableArmorSpall);
+            Option(nameof(enableCrewLayout), ref enableCrewLayout);
+            Option(nameof(enableCrewEffects), ref enableCrewEffects);
+            Option(nameof(enableCrewEfficiency), ref enableCrewEfficiency);
+            Damage("normalHostilePawn", ref normal.hostile);
+            Damage("normalHull", ref normal.hull);
+            Damage("normalCrew", ref normal.crew);
+            Damage("ramHostilePawn", ref ram.hostile);
+            Damage("ramHull", ref ram.hull);
+            Damage("ramCrew", ref ram.crew);
+            if (!enabled) beforeHardcore = null;
+        }
+
+        public bool enableCrewEffects;
+        public bool enableCrewEfficiency;
+        internal bool CrewEfficiency => enableCrewEfficiency;
+        internal bool PhysicsActive => enablePhysicsEngine;
+        internal bool EntityCollisionActive => enableEntityCollisionPhysics;
+        internal bool EffectiveArmor => enableEffectiveArmor;
+        internal bool ArmorRicochet => enableArmorRicochet;
+        internal bool ArmorNormalization => enableArmorNormalization;
+        internal bool ArmorOvermatch => enableArmorOvermatch;
+        internal bool ArmorScreens => enableArmorScreens;
+        internal bool ArmorSpall => enableArmorSpall;
+        internal bool CrewLayout => enableCrewLayout;
+        internal bool CrewEffects => enableCrewEffects;
+
+        public bool enableEffectiveArmor;
+        public bool enableArmorRicochet = true;
+        public bool enableArmorNormalization = true;
+        public bool enableArmorOvermatch = true;
+        public bool enableArmorScreens = true;
+        public bool enableArmorSpall;
+        public bool enableCrewLayout;
         public bool enableTurretAutoCenter = true;
         public bool turretAutoCenterRequireNoHostiles = true;
         public float turretAutoCenterDelaySec = 5f;
@@ -178,6 +246,19 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             Scribe_Values.Look(ref defaultRenderMode, "defaultRenderMode", HullRenderMode.RealtimeAffine25D);
             Scribe_Values.Look(ref fallbackRenderMode, "fallbackRenderMode", HullRenderMode.RealtimeAffine25D);
             Scribe_Values.Look(ref enableTurretStabilizer, "enableTurretStabilizer", true);
+            bool legacyHardcore = false;
+            if (Scribe.mode == LoadSaveMode.LoadingVars)
+                Scribe_Values.Look(ref legacyHardcore, "hardcore", false);
+            Scribe_Collections.Look(ref beforeHardcore, "beforeHardcore", LookMode.Value, LookMode.Value);
+            Scribe_Values.Look(ref enableCrewEffects, "enableCrewEffects", false);
+            Scribe_Values.Look(ref enableCrewEfficiency, "enableCrewEfficiency", false);
+            Scribe_Values.Look(ref enableEffectiveArmor, "enableEffectiveArmor", false);
+            Scribe_Values.Look(ref enableArmorRicochet, "enableArmorRicochet", true);
+            Scribe_Values.Look(ref enableArmorNormalization, "enableArmorNormalization", true);
+            Scribe_Values.Look(ref enableArmorOvermatch, "enableArmorOvermatch", true);
+            Scribe_Values.Look(ref enableArmorScreens, "enableArmorScreens", true);
+            Scribe_Values.Look(ref enableArmorSpall, "enableArmorSpall", false);
+            Scribe_Values.Look(ref enableCrewLayout, "enableCrewLayout", false);
             Scribe_Values.Look(ref enableTurretAutoCenter, "enableTurretAutoCenter", true);
             Scribe_Values.Look(ref turretAutoCenterRequireNoHostiles, "turretAutoCenterRequireNoHostiles", true);
             Scribe_Values.Look(ref turretAutoCenterDelaySec, "turretAutoCenterDelaySec", 5f);
@@ -196,6 +277,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             groundFriction = Mathf.Clamp(groundFriction, 0.5f, 3f);
             Scribe_Values.Look(ref enablePlantTreePhysics, "enablePlantTreePhysics", true);
             Scribe_Values.Look(ref enableEntityCollisionPhysics, "enableEntityCollisionPhysics", true);
+            if (legacyHardcore) SetHardcore(true);
             Scribe_Values.Look(ref enableWindDustAndExhaust, "enableWindDustAndExhaust", true);
             Scribe_Values.Look(ref replaceVanillaMuzzleFlash, "replaceVanillaMuzzleFlash", true);
             Scribe_Values.Look(ref enableVehicleShadows, "enableVehicleShadows", true);
@@ -226,7 +308,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
         private int activeTab;
 
         private static readonly string[] TabLabels = { "VehiclePhysics_PhysicsTab", "VehiclePhysics_ControlsTab",
-            "VehiclePhysics_ImpactTab", "VehiclePhysics_VehiclesTab", "VehiclePhysics_SmokeTab", "VehiclePhysics_MultiplayerTab" };
+            "VehiclePhysics_ImpactTab", "VehiclePhysics_ArmorTab", "VehiclePhysics_VehiclesTab", "VehiclePhysics_SmokeTab", "VehiclePhysics_MultiplayerTab" };
         private static int MultiplayerTab => TabLabels.Length - 1;
 
         public SmoothVehicleMod(ModContentPack content) : base(content)
@@ -296,6 +378,10 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             }
             else if (activeTab == 3)
             {
+                DrawArmorTab(listing);
+            }
+            else if (activeTab == 4)
+            {
                 DrawVehiclesTab(listing);
             }
             else if (activeTab == MultiplayerTab)
@@ -357,14 +443,16 @@ namespace CH4AcKO3.VehicleTurretStabilizer
         private static void DrawPhysicsTab(Listing_Standard listing)
         {
             DrawSectionHeader(listing, "VehiclePhysics_Driving".TranslateSimple());
-            bool prevPhysics = Settings.enablePhysicsEngine;
-            listing.CheckboxLabeled(
-                "VehiclePhysics_Inertia".TranslateSimple(),
-                ref Settings.enablePhysicsEngine,
-                "VehiclePhysics_InertiaHint".TranslateSimple());
-            if (Settings.enablePhysicsEngine != prevPhysics)
+            bool prevPhysics = Settings.PhysicsActive;
+            bool hardcore = Settings.Hardcore;
+            listing.CheckboxLabeled("VehiclePhysics_Hardcore".TranslateSimple(), ref hardcore,
+                "VehiclePhysics_HardcoreHint".TranslateSimple());
+            if (hardcore != Settings.Hardcore) Settings.SetHardcore(hardcore);
+            if (hardcore) listing.Label("VehiclePhysics_HardcoreHint".TranslateSimple());
+            listing.CheckboxLabeled("VehiclePhysics_Inertia".TranslateSimple(), ref Settings.enablePhysicsEngine, "VehiclePhysics_InertiaHint".TranslateSimple());
+            if (Settings.PhysicsActive != prevPhysics)
             {
-                VehiclePhysicsEngine.OnPhysicsEnabledChanged(Settings.enablePhysicsEngine);
+                VehiclePhysicsEngine.OnPhysicsEnabledChanged(Settings.PhysicsActive);
             }
             listing.CheckboxLabeled(
                 "VehiclePhysics_Drift".TranslateSimple(),
@@ -418,10 +506,30 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                 "VehiclePhysics_Plants".TranslateSimple(),
                 ref Settings.enablePlantTreePhysics,
                 "VehiclePhysics_PlantsHint".TranslateSimple());
-            listing.CheckboxLabeled(
-                "VehiclePhysics_Runover".TranslateSimple(),
-                ref Settings.enableEntityCollisionPhysics,
-                "VehiclePhysics_RunoverHint".TranslateSimple());
+            listing.CheckboxLabeled("VehiclePhysics_Runover".TranslateSimple(), ref Settings.enableEntityCollisionPhysics, "VehiclePhysics_RunoverHint".TranslateSimple());
+        }
+
+        private static void DrawArmorTab(Listing_Standard listing)
+        {
+            DrawSectionHeader(listing, "VehiclePhysics_Armor".TranslateSimple());
+            listing.CheckboxLabeled("VehiclePhysics_EffectiveArmor".TranslateSimple(), ref Settings.enableEffectiveArmor, "VehiclePhysics_EffectiveArmorHint".TranslateSimple());
+            if (Settings.EffectiveArmor)
+            {
+                listing.CheckboxLabeled("VehiclePhysics_ArmorRicochet".TranslateSimple(), ref Settings.enableArmorRicochet);
+                if (VehicleAmmunition.HasCE)
+                {
+                    listing.CheckboxLabeled("VehiclePhysics_ArmorNormalization".TranslateSimple(), ref Settings.enableArmorNormalization);
+                    listing.CheckboxLabeled("VehiclePhysics_ArmorOvermatch".TranslateSimple(), ref Settings.enableArmorOvermatch);
+                    listing.CheckboxLabeled("VehiclePhysics_ArmorScreens".TranslateSimple(), ref Settings.enableArmorScreens);
+                    listing.CheckboxLabeled("VehiclePhysics_ArmorSpall".TranslateSimple(), ref Settings.enableArmorSpall, "VehiclePhysics_SpallHint".TranslateSimple());
+                }
+            }
+
+            listing.Gap(10f);
+            DrawSectionHeader(listing, "VehiclePhysics_ArmorCrew".TranslateSimple());
+            listing.CheckboxLabeled("VehiclePhysics_CrewLayout".TranslateSimple(), ref Settings.enableCrewLayout, "VehiclePhysics_CrewLayoutHint".TranslateSimple());
+            listing.CheckboxLabeled("VehiclePhysics_CrewEffects".TranslateSimple(), ref Settings.enableCrewEffects, "VehiclePhysics_CrewEffectsHint".TranslateSimple());
+            listing.CheckboxLabeled("VehiclePhysics_CrewEfficiency".TranslateSimple(), ref Settings.enableCrewEfficiency, "VehiclePhysics_CrewEfficiencyHint".TranslateSimple());
         }
 
         private static void DrawTurretAndControlTab(Listing_Standard listing)
@@ -482,7 +590,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             collapsedMatches.Clear();
             modelFilter = "";
             modifiedOnly = false;
-            if (activeTab == 3) settingsScrollPos = Vector2.zero;
+            if (activeTab == 4) settingsScrollPos = Vector2.zero;
         }
 
         private void DrawVehiclesTab(Listing_Standard listing)

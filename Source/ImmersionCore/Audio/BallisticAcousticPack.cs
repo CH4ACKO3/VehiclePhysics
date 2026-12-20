@@ -4,6 +4,7 @@ using System.Linq.Expressions;
 using System.Reflection;
 using CH4AcKO3.ImmersionCore.Modules;
 using HarmonyLib;
+using CH4AcKO3.VehicleTurretStabilizer;
 using RimWorld;
 using UnityEngine;
 using Verse;
@@ -173,7 +174,6 @@ namespace CH4AcKO3.ImmersionCore.Audio
         private static readonly ShotDedupEntry[] ShotDedups = new ShotDedupEntry[MaxShotDedups];
         private static int shotDedupCursor;
 
-        private static readonly Dictionary<ThingDef, WeaponAcousticTier> TierCache = new(128);
 
         private static Type ceProjectileType;
         private static Func<object, Vector3> ceExactPosGetter;
@@ -304,6 +304,7 @@ namespace CH4AcKO3.ImmersionCore.Audio
                 return;
             }
 
+            isArtillery |= projDef?.projectile?.flyOverhead == true;
             WeaponAcousticTier tier = isArtillery ? WeaponAcousticTier.Artillery : ClassifyWeaponTier(null, projDef);
             float speed = velXZ.magnitude;
             if (speed < 1f)
@@ -471,11 +472,11 @@ namespace CH4AcKO3.ImmersionCore.Audio
             if (needCannonBlast)
             {
                 float cal = projDef != null
-                    ? CH4AcKO3.VehicleTurretStabilizer.VehicleVfxAndAudio.ParseCaliberMm((projDef.defName ?? "") + " " + (projDef.label ?? ""))
+                    ? VehicleAmmunition.Bore(projDef)
                     : 0f;
                 if (cal <= 0f && weaponDef != null)
                 {
-                    cal = CH4AcKO3.VehicleTurretStabilizer.VehicleVfxAndAudio.ParseCaliberMm((weaponDef.defName ?? "") + " " + (weaponDef.label ?? ""));
+                    cal = VehicleAmmunition.Bore(weaponDef);
                 }
 
                 bool useHeavyHowitzer = IsHeavyHowitzerOrSiegeArtillery(weaponDef, projDef, tier, cal);
@@ -558,7 +559,7 @@ namespace CH4AcKO3.ImmersionCore.Audio
                 return;
             }
 
-            WeaponAcousticTier tier = ClassifyWeaponTier(null, projDef);
+            WeaponAcousticTier tier = AcousticTier(VehicleAmmunition.ImpactScale(projDef));
             float delaySec = AcousticFieldSimulator.ComputePropagationDelay(probe, impactPos, 240f, 14f, 0.35f);
 
             if (hasRicochet)
@@ -656,7 +657,7 @@ namespace CH4AcKO3.ImmersionCore.Audio
                     continue;
                 }
 
-                Vector3 pos3 = ReadProjectileWorldPos(th, tp.IsArtillery, tp.IsCe);
+                Vector3 pos3 = ReadProjectileWorldPos(th, tp.IsCe);
                 Vector2 curPosXZ = new(pos3.x, pos3.z);
                 float height = Mathf.Max(1.0f, pos3.y);
                 tp.Height = height;
@@ -898,7 +899,7 @@ namespace CH4AcKO3.ImmersionCore.Audio
                 dirXZ * speed,
                 speed,
                 1.4f,
-                tier == WeaponAcousticTier.Artillery,
+                __instance.def.projectile?.flyOverhead == true,
                 false,
                 initTicks);
         }
@@ -955,7 +956,7 @@ namespace CH4AcKO3.ImmersionCore.Audio
                 velXZ,
                 speed,
                 ceH,
-                tier == WeaponAcousticTier.Artillery,
+                __instance.def.projectile?.flyOverhead == true,
                 true,
                 initTicks);
 
@@ -1097,7 +1098,7 @@ namespace CH4AcKO3.ImmersionCore.Audio
             return Vector2.zero;
         }
 
-        private static Vector3 ReadProjectileWorldPos(Thing th, bool isArtillery, bool isCe)
+        private static Vector3 ReadProjectileWorldPos(Thing th, bool isCe)
         {
             if (!isCe && th is Projectile proj)
             {
@@ -1246,13 +1247,8 @@ namespace CH4AcKO3.ImmersionCore.Audio
             shotDedupCursor = (shotDedupCursor + 1) % MaxShotDedups;
         }
 
-        private static bool IsMissileOrRocket(ThingDef weaponDef, ThingDef projDef)
-        {
-            string dn = projDef?.defName ?? string.Empty;
-            string wdn = weaponDef?.defName ?? string.Empty;
-            return ContainsAnyIgnoreCase(dn, "Missile", "ATGM", "TOW", "Javelin", "Rocket", "RPG") ||
-                   ContainsAnyIgnoreCase(wdn, "Missile", "ATGM", "TOW", "Javelin", "Rocket", "RPG");
-        }
+        private static bool IsMissileOrRocket(ThingDef weaponDef, ThingDef projDef) =>
+            VehicleAmmunition.IsRocket(projDef) || VehicleAmmunition.IsRocket(weaponDef);
 
         private static bool IsHeavyHowitzerOrSiegeArtillery(ThingDef weaponDef, ThingDef projDef, WeaponAcousticTier tier, float caliberMm)
         {
@@ -1272,125 +1268,21 @@ namespace CH4AcKO3.ImmersionCore.Audio
             {
                 return true;
             }
-            return projDef?.projectile != null && projDef.projectile.explosionRadius >= 3.2f;
+            return VehicleAmmunition.BlastRadius(projDef?.projectile) >= 3.2f;
         }
 
-        private static int SafeGetDamageAmount(ProjectileProperties props)
-        {
-            if (props == null || props.damageDef == null) return 0;
-            try { return props.GetDamageAmount(null); } catch { return 0; }
-        }
+        private static WeaponAcousticTier ClassifyWeaponTier(ThingDef weaponDef, ThingDef projDef) =>
+            AcousticTier(VehicleAmmunition.EffectScale(projDef ?? weaponDef));
 
-        private static float SafeGetArmorPenetration(ProjectileProperties props)
-        {
-            if (props == null || props.damageDef == null) return 0f;
-            try { return props.GetArmorPenetration(null); } catch { return 0f; }
-        }
-
-        private static WeaponAcousticTier ClassifyWeaponTier(ThingDef weaponDef, ThingDef projDef)
-        {
-            ThingDef key = projDef ?? weaponDef;
-            if (key == null)
+        private static WeaponAcousticTier AcousticTier(VehicleAmmunition.Scale scale) =>
+            scale switch
             {
-                return WeaponAcousticTier.LightSmallArm;
-            }
-
-            if (TierCache.TryGetValue(key, out WeaponAcousticTier cached))
-            {
-                return cached;
-            }
-
-            WeaponAcousticTier tier = WeaponAcousticTier.LightSmallArm;
-            ProjectileProperties props = projDef?.projectile;
-            string dn = key.defName ?? string.Empty;
-            string wdn = weaponDef?.defName ?? string.Empty;
-
-            if (props != null)
-            {
-                bool isCeProps = string.Equals(props.GetType().Name, "ProjectilePropertiesCE", StringComparison.Ordinal);
-                int dmg = SafeGetDamageAmount(props);
-                float vanillaAp = isCeProps ? 0f : SafeGetArmorPenetration(props);
-                float rad = props.explosionRadius;
-                float spd = props.speed;
-
-                if (props.flyOverhead ||
-                    (rad >= 2.6f && spd < 55f) ||
-                    ContainsIgnoreCase(dn, "Mortar") ||
-                    ContainsIgnoreCase(dn, "Artillery") ||
-                    ContainsIgnoreCase(dn, "Howitzer") ||
-                    (projDef == null && (ContainsIgnoreCase(wdn, "Mortar") || ContainsIgnoreCase(wdn, "Artillery"))))
-                {
-                    tier = WeaponAcousticTier.Artillery;
-                }
-                else
-                {
-                    float cal = CH4AcKO3.VehicleTurretStabilizer.VehicleVfxAndAudio.ParseCaliberMm(dn);
-                    if (cal <= 0f && !string.IsNullOrEmpty(wdn))
-                    {
-                        cal = CH4AcKO3.VehicleTurretStabilizer.VehicleVfxAndAudio.ParseCaliberMm(wdn);
-                    }
-
-                    if (cal > 0f)
-                    {
-                        if (cal >= 50f)
-                        {
-                            tier = WeaponAcousticTier.CannonOrLauncher;
-                        }
-                        else if (cal >= 14.5f)
-                        {
-                            tier = WeaponAcousticTier.HeavyAutocannon;
-                        }
-                        else if (rad >= 2.2f)
-                        {
-                            tier = WeaponAcousticTier.CannonOrLauncher;
-                        }
-                        else if (cal >= 5.0f)
-                        {
-                            tier = WeaponAcousticTier.Rifle;
-                        }
-                    }
-                    else if (rad >= 1.8f ||
-                             ContainsAnyIgnoreCase(dn, "CannonShell", "TankShell", "Rocket", "Missile", "ATGM", "RPG", "APFSDS", "HEAT", "HESH", "APCBC") ||
-                             (isCeProps ? dmg >= 120 : (dmg >= 55 || vanillaAp >= 0.45f)))
-                    {
-                        tier = WeaponAcousticTier.CannonOrLauncher;
-                    }
-                    else if (ContainsIgnoreCase(dn, "Autocannon") ||
-                             rad >= 0.9f ||
-                             (isCeProps ? dmg >= 55 : (dmg >= 26 || vanillaAp >= 0.25f)))
-                    {
-                        tier = WeaponAcousticTier.HeavyAutocannon;
-                    }
-                    else if (dmg >= 14 ||
-                             spd >= 65f ||
-                             (!isCeProps && vanillaAp >= 0.16f) ||
-                             ContainsAnyIgnoreCase(dn, "Bullet_HMG", "Bullet_MMG", "Bullet_LMG", "Bullet_MiniTurret") ||
-                             ContainsAnyIgnoreCase(wdn, "Rifle", "Sniper", "LMG"))
-                    {
-                        tier = WeaponAcousticTier.Rifle;
-                    }
-                }
-            }
-
-            TierCache[key] = tier;
-            return tier;
-        }
-
-        private static bool ContainsAnyIgnoreCase(string text, params string[] tokens)
-        {
-            if (string.IsNullOrEmpty(text))
-            {
-                return false;
-            }
-            for (int i = 0; i < tokens.Length; i++)
-            {
-                if (text.IndexOf(tokens[i], StringComparison.OrdinalIgnoreCase) >= 0)
-                {
-                    return true;
-                }
-            }
-            return false;
-        }
+                VehicleAmmunition.Scale.Indirect => WeaponAcousticTier.Artillery,
+                VehicleAmmunition.Scale.Heavy => WeaponAcousticTier.CannonOrLauncher,
+                VehicleAmmunition.Scale.Medium => WeaponAcousticTier.HeavyAutocannon,
+                VehicleAmmunition.Scale.Rifle => WeaponAcousticTier.Rifle,
+                _ => WeaponAcousticTier.LightSmallArm
+            };
 
         private static bool IsHardFloorCell(Map map, Vector2 posXZ)
         {
@@ -1403,7 +1295,7 @@ namespace CH4AcKO3.ImmersionCore.Audio
             {
                 return false;
             }
-            return t.IsFloor || t.IsRoad || t.IsRock || t.IsSubstructure;
+            return VehicleEnvironmentPhysics.GetTerrainClassInfo(t).IsHardStoneBase;
         }
 
         private static bool IsMetallicHit(Thing hitThing)
@@ -1430,8 +1322,7 @@ namespace CH4AcKO3.ImmersionCore.Audio
                     for (int i = 0; i < worn.Count; i++)
                     {
                         Apparel ap = worn[i];
-                        if (ap?.Stuff?.stuffProps?.categories != null &&
-                            ap.Stuff.stuffProps.categories.Contains(StuffCategoryDefOf.Metallic))
+                        if (VehicleMaterials.Of(ap) == StuffCategoryDefOf.Metallic)
                         {
                             return true;
                         }
@@ -1440,60 +1331,21 @@ namespace CH4AcKO3.ImmersionCore.Audio
                 return false;
             }
 
-            ThingDef stuff = hitThing.Stuff;
-            if (stuff?.stuffProps?.categories != null && stuff.stuffProps.categories.Contains(StuffCategoryDefOf.Metallic))
-            {
-                return true;
-            }
-
-            if (hitThing is Building_Turret)
-            {
-                return true;
-            }
-
-            List<ThingDefCountClass> costs = hitThing.def?.costList;
-            if (costs != null && costs.Count > 0)
-            {
-                for (int i = 0; i < costs.Count; i++)
-                {
-                    ThingDef td = costs[i].thingDef;
-                    if (td == ThingDefOf.Steel || td == ThingDefOf.Plasteel)
-                    {
-                        return true;
-                    }
-                }
-            }
-
-            return false;
+            return VehicleMaterials.Of(hitThing) == StuffCategoryDefOf.Metallic || hitThing is Building_Turret;
         }
 
         private static bool IsStonyHit(Thing hitThing, Map map, IntVec3 cell)
         {
-            if (hitThing != null)
-            {
-                if (hitThing.def.IsNonResourceNaturalRock)
-                {
-                    return true;
-                }
-                ThingDef stuff = hitThing.Stuff;
-                if (stuff?.stuffProps?.categories != null && stuff.stuffProps.categories.Contains(StuffCategoryDefOf.Stony))
-                {
-                    return true;
-                }
-            }
+            if (VehicleMaterials.Of(hitThing) is { } material) return material == StuffCategoryDefOf.Stony;
 
             TerrainDef t = map.terrainGrid?.TerrainAt(cell);
-            return t != null && (t.IsRock || t.IsRoad || t.IsFloor || t.IsSubstructure);
+            var terrain = VehicleEnvironmentPhysics.GetTerrainClassInfo(t);
+            return terrain.IsHardStoneBase && !terrain.IsMetalBase && !terrain.IsWood && !t.IsCarpet;
         }
 
         private static bool IsVehicleThing(Thing thing)
         {
-            return thing != null && string.Equals(thing.GetType().Namespace, "Vehicles", StringComparison.Ordinal);
-        }
-
-        private static bool ContainsIgnoreCase(string source, string value)
-        {
-            return !string.IsNullOrEmpty(source) && source.IndexOf(value, StringComparison.OrdinalIgnoreCase) >= 0;
+            return thing is Vehicles.VehiclePawn;
         }
 
         private static void CacheCeAccessors(Type ceType)

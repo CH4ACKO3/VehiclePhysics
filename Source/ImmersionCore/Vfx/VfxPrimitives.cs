@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Threading;
 using HarmonyLib;
@@ -531,20 +531,20 @@ namespace CH4AcKO3.ImmersionCore.Vfx
 
             if (!TerrainDustCache.TryGetValue(td, out var cached))
             {
-                string dn = (td.defName ?? "").ToLowerInvariant();
-                if (dn.Contains("ice"))
+                var terrain = CH4AcKO3.VehicleTurretStabilizer.VehicleEnvironmentPhysics.GetTerrainClassInfo(td);
+                if (terrain.IsIce)
                 {
                     cached = (VfxPalette.SpraySnow, false, false);
                 }
-                else if (dn.Contains("mud") || dn.Contains("marsh") || dn.Contains("bog"))
+                else if (terrain.IsMudOrMarsh)
                 {
                     cached = (VfxPalette.SprayMud, false, false);
                 }
-                else if (dn.Contains("sand") || dn.Contains("dune"))
+                else if (terrain.IsSand)
                 {
                     cached = (VfxPalette.DustSand, false, true);
                 }
-                else if (td.layerable || dn.Contains("concrete") || dn.Contains("flagstone") || dn.Contains("tile") || dn.Contains("paved") || dn.Contains("roughhewn") || dn.Contains("smooth"))
+                else if (terrain.IsHardStoneBase)
                 {
                     cached = (VfxPalette.RoadMist, true, false);
                 }

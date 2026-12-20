@@ -264,7 +264,8 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                         {
                             sputterMult *= 0.25f;
                         }
-                        accelCmd += controls.Throttle * p.MaxAccel * thrustScale * sputterMult * Mathf.Clamp(terrainSample.LateralGripMult, 0.65f, 1.10f);
+                        accelCmd += controls.Throttle * p.MaxAccel * thrustScale * sputterMult *
+                            VehicleCrewEffects.DrivingRate(vehicle) * Mathf.Clamp(terrainSample.LateralGripMult, 0.65f, 1.10f);
                     }
                 }
 

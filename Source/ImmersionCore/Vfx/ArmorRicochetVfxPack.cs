@@ -219,21 +219,7 @@ namespace CH4AcKO3.ImmersionCore.Vfx
                 for (int i = 0; i < worn.Count; i++)
                 {
                     Apparel ap = worn[i];
-                    if (ap?.Stuff?.stuffProps?.categories?.Contains(StuffCategoryDefOf.Metallic) == true)
-                    {
-                        return true;
-                    }
-                    string defName = ap?.def?.defName ?? "";
-                    if (defName.IndexOf("Power", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                        defName.IndexOf("Recon", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                        defName.IndexOf("Marine", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                        defName.IndexOf("Cataphract", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                        defName.IndexOf("Plate", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                        defName.IndexOf("Mech", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                        defName.IndexOf("Exosuit", StringComparison.OrdinalIgnoreCase) >= 0)
-                    {
-                        return true;
-                    }
+                    if (VehicleMaterials.Of(ap) == StuffCategoryDefOf.Metallic) return true;
                 }
             }
             try
@@ -279,7 +265,14 @@ namespace CH4AcKO3.ImmersionCore.Vfx
             return true;
         }
 
-        private static void EmitRicochet(Pawn target, DamageInfo dinfo, bool isFullRicochet, bool isHeavyVehicle)
+        internal static void NotifyVehicleBounce(Pawn target, DamageInfo hit, Vector3 point, float heading)
+        {
+            float rad = heading * Mathf.Deg2Rad;
+            EmitRicochet(target, hit, true, true, new Vector2(point.x, point.z), new Vector2(Mathf.Sin(rad), Mathf.Cos(rad)));
+        }
+
+        private static void EmitRicochet(Pawn target, DamageInfo dinfo, bool isFullRicochet, bool isHeavyVehicle,
+            Vector2? contact = null, Vector2 outgoing = default)
         {
             if (target == null || !target.Spawned || target.Map == null || target.Map != Find.CurrentMap || Find.CameraDriver == null)
             {
@@ -335,7 +328,12 @@ namespace CH4AcKO3.ImmersionCore.Vfx
                 Vector2 strikePos;
                 Vector2 reflectDir;
 
-                if (target is VehiclePawn vp)
+                if (contact.HasValue)
+                {
+                    strikePos = contact.Value;
+                    reflectDir = outgoing;
+                }
+                else if (target is VehiclePawn vp)
                 {
                     ComputeVehicleStrikeAndReflection(vp, targetPos, inDir, out strikePos, out reflectDir);
                 }
@@ -355,10 +353,10 @@ namespace CH4AcKO3.ImmersionCore.Vfx
                 // 1) Incandescent grazing tracer streak on full deflection
                 if (isFullRicochet)
                 {
-                    int streakCount = (isHeavyVehicle && dinfo.Amount >= 40f) ? 2 : 1;
+                    int streakCount = !contact.HasValue && isHeavyVehicle && dinfo.Amount >= 40f ? 2 : 1;
                     for (int s = 0; s < streakCount; s++)
                     {
-                        Vector2 tracerDir = RotateVector2(reflectDir, Rand.Range(-10f, 10f));
+                        Vector2 tracerDir = contact.HasValue ? reflectDir : RotateVector2(reflectDir, Rand.Range(-10f, 10f));
                         float tracerSpd = Rand.Range(14f, 22f);
                         VfxPrimitives.EmitParticle(new VfxEmitParams
                         {

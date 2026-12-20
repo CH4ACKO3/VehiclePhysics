@@ -110,6 +110,26 @@
   <VehiclePhysics_Hold>Espera tras disparar: {0} ticks</VehiclePhysics_Hold>
   <VehiclePhysics_AimLines>Indicadores de apuntado adicionales</VehiclePhysics_AimLines>
   <VehiclePhysics_AimHint>Muestra líneas discontinuas al apuntar o al salir del arco de tiro. Se mantienen las guías originales.</VehiclePhysics_AimHint>
+  <VehiclePhysics_Hardcore>Modo extremo</VehiclePhysics_Hardcore>
+  <VehiclePhysics_HardcoreHint>Activa la física de conducción, los atropellos, el blindaje y los efectos en la tripulación. Fija al 100 % el daño por atropellar enemigos y el daño por colisión al vehículo y a la tripulación en ambos modos. Cada opción se puede ajustar. Al desactivar el modo, solo se restauran los valores que aún coinciden con el ajuste predefinido.</VehiclePhysics_HardcoreHint>
+  <VehiclePhysics_CrewEffects>Bloquear controles si la tripulación queda incapacitada</VehiclePhysics_CrewEffects>
+  <VehiclePhysics_CrewEffectsHint>Si faltan operadores por estar derribados, aturdidos o ciegos, la conducción o las armas afectadas se bloquean hasta que se recuperen o sean reemplazados.</VehiclePhysics_CrewEffectsHint>
+  <VehiclePhysics_CrewUnavailable>Puestos no disponibles: {0}</VehiclePhysics_CrewUnavailable>
+  <VehiclePhysics_SpallHint>Los fragmentos alcanzan al tripulante a la altura del impacto. Se aplica la protección de la parte del cuerpo alcanzada.</VehiclePhysics_SpallHint>
+  <VehiclePhysics_ArmorTab>Blindaje</VehiclePhysics_ArmorTab>
+  <VehiclePhysics_ArmorCrew>Impactos en la tripulación</VehiclePhysics_ArmorCrew>
+  <VehiclePhysics_CrewLayout>Impactos por asiento</VehiclePhysics_CrewLayout>
+  <VehiclePhysics_CrewLayoutHint>El daño afecta al ocupante del asiento alcanzado. Si el vehículo no define posiciones, se asignan automáticamente. Las zonas compartidas sin asientos diferenciados conservan las reglas originales.</VehiclePhysics_CrewLayoutHint>
+  <VehiclePhysics_CrewEfficiency>Las heridas afectan al rendimiento</VehiclePhysics_CrewEfficiency>
+  <VehiclePhysics_CrewEfficiencyHint>La pérdida de visión o manipulación ralentiza la aceleración y la puntería. La recarga solo depende de la manipulación. Los tripulantes en mejores condiciones se encargan de cada puesto.</VehiclePhysics_CrewEfficiencyHint>
+  <VehiclePhysics_Armor>Blindaje del casco</VehiclePhysics_Armor>
+  <VehiclePhysics_EffectiveArmor>Blindaje efectivo según el ángulo de impacto</VehiclePhysics_EffectiveArmor>
+  <VehiclePhysics_EffectiveArmorHint>Los impactos oblicuos atraviesan más blindaje. Los impactos perpendiculares usan el espesor nominal.</VehiclePhysics_EffectiveArmorHint>
+  <VehiclePhysics_ArmorRicochet>Los proyectiles siguen volando tras rebotar</VehiclePhysics_ArmorRicochet>
+  <VehiclePhysics_ArmorNormalization>Normalización de proyectiles</VehiclePhysics_ArmorNormalization>
+  <VehiclePhysics_ArmorOvermatch>Ventaja de calibre contra blindaje fino</VehiclePhysics_ArmorOvermatch>
+  <VehiclePhysics_ArmorScreens>Orugas y blindaje espaciado</VehiclePhysics_ArmorScreens>
+  <VehiclePhysics_ArmorSpall>Fragmentos internos tras la penetración</VehiclePhysics_ArmorSpall>
   <VehiclePhysics_Steering>Dirección y atajos</VehiclePhysics_Steering>
   <VehiclePhysics_MultiplayerTab>Multijugador</VehiclePhysics_MultiplayerTab>
   <VehiclePhysics_LocalDriving>Conducción local</VehiclePhysics_LocalDriving>

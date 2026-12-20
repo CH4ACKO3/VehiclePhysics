@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Reflection;
 using System.Text;
 using HarmonyLib;
@@ -68,6 +69,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                     return;
                 }
 
+                ResolveReflectionHandles();
                 Patches existing = Harmony.GetPatchInfo(mApply);
                 if (existing?.Prefixes != null)
                 {
@@ -81,7 +83,6 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                     }
                 }
 
-                ResolveReflectionHandles();
                 if (refCompLocations == null || delegateGetStatVehicle == null)
                 {
                     Log.Warning("[SmoothVehicles] CeVehicleArmorBridge: VehicleStatHandler internals not found; skipping.");
@@ -185,6 +186,9 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                 new[] { typeof(IntVec2), typeof(Rot4), typeof(IntVec2) });
         }
 
+        internal static List<VehicleComponent> PartsAt(VehicleStatHandler stats, IntVec2 cell) =>
+            refCompLocations != null && refCompLocations(stats).TryGetValue(cell, out var parts) ? parts : null;
+
         private static bool ShouldPatchArmorDamage()
         {
             if (ceControllerSettingsField == null)
@@ -266,36 +270,11 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             }
 
             dinfo.SetAmount(damage);
-            float curPen = Mathf.Max(0f, dinfo.ArmorPenetrationInt);
-
-            float maxLength = vehicle.VehicleDef.Size.x + vehicle.VehicleDef.Size.z;
-            Vector3 direction = new Vector3(
-                Mathf.Sin(Mathf.Deg2Rad * dinfo.Angle) * maxLength,
-                0f,
-                Mathf.Cos(Mathf.Deg2Rad * dinfo.Angle) * maxLength);
-            if (vehicle.Rotation == Rot4.East)
-            {
-                direction = new Vector3(-direction.z, 0f, -direction.x);
-            }
-            else if (vehicle.Rotation == Rot4.West)
-            {
-                direction = new Vector3(direction.z, 0f, direction.x);
-            }
-
-            IntVec3 hc3 = new IntVec3(hitCell.x, 0, hitCell.z);
-            Vector3 position = hc3.ToVector3();
-            IntVec3 maxPosition = (position + direction).ToIntVec3();
+            VehicleArmorLayers.Penetration(ref dinfo) = Mathf.Max(0f, dinfo.ArmorPenetrationInt);
 
             List<IntVec3> cells = new List<IntVec3>(16);
-            HashSet<IntVec3> seenCells = new HashSet<IntVec3>();
-            foreach (IntVec3 c in GenSight.PointsOnLineOfSight(hc3, maxPosition))
-            {
-                if (seenCells.Add(c)) cells.Add(c);
-            }
-            if (seenCells.Add(hc3)) cells.Add(hc3);
-            if (seenCells.Add(maxPosition)) cells.Add(maxPosition);
-            cells.Sort((a, b) => (a.ToVector3Shifted() - position).MagnitudeHorizontalSquared()
-                .CompareTo((b.ToVector3Shifted() - position).MagnitudeHorizontalSquared()));
+            if (!VehicleArmorOrientation.TryTrace(vehicle, dinfo, ref hitCell, out var faces, cells))
+                BuildLegacyPath(vehicle, dinfo, hitCell, cells);
 
             Dictionary<IntVec2, List<VehicleComponent>> compLocs = refCompLocations(stats);
             bool isSharp = dinfo.Def?.armorCategory?.armorRatingStat == StatDefOf.ArmorRating_Sharp;
@@ -336,7 +315,8 @@ namespace CH4AcKO3.VehicleTurretStabilizer
 
                 if (compLocs != null && compLocs.TryGetValue(cell2, out List<VehicleComponent> components) && components != null)
                 {
-                    bool penetrated = TryPenetrateComponents(ref dinfo, ref curPen, components, hitDepth, report, out bool anyArmorDamaged);
+                    faces.current = cell2;
+                    bool penetrated = VehicleArmorLayers.ResolveBridge(stats, ref dinfo, faces.At(cell2, components), hitDepth, report, ref faces, out bool anyArmorDamaged);
                     if (!inside)
                     {
                         if (penetrated)
@@ -356,7 +336,6 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                         {
                             float bluntPen = GetProjectileBluntPen(dinfo.Weapon);
                             isSharp = false;
-                            curPen = bluntPen;
                             dinfo = new DamageInfo(
                                 DamageDefOf.Blunt,
                                 dinfo.Amount,
@@ -429,10 +408,41 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             }
         }
 
-        private static bool TryHitPawnAtCell(VehicleStatHandler stats, DamageInfo dinfo, VehicleComponent.VehiclePartDepth hitDepth, IntVec2 cell2, StringBuilder report, out Pawn hitPawn)
+        private static void BuildLegacyPath(VehiclePawn vehicle, DamageInfo dinfo, IntVec2 hitCell, List<IntVec3> cells)
+        {
+            float maxLength = vehicle.VehicleDef.Size.x + vehicle.VehicleDef.Size.z;
+            Vector3 direction = new Vector3(
+                Mathf.Sin(Mathf.Deg2Rad * dinfo.Angle) * maxLength,
+                0f,
+                Mathf.Cos(Mathf.Deg2Rad * dinfo.Angle) * maxLength);
+            if (vehicle.Rotation == Rot4.East)
+            {
+                direction = new Vector3(-direction.z, 0f, -direction.x);
+            }
+            else if (vehicle.Rotation == Rot4.West)
+            {
+                direction = new Vector3(direction.z, 0f, direction.x);
+            }
+
+            IntVec3 hc3 = new IntVec3(hitCell.x, 0, hitCell.z);
+            Vector3 position = hc3.ToVector3();
+            IntVec3 maxPosition = (position + direction).ToIntVec3();
+
+            HashSet<IntVec3> seenCells = new HashSet<IntVec3>();
+            foreach (IntVec3 c in GenSight.PointsOnLineOfSight(hc3, maxPosition))
+            {
+                if (seenCells.Add(c)) cells.Add(c);
+            }
+            if (seenCells.Add(hc3)) cells.Add(hc3);
+            if (seenCells.Add(maxPosition)) cells.Add(maxPosition);
+            cells.Sort((a, b) => (a.ToVector3Shifted() - position).MagnitudeHorizontalSquared()
+                .CompareTo((b.ToVector3Shifted() - position).MagnitudeHorizontalSquared()));
+        }
+
+        internal static bool TryHitPawnAtCell(VehicleStatHandler stats, DamageInfo dinfo, VehicleComponent.VehiclePartDepth hitDepth, IntVec2 cell2, StringBuilder report, out Pawn hitPawn, bool exact = false)
         {
             hitPawn = null;
-            Rot4 dir = delegateDirectionFromAngle != null ? delegateDirectionFromAngle(stats, dinfo.Angle) : Rot4.North;
+            Rot4 dir = exact ? Rot4.Invalid : delegateDirectionFromAngle?.Invoke(stats, dinfo.Angle) ?? Rot4.North;
             if (delegateHitPawn != null)
             {
                 return delegateHitPawn(stats, dinfo, hitDepth, cell2, dir, out hitPawn, report);
@@ -447,9 +457,8 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             return false;
         }
 
-        private static bool TryPenetrateComponents(
+        internal static bool TryPenetrateComponents(
             ref DamageInfo dinfo,
-            ref float penAmount,
             List<VehicleComponent> components,
             VehicleComponent.VehiclePartDepth hitDepth,
             StringBuilder report,
@@ -465,12 +474,9 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                     candidates.Add(comp);
                 }
             }
-            candidates.Sort((a, b) => (Rand.Value * a.props.hitWeight).CompareTo(Rand.Value * b.props.hitWeight));
-
-            for (int i = 0; i < candidates.Count; i++)
+            foreach (var component in candidates.OrderBy(c => Rand.Value * c.props.hitWeight))
             {
-                VehicleComponent component = candidates[i];
-                if (HitComponent(component, ref dinfo, ref penAmount, report, out bool damagedArmor))
+                if (HitComponent(component, ref dinfo, report, out bool damagedArmor))
                 {
                     anyArmorDamaged |= damagedArmor;
                     return false;
@@ -487,14 +493,15 @@ namespace CH4AcKO3.VehicleTurretStabilizer
         private static bool HitComponent(
             VehicleComponent component,
             ref DamageInfo dinfo,
-            ref float penAmount,
             StringBuilder report,
             out bool damagedArmor)
         {
             damagedArmor = false;
+            if (VehicleArmorOrientation.Deflect(component, ref dinfo)) return true;
+            ref float penAmount = ref VehicleArmorLayers.Penetration(ref dinfo);
             DamageArmorCategoryDef armorCategoryDef = dinfo.Def?.armorCategory;
             float armorAmount = (!dinfo.IgnoreArmor && armorCategoryDef != null)
-                ? component.Efficiency * component.ArmorRating(armorCategoryDef, out _)
+                ? component.Efficiency * VehicleArmorOrientation.ArmorForHit(component, armorCategoryDef, out _, ref dinfo)
                 : 0f;
             float dmgAmount = dinfo.Amount;
             float origAmount = dmgAmount;

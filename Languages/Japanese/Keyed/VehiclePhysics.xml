@@ -110,6 +110,26 @@
   <VehiclePhysics_Hold>発射後の保持: {0} tick</VehiclePhysics_Hold>
   <VehiclePhysics_AimLines>追加の照準表示</VehiclePhysics_AimLines>
   <VehiclePhysics_AimHint>照準中や射界外で破線を表示します。標準の射程表示も残ります。</VehiclePhysics_AimHint>
+  <VehiclePhysics_Hardcore>ハードコアモード</VehiclePhysics_Hardcore>
+  <VehiclePhysics_HardcoreHint>走行物理、ひき倒し、装甲、乗員への影響を有効にし、両モードで敵のひき倒しと衝突時の自車・乗員へのダメージを100%にします。各項目は個別に調整できます。オフにするとプリセットと同じ値の項目だけが元に戻ります。</VehiclePhysics_HardcoreHint>
+  <VehiclePhysics_CrewEffects>乗員の状態を操作に反映</VehiclePhysics_CrewEffects>
+  <VehiclePhysics_CrewEffectsHint>ダウン、気絶、失明などで操作可能な乗員が足りなくなると、運転や担当武器の操作ができなくなります。回復や交代で再開できます。</VehiclePhysics_CrewEffectsHint>
+  <VehiclePhysics_CrewUnavailable>操作不能の役割：{0}</VehiclePhysics_CrewUnavailable>
+  <VehiclePhysics_SpallHint>破片は着弾時の高さに応じた部位に当たり、その部位の防具でダメージが軽減されます。</VehiclePhysics_SpallHint>
+  <VehiclePhysics_ArmorTab>装甲</VehiclePhysics_ArmorTab>
+  <VehiclePhysics_ArmorCrew>乗員への命中</VehiclePhysics_ArmorCrew>
+  <VehiclePhysics_CrewLayout>座席ごとの被弾判定</VehiclePhysics_CrewLayout>
+  <VehiclePhysics_CrewLayoutHint>命中した座席の乗員が被弾します。位置指定のない車両では座席を自動配置します。座席を区別できない共用区画には従来の判定を使います。</VehiclePhysics_CrewLayoutHint>
+  <VehiclePhysics_CrewEfficiency>負傷で作業効率が低下</VehiclePhysics_CrewEfficiency>
+  <VehiclePhysics_CrewEfficiencyHint>視覚や指の機能が低下すると加速や照準が遅くなります。装填は指の機能のみに依存します。同じ持ち場では状態の良い乗員が優先します。</VehiclePhysics_CrewEfficiencyHint>
+  <VehiclePhysics_Armor>車体装甲</VehiclePhysics_Armor>
+  <VehiclePhysics_EffectiveArmor>入射角に応じて実効装甲を計算</VehiclePhysics_EffectiveArmor>
+  <VehiclePhysics_EffectiveArmorHint>斜めに当たるほど装甲を通る距離が長くなります。垂直に当たるときは元の厚さを使います。</VehiclePhysics_EffectiveArmorHint>
+  <VehiclePhysics_ArmorRicochet>跳弾後も飛翔を続ける</VehiclePhysics_ArmorRicochet>
+  <VehiclePhysics_ArmorNormalization>徹甲弾の標準化</VehiclePhysics_ArmorNormalization>
+  <VehiclePhysics_ArmorOvermatch>大口径弾の薄い装甲に対する跳弾抑制</VehiclePhysics_ArmorOvermatch>
+  <VehiclePhysics_ArmorScreens>履帯と空間装甲の個別判定</VehiclePhysics_ArmorScreens>
+  <VehiclePhysics_ArmorSpall>貫通時に車内に破片が飛散</VehiclePhysics_ArmorSpall>
   <VehiclePhysics_Steering>旋回とショートカット</VehiclePhysics_Steering>
   <VehiclePhysics_MultiplayerTab>マルチプレイ</VehiclePhysics_MultiplayerTab>
   <VehiclePhysics_LocalDriving>ローカル運転設定</VehiclePhysics_LocalDriving>

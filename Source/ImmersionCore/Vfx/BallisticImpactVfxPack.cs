@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Reflection;
 using CH4AcKO3.ImmersionCore.Modules;
 using HarmonyLib;
+using CH4AcKO3.VehicleTurretStabilizer;
 using RimWorld;
 using UnityEngine;
 using Verse;
@@ -15,7 +16,6 @@ namespace CH4AcKO3.ImmersionCore.Vfx
         private enum Tier { Fragment, SmallArms, Autocannon, CannonOrExplosive }
         private enum Surface { Stone, Metal, Wood, Foliage, Soil, Sand, Mud, Water, Ice, Snow, Flesh }
 
-        private static readonly Dictionary<ThingDef, Tier> Tiers = new();
         private static readonly (int map, int x, int z, int tick)[] Recent = new (int, int, int, int)[96];
         private static int cursor, frame = -1, count;
         private static bool patched;
@@ -32,7 +32,6 @@ namespace CH4AcKO3.ImmersionCore.Vfx
 
         public static void Reset()
         {
-            Tiers.Clear();
             Array.Clear(Recent);
             cursor = count = 0;
             frame = -1;
@@ -145,47 +144,15 @@ namespace CH4AcKO3.ImmersionCore.Vfx
 
         private static bool Has(string name, string word) => name?.Contains(word, StringComparison.OrdinalIgnoreCase) == true;
 
-        private static bool FragmentName(string name) =>
-            Has(name, "Fragment") || Has(name, "Shrapnel") || Has(name, "Pellet");
-
         private static Tier Classify(ThingDef def)
         {
-            string name = def.defName;
-            var props = def.projectile;
-            if (FragmentName(name) || FragmentName(props.damageDef?.defName)) return Tier.Fragment;
-            if (props.explosionRadius >= 1.2f || Has(name, "CannonShell") || Has(name, "TankShell") ||
-                Has(name, "HighExplosive") || Has(name, "Mortar") || Has(name, "Artillery"))
-                return Tier.CannonOrExplosive;
-
-            if (Has(name, "50BMG") || Has(name, "Autocannon"))
-                return Tier.Autocannon;
-            for (int i = 0; i < name.Length; i++)
+            return VehicleAmmunition.ImpactScale(def) switch
             {
-                if (!char.IsAsciiDigit(name[i])) continue;
-                int start = i;
-                while (i < name.Length && (char.IsAsciiDigit(name[i]) || name[i] == '.')) i++;
-                var suffix = name.AsSpan(i);
-                bool compact = suffix.StartsWith("x", StringComparison.OrdinalIgnoreCase);
-                if (!compact && !suffix.StartsWith("mm", StringComparison.OrdinalIgnoreCase)) continue;
-                if (!float.TryParse(name.AsSpan(start, i - start), System.Globalization.CultureInfo.InvariantCulture, out float size))
-                    continue;
-                if (compact)
-                {
-                    // CE omits decimal points. Read both tokens so 762x38 cannot match 762x385.
-                    int end = i + 1;
-                    while (end < name.Length && char.IsAsciiDigit(name[end])) end++;
-                    if (!int.TryParse(name.AsSpan(i + 1, end - i - 1), out int length)) continue;
-                    if (size == 762) return length is 385 or 539 ? Tier.CannonOrExplosive : Tier.SmallArms;
-                    if (size is 127 or 132 or 145) return Tier.Autocannon;
-                    if (size >= 400 || (size is >= 46 and <= 95 && length < 100)) return Tier.SmallArms;
-                }
-                return size >= 57f ? Tier.CannonOrExplosive : size >= 12.7f ? Tier.Autocannon : Tier.SmallArms;
-            }
-            bool ce = props.GetType().Name == "ProjectilePropertiesCE";
-            int damage = props.damageDef == null ? 0 : props.GetDamageAmount(null);
-            if (damage >= (ce ? 120 : 55) || Has(name, "Cannon") || Has(name, "Rocket") || Has(name, "Missile"))
-                return Tier.CannonOrExplosive;
-            return damage >= (ce ? 55 : 26) || props.explosionRadius >= 0.9f ? Tier.Autocannon : Tier.SmallArms;
+                VehicleAmmunition.Scale.Fragment => Tier.Fragment,
+                VehicleAmmunition.Scale.Medium => Tier.Autocannon,
+                VehicleAmmunition.Scale.Heavy or VehicleAmmunition.Scale.Indirect => Tier.CannonOrExplosive,
+                _ => Tier.SmallArms
+            };
         }
 
         private static Surface MaterialAt(Map map, IntVec3 cell, Thing hit)
@@ -193,36 +160,32 @@ namespace CH4AcKO3.ImmersionCore.Vfx
             if (hit is Pawn pawn)
             {
                 if (pawn.RaceProps?.IsMechanoid == true) return Surface.Metal;
-                for (Type type = pawn.GetType(); type != typeof(Pawn); type = type.BaseType)
-                    if (type.Name == "VehiclePawn") return Surface.Metal;
+                if (pawn is Vehicles.VehiclePawn) return Surface.Metal;
                 return Surface.Flesh;
             }
             if (hit is Plant plant)
                 return plant.def.plant?.IsTree == true && plant.Growth >= 0.45f ? Surface.Wood : Surface.Foliage;
             if (hit != null)
             {
-                var categories = hit.Stuff?.stuffProps?.categories;
-                if (categories?.Contains(StuffCategoryDefOf.Metallic) == true) return Surface.Metal;
-                if (categories?.Contains(StuffCategoryDefOf.Woody) == true) return Surface.Wood;
-                if (categories?.Contains(StuffCategoryDefOf.Stony) == true || hit.def.building?.isNaturalRock == true)
-                    return Surface.Stone;
+                var material = VehicleMaterials.Of(hit);
+                if (material == StuffCategoryDefOf.Metallic || hit is Building_Turret) return Surface.Metal;
+                if (material == StuffCategoryDefOf.Woody) return Surface.Wood;
+                if (material == StuffCategoryDefOf.Stony) return Surface.Stone;
                 string name = hit.def.defName;
-                if (Has(name, "Steel") || Has(name, "Metal") || Has(name, "Turret") || Has(name, "Uranium")) return Surface.Metal;
-                if (Has(name, "Wood") || Has(name, "Log") || Has(name, "Plank")) return Surface.Wood;
                 if (Has(name, "Ice")) return Surface.Ice;
                 return Has(name, "Sandbag") ? Surface.Soil : Surface.Stone;
             }
 
             var td = map.terrainGrid.TerrainAt(cell);
-            string terrain = td.defName;
-            if (td.IsIce || Has(terrain, "Ice")) return Surface.Ice;
-            if (td.IsWater || td.takeSplashes) return Surface.Water;
+            var terrain = VehicleEnvironmentPhysics.GetTerrainClassInfo(td);
+            if (terrain.IsIce) return Surface.Ice;
+            if (terrain.IsWater || td.takeSplashes) return Surface.Water;
             if (map.snowGrid?.GetDepth(cell) >= 0.25f) return Surface.Snow;
-            if (Has(terrain, "Sand") || Has(terrain, "Dune")) return Surface.Sand;
-            if (Has(terrain, "Mud") || Has(terrain, "Marsh") || Has(terrain, "Swamp") || Has(terrain, "Bog")) return Surface.Mud;
+            if (terrain.IsSand) return Surface.Sand;
+            if (terrain.IsMudOrMarsh) return Surface.Mud;
+            if (terrain.IsMetalBase) return Surface.Metal;
+            if (terrain.IsWood) return Surface.Wood;
             if (td.takeFootprints) return Surface.Soil;
-            if (Has(terrain, "Metal") || Has(terrain, "Steel") || Has(terrain, "Hull")) return Surface.Metal;
-            if (Has(terrain, "Wood") || Has(terrain, "Plank") || Has(terrain, "Bridge")) return Surface.Wood;
             return Surface.Stone;
         }
 
@@ -233,8 +196,7 @@ namespace CH4AcKO3.ImmersionCore.Vfx
             IntVec3 cell = exact.ToIntVec3();
             if (!cell.InBounds(map) || !Find.CameraDriver.CurrentViewRect.ExpandedBy(3).Contains(cell) ||
                 map.fogGrid.IsFogged(cell) || !IsActive() || projectile.def?.projectile == null) return;
-            if (!Tiers.TryGetValue(projectile.def, out var tier))
-                Tiers[projectile.def] = tier = Classify(projectile.def);
+            var tier = Classify(projectile.def);
             if (tier == Tier.Fragment && !AcceptFragment(map.uniqueID, cell)) return;
 
             bool hasExplosion = projectile.def.projectile.explosionRadius >= 0.7f;

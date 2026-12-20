@@ -89,7 +89,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             float minR = Mathf.Max(0f, turret.MinRange);
             float maxRSq = maxR * maxR;
             float minRSq = minR * minR;
-            bool flyOverhead = turret.def?.projectile?.projectile?.flyOverhead ?? false;
+            bool flyOverhead = turret.ProjectileDef?.projectile?.flyOverhead ?? false;
 
             Thing bestTarget = null;
             float bestScore = float.MaxValue;
@@ -140,17 +140,9 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             {
                 return true;
             }
-            if (!string.IsNullOrEmpty(child.key) && child.key.IndexOf("coax", StringComparison.OrdinalIgnoreCase) >= 0)
-            {
-                return true;
-            }
-            if (child.def != null &&
-                ((!string.IsNullOrEmpty(child.def.defName) && child.def.defName.IndexOf("coax", StringComparison.OrdinalIgnoreCase) >= 0) ||
-                 (!string.IsNullOrEmpty(child.def.label) && (child.def.label.IndexOf("coax", StringComparison.OrdinalIgnoreCase) >= 0 || child.def.label.Contains("同轴")))))
-            {
-                return true;
-            }
-            return false;
+            // An attached turret can still rotate independently. Only use stable mount IDs as a fallback.
+            return child.key?.Contains("coax", StringComparison.OrdinalIgnoreCase) == true ||
+                child.def?.defName?.Contains("coax", StringComparison.OrdinalIgnoreCase) == true;
         }
 
         private static bool IsRestrictedAttachedChildTurret(VehicleTurret child)

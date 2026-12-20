@@ -212,7 +212,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                 return true;
             }
             // Allow manual / coaxial aiming when out of ammo as long as the turret isn't broken and the vehicle is crewed (or unmanned/autonomous)
-            if (!turret.HasAmmo)
+            if (!turret.HasAmmo && !VehicleCrewEffects.Blocked(turret))
             {
                 return (turret.vehicle.AllPawnsAboard != null && turret.vehicle.AllPawnsAboard.Count > 0) ||
                        turret.vehicle.handlers.NullOrEmpty();

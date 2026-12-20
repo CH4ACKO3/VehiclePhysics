@@ -110,6 +110,26 @@
   <VehiclePhysics_Hold>발사 후 유지: {0}틱</VehiclePhysics_Hold>
   <VehiclePhysics_AimLines>추가 조준 표시</VehiclePhysics_AimLines>
   <VehiclePhysics_AimHint>조준 중이거나 대상이 사격 범위를 벗어나면 점선을 표시합니다. 기본 사거리 표시는 유지됩니다.</VehiclePhysics_AimHint>
+  <VehiclePhysics_Hardcore>하드코어 모드</VehiclePhysics_Hardcore>
+  <VehiclePhysics_HardcoreHint>주행 물리, 압사, 장갑 및 승무원 효과를 켭니다. 두 모드에서 적 압사 피해와 충돌 시 차체 및 승무원이 받는 피해를 100%로 설정합니다. 각 항목은 개별 조정할 수 있습니다. 끄면 프리셋과 같은 값만 이전 설정으로 돌아갑니다.</VehiclePhysics_HardcoreHint>
+  <VehiclePhysics_CrewEffects>승무원 무력화 시 조작 제한</VehiclePhysics_CrewEffects>
+  <VehiclePhysics_CrewEffectsHint>쓰러짐, 기절, 실명 등으로 조작 가능한 인원이 부족하면 운전이나 담당 무기 조작이 중단됩니다. 회복하거나 교대하면 다시 조작할 수 있습니다.</VehiclePhysics_CrewEffectsHint>
+  <VehiclePhysics_CrewUnavailable>조작 불가 보직: {0}</VehiclePhysics_CrewUnavailable>
+  <VehiclePhysics_SpallHint>파편은 탄착 높이에 따라 신체 부위에 맞으며, 해당 부위의 방어구가 적용됩니다.</VehiclePhysics_SpallHint>
+  <VehiclePhysics_ArmorTab>장갑</VehiclePhysics_ArmorTab>
+  <VehiclePhysics_ArmorCrew>승무원 피격</VehiclePhysics_ArmorCrew>
+  <VehiclePhysics_CrewLayout>좌석별 피격 판정</VehiclePhysics_CrewLayout>
+  <VehiclePhysics_CrewLayoutHint>피격된 좌석의 승무원이 피해를 받습니다. 위치 정보가 없으면 좌석을 자동 배치합니다. 좌석을 구분할 수 없는 공용 구역에는 기존 판정을 적용합니다.</VehiclePhysics_CrewLayoutHint>
+  <VehiclePhysics_CrewEfficiency>부상에 따른 조작 효율 저하</VehiclePhysics_CrewEfficiency>
+  <VehiclePhysics_CrewEfficiencyHint>시력이나 조작 능력이 떨어지면 가속과 조준이 느려집니다. 재장전은 조작 능력에만 영향을 받습니다. 같은 역할에서는 상태가 좋은 승무원이 우선합니다.</VehiclePhysics_CrewEfficiencyHint>
+  <VehiclePhysics_Armor>차체 장갑</VehiclePhysics_Armor>
+  <VehiclePhysics_EffectiveArmor>입사각에 따른 유효 장갑 계산</VehiclePhysics_EffectiveArmor>
+  <VehiclePhysics_EffectiveArmorHint>비스듬히 맞으면 장갑을 통과하는 거리가 늘어납니다. 수직으로 맞으면 원래 두께를 적용합니다.</VehiclePhysics_EffectiveArmorHint>
+  <VehiclePhysics_ArmorRicochet>도탄 후에도 계속 비행</VehiclePhysics_ArmorRicochet>
+  <VehiclePhysics_ArmorNormalization>철갑탄 입사각 보정</VehiclePhysics_ArmorNormalization>
+  <VehiclePhysics_ArmorOvermatch>대구경 포탄의 얇은 장갑 도탄 방지</VehiclePhysics_ArmorOvermatch>
+  <VehiclePhysics_ArmorScreens>궤도와 공간 장갑 개별 판정</VehiclePhysics_ArmorScreens>
+  <VehiclePhysics_ArmorSpall>관통 시 내부 파편 발생</VehiclePhysics_ArmorSpall>
   <VehiclePhysics_Steering>조향과 단축키</VehiclePhysics_Steering>
   <VehiclePhysics_MultiplayerTab>멀티플레이</VehiclePhysics_MultiplayerTab>
   <VehiclePhysics_LocalDriving>로컬 운전 설정</VehiclePhysics_LocalDriving>

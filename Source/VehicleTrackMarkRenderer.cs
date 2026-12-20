@@ -97,7 +97,6 @@ namespace CH4AcKO3.VehicleTurretStabilizer
 
         private static readonly Dictionary<long, TrackChunk> ChunkMap = new(64);
         private static readonly List<TrackChunk> ChunkList = new(64);
-        private static readonly Dictionary<TerrainDef, bool> HardStoneOrPavedCache = new();
         private static readonly WakeMark[] WakeRing = new WakeMark[MaxWakeMarks];
 
         private static Color32[] subRectScratch = new Color32[4096];
@@ -224,50 +223,6 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             ChunkMap[key] = chunk;
             ChunkList.Add(chunk);
             return chunk;
-        }
-
-        private static bool IsHardStoneOrPavedBase(TerrainDef tDef)
-        {
-            if (tDef == null) return false;
-            if (HardStoneOrPavedCache.TryGetValue(tDef, out bool cached))
-            {
-                return cached;
-            }
-            string dn = tDef.defName ?? "";
-            bool hard = tDef.layerable ||
-                        dn.IndexOf("_Rough", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                        dn.IndexOf("_Smooth", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                        dn.IndexOf("Stone", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                        dn.IndexOf("Rock", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                        dn.IndexOf("Granite", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                        dn.IndexOf("Marble", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                        dn.IndexOf("Slate", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                        dn.IndexOf("Limestone", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                        dn.IndexOf("Sandstone", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                        dn.IndexOf("Basalt", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                        dn.IndexOf("Concrete", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                        dn.IndexOf("Paved", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                        dn.IndexOf("Asphalt", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                        dn.IndexOf("Tile", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                        dn.IndexOf("Metal", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                        dn.IndexOf("Bridge", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                        (tDef.fertility <= 0.01f &&
-                         dn.IndexOf("Sand", StringComparison.OrdinalIgnoreCase) < 0 &&
-                         dn.IndexOf("Mud", StringComparison.OrdinalIgnoreCase) < 0 &&
-                         dn.IndexOf("Marsh", StringComparison.OrdinalIgnoreCase) < 0 &&
-                         dn.IndexOf("Gravel", StringComparison.OrdinalIgnoreCase) < 0 &&
-                         dn.IndexOf("Ice", StringComparison.OrdinalIgnoreCase) < 0);
-            HardStoneOrPavedCache[tDef] = hard;
-            return hard;
-        }
-
-        private static bool IsAsphaltOrConcrete(TerrainDef tDef)
-        {
-            if (tDef == null) return false;
-            string dn = tDef.defName ?? "";
-            return dn.IndexOf("Asphalt", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                   dn.IndexOf("Concrete", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                   dn.IndexOf("Paved", StringComparison.OrdinalIgnoreCase) >= 0;
         }
 
         public static void TryEmitVehicleMarks(
@@ -584,10 +539,10 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             IntVec3 cell = new IntVec3(cellX, 0, cellZ);
             TerrainDef tDef = map.terrainGrid.TerrainAt(cell);
 
-            if (tDef != null && tDef.IsWater)
+            var terrain = VehicleEnvironmentPhysics.GetTerrainClassInfo(tDef);
+            if (terrain.IsWater)
             {
-                string wdn = tDef.defName ?? "";
-                bool isDeep = wdn.IndexOf("Deep", StringComparison.OrdinalIgnoreCase) >= 0;
+                bool isDeep = terrain.IsDeepWater;
                 float shoreDist = isDeep ? 99f : EstimateDistanceToDryShore(map, new Vector2(cellX + 0.5f, cellZ + 0.5f), maxRadiusCells: 4);
                 if (!isDeep && shoreDist <= 3.1f)
                 {
@@ -614,7 +569,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                 return;
             }
 
-            if (IsHardStoneOrPavedBase(tDef))
+            if (terrain.IsHardStoneBase)
             {
                 outSurf.IsHardSurface = true;
                 if (isTracked)
@@ -626,7 +581,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                 }
                 else if (isDrifting)
                 {
-                    if (IsAsphaltOrConcrete(tDef))
+                    if (terrain.IsRoad)
                     {
                         outSurf.MaxDepthNorm = 0.24f;
                         outSurf.R = 66;
@@ -648,9 +603,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                 return;
             }
 
-            string dn = tDef?.defName ?? "";
-            if (dn.IndexOf("Sand", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                dn.IndexOf("Dune", StringComparison.OrdinalIgnoreCase) >= 0)
+            if (terrain.IsSand)
             {
                 outSurf.MaxDepthNorm = isDrifting ? 0.78f : 0.62f;
                 outSurf.R = 78;
@@ -659,10 +612,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                 return;
             }
 
-            if ((tDef != null && tDef.pathCost >= 10) ||
-                dn.IndexOf("Mud", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                dn.IndexOf("Marsh", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                dn.IndexOf("Bog", StringComparison.OrdinalIgnoreCase) >= 0)
+            if (terrain.IsMudOrMarsh || (tDef != null && tDef.pathCost >= 10))
             {
                 outSurf.MaxDepthNorm = isDrifting ? 0.94f : 0.84f;
                 outSurf.R = 30;
@@ -689,9 +639,8 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                 return;
             }
 
-            string wdn = tDef.defName ?? "";
-            bool isDeep = wdn.IndexOf("Deep", StringComparison.OrdinalIgnoreCase) >= 0;
-            bool isMoving = wdn.IndexOf("Moving", StringComparison.OrdinalIgnoreCase) >= 0;
+            bool isDeep = VehicleEnvironmentPhysics.GetTerrainClassInfo(tDef).IsDeepWater;
+            bool isMoving = tDef.IsRiver;
 
             ref WakeMark m = ref WakeRing[wakeWriteIndex];
             if (!m.Active) activeWakeCount++;

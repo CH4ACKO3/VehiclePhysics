@@ -110,6 +110,26 @@
   <VehiclePhysics_Hold>Hold after firing: {0} ticks</VehiclePhysics_Hold>
   <VehiclePhysics_AimLines>Show additional aim indicators</VehiclePhysics_AimLines>
   <VehiclePhysics_AimHint>Show dashed lines while aiming or when a target leaves the firing arc. The original range guides remain visible.</VehiclePhysics_AimHint>
+  <VehiclePhysics_Hardcore>Hardcore mode</VehiclePhysics_Hardcore>
+  <VehiclePhysics_HardcoreHint>Enables driving physics, runovers, armor and crew effects. Sets enemy runover damage and collision damage to the hull and crew to 100% in both modes. You can adjust each setting. Turning this off restores only values that still match the preset.</VehiclePhysics_HardcoreHint>
+  <VehiclePhysics_CrewEffects>Disable controls when crew are incapacitated</VehiclePhysics_CrewEffects>
+  <VehiclePhysics_CrewEffectsHint>Driving or a weapon stops working if too few operators remain fit. Downed, stunned or blind crew cannot operate their stations. Recovery or a replacement restores control.</VehiclePhysics_CrewEffectsHint>
+  <VehiclePhysics_CrewUnavailable>Unavailable stations: {0}</VehiclePhysics_CrewUnavailable>
+  <VehiclePhysics_SpallHint>Fragments use the impact height. Protection depends on the body part hit and the armor covering it.</VehiclePhysics_SpallHint>
+  <VehiclePhysics_ArmorTab>Armor</VehiclePhysics_ArmorTab>
+  <VehiclePhysics_ArmorCrew>Crew hits</VehiclePhysics_ArmorCrew>
+  <VehiclePhysics_CrewLayout>Seat-specific crew hits</VehiclePhysics_CrewLayout>
+  <VehiclePhysics_CrewLayoutHint>Hits affect the occupant of the struck seat. Seats are assigned automatically if the vehicle has no layout. Shared zones without distinct seats use the original hit rules.</VehiclePhysics_CrewLayoutHint>
+  <VehiclePhysics_CrewEfficiency>Injuries affect crew efficiency</VehiclePhysics_CrewEfficiency>
+  <VehiclePhysics_CrewEfficiencyHint>Poor sight or manipulation slows acceleration and aiming. Reloading depends on manipulation alone. The fittest available crew operate each station.</VehiclePhysics_CrewEfficiencyHint>
+  <VehiclePhysics_Armor>Hull armor</VehiclePhysics_Armor>
+  <VehiclePhysics_EffectiveArmor>Angle-dependent effective armor</VehiclePhysics_EffectiveArmor>
+  <VehiclePhysics_EffectiveArmorHint>Oblique hits travel through more armor. A square hit uses the plate’s nominal thickness.</VehiclePhysics_EffectiveArmorHint>
+  <VehiclePhysics_ArmorRicochet>Ricochets continue in flight</VehiclePhysics_ArmorRicochet>
+  <VehiclePhysics_ArmorNormalization>Shell normalization</VehiclePhysics_ArmorNormalization>
+  <VehiclePhysics_ArmorOvermatch>Caliber overmatch</VehiclePhysics_ArmorOvermatch>
+  <VehiclePhysics_ArmorScreens>Tracks and spaced armor</VehiclePhysics_ArmorScreens>
+  <VehiclePhysics_ArmorSpall>Internal spalling after penetration</VehiclePhysics_ArmorSpall>
   <VehiclePhysics_Steering>Steering and shortcuts</VehiclePhysics_Steering>
   <VehiclePhysics_MultiplayerTab>Multiplayer</VehiclePhysics_MultiplayerTab>
   <VehiclePhysics_LocalDriving>Local driving</VehiclePhysics_LocalDriving>

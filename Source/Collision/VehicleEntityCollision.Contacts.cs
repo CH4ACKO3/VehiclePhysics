@@ -30,7 +30,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             blockedByHostile = false;
             blockedByProtected = false;
 
-            if (!SmoothVehicleMod.Settings.enableEntityCollisionPhysics || !VehicleMod.settings.main.runOverPawns || vehicle?.Map == null)
+            if (!SmoothVehicleMod.Settings.EntityCollisionActive || !VehicleMod.settings.main.runOverPawns || vehicle?.Map == null)
             {
                 return false;
             }

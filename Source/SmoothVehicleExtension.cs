@@ -19,6 +19,9 @@ namespace CH4AcKO3.VehicleTurretStabilizer
     /// </summary>
     public class SmoothVehicleExtension : DefModExtension
     {
+        /// <summary>Clearance between side screens and the hull in mm. Omit for unknown spacing.</summary>
+        public float sideScreenGapMm;
+
         /// <summary>Optional render mode override for this VehicleDef.</summary>
         public HullRenderMode? renderMode;
 

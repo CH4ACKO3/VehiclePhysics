@@ -60,6 +60,53 @@ namespace CH4AcKO3.VehicleTurretStabilizer
         }
     }
 
+    // Prefer the actual stuff. Fixed-material defs can instead describe their composition in costs.
+    internal static class VehicleMaterials
+    {
+        private static readonly Dictionary<ThingDef, StuffCategoryDef> Materials = new();
+
+        internal static StuffCategoryDef Of(Thing thing) => Of(thing?.Stuff ?? thing?.def);
+
+        internal static StuffCategoryDef Of(ThingDef def)
+        {
+            if (def == null) return null;
+            if (!Materials.TryGetValue(def, out var material))
+            {
+                material = Raw(def) ?? (def.building?.isNaturalRock == true ? StuffCategoryDefOf.Stony : Dominant(def.costList));
+                Materials.Add(def, material);
+            }
+            return material;
+        }
+
+        private static StuffCategoryDef Raw(ThingDef def)
+        {
+            var categories = def?.stuffProps?.categories;
+            if (categories == null || categories.Count == 0) return null;
+            if (categories.Contains(StuffCategoryDefOf.Metallic)) return StuffCategoryDefOf.Metallic;
+            if (categories.Contains(StuffCategoryDefOf.Woody)) return StuffCategoryDefOf.Woody;
+            if (categories.Contains(StuffCategoryDefOf.Stony)) return StuffCategoryDefOf.Stony;
+            return categories[0];
+        }
+
+        internal static StuffCategoryDef Dominant(List<ThingDefCountClass> costs)
+        {
+            if (costs == null) return null;
+            int metal = 0, stone = 0, wood = 0, total = 0;
+            foreach (var cost in costs)
+            {
+                var category = Raw(cost?.thingDef);
+                if (category == null) continue;
+                total += cost.count;
+                if (category == StuffCategoryDefOf.Metallic) metal += cost.count;
+                else if (category == StuffCategoryDefOf.Woody) wood += cost.count;
+                else if (category == StuffCategoryDefOf.Stony) stone += cost.count;
+            }
+            if (metal > total / 2) return StuffCategoryDefOf.Metallic;
+            if (wood > total / 2) return StuffCategoryDefOf.Woody;
+            return stone > total / 2 ? StuffCategoryDefOf.Stony : null;
+        }
+    }
+
     /// <summary>
     /// Physical environmental interactions for land tracked and wheeled vehicles:
     /// 1) Roof collapse adaptation (armor-mitigated thin roof damage + boulder crush &amp; anti-clip rubble for thick mountain roofs).
@@ -77,98 +124,38 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             ScratchItems.Clear();
         }
 
-        private readonly struct TerrainClassInfo
+        internal readonly struct TerrainClassInfo
         {
-            public readonly bool IsWater;
-            public readonly bool IsDeepWater;
-            public readonly bool IsMudOrMarsh;
-            public readonly bool IsIce;
-            public readonly bool IsSand;
-            public readonly bool IsPavedBase;
-            public readonly bool IsHardStoneBase;
-            public readonly bool IsMetalBase;
+            public readonly bool IsWater, IsDeepWater, IsMudOrMarsh, IsIce, IsSand;
+            public readonly bool IsPavedBase, IsHardStoneBase, IsMetalBase, IsWood, IsRoad, IsDrySoil;
 
             public TerrainClassInfo(TerrainDef t)
             {
+                string name = t.defName ?? "";
+                bool Has(string token) => name.Contains(token, StringComparison.OrdinalIgnoreCase);
                 IsWater = t.IsWater;
                 IsDeepWater = IsWater && t.passability == Traversability.Impassable;
-                string dn = t.defName ?? "";
-                IsMudOrMarsh = dn.IndexOf("Mud", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                               dn.IndexOf("Marsh", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                               dn.IndexOf("Swamp", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                               dn.IndexOf("Mossy", StringComparison.OrdinalIgnoreCase) >= 0;
-                IsIce = dn.IndexOf("Ice", StringComparison.OrdinalIgnoreCase) >= 0;
-                IsSand = dn.IndexOf("Sand", StringComparison.OrdinalIgnoreCase) >= 0 &&
-                         dn.IndexOf("Sandstone", StringComparison.OrdinalIgnoreCase) < 0;
+                bool built = t.IsFloor || t.IsRoad || t.IsRock || t.IsSubstructure || t.bridge || t.IsCarpet;
+                IsIce = t.IsIce || (!built && !IsWater && !t.IsSoil && name.EndsWith("Ice", StringComparison.OrdinalIgnoreCase));
+                IsMudOrMarsh = t.HasTag("Mud") || t.HasTag("WaterMarshy") ||
+                    (!built && !IsIce && (Has("Mud") || Has("Marsh") || Has("Swamp") || Has("Bog") || Has("Mossy")));
+                IsSand = t.HasTag("Sand") || (!built && !IsIce && !IsWater && !IsMudOrMarsh &&
+                    (Has("Dune") || (Has("Sand") && !Has("Sandstone"))));
+                IsDrySoil = t.IsSoil && t.takeFootprints && t.fertility >= 1f && !IsMudOrMarsh;
+                if (IsWater || IsMudOrMarsh || IsIce || IsSand) return;
 
-                bool excludedFromMetal =
-                    dn.IndexOf("Concrete", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                    dn.IndexOf("Paved", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                    dn.IndexOf("Asphalt", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                    dn.IndexOf("Carpet", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                    dn.IndexOf("Wood", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                    dn.IndexOf("Straw", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                    dn.IndexOf("Hay", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                    dn.IndexOf("Stone", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                    dn.IndexOf("Flagstone", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                    dn.IndexOf("Brick", StringComparison.OrdinalIgnoreCase) >= 0;
-
-                bool nameMetal = !excludedFromMetal &&
-                    (dn.IndexOf("Metal", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                     dn.IndexOf("Steel", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                     dn.IndexOf("Plasteel", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                     dn.IndexOf("Sterile", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                     dn.IndexOf("SilverTile", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                     dn.IndexOf("GoldTile", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                     dn.IndexOf("Uranium", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                     dn.IndexOf("Iron", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                     dn.IndexOf("Alloy", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                     dn.IndexOf("Grate", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                     dn.IndexOf("Hull", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                     dn.IndexOf("Plate", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                     dn.IndexOf("Bioferrite", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                     dn.IndexOf("Substructure", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                     dn.IndexOf("Mechanoid", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                     dn.IndexOf("Titanium", StringComparison.OrdinalIgnoreCase) >= 0);
-
-                bool costMetal = false;
-                if (!nameMetal && !excludedFromMetal && t.costList != null && t.costList.Count > 0)
-                {
-                    bool allMetal = true;
-                    for (int i = 0; i < t.costList.Count; i++)
-                    {
-                        ThingDef td = t.costList[i]?.thingDef;
-                        if (td?.stuffProps?.categories == null || !td.stuffProps.categories.Contains(StuffCategoryDefOf.Metallic))
-                        {
-                            allMetal = false;
-                            break;
-                        }
-                    }
-                    costMetal = allMetal;
-                }
-
-                IsMetalBase = !IsWater && !IsMudOrMarsh && !IsIce && !IsSand && (nameMetal || costMetal);
-
-                IsPavedBase = !IsWater && !IsMudOrMarsh && !IsIce && !IsSand &&
-                              (IsMetalBase || t.pathCost <= 1 || t.layerable ||
-                               dn.IndexOf("Concrete", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                               dn.IndexOf("Paved", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                               dn.IndexOf("Asphalt", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                               dn.IndexOf("Tile", StringComparison.OrdinalIgnoreCase) >= 0);
-                IsHardStoneBase = IsPavedBase || IsMetalBase ||
-                                  (!IsWater && !IsMudOrMarsh && !IsIce && !IsSand &&
-                                   (dn.IndexOf("_Rough", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                                    dn.IndexOf("_Smooth", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                                    dn.IndexOf("Stone", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                                    dn.IndexOf("Rock", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                                    dn.IndexOf("Granite", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                                    dn.IndexOf("Marble", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                                    dn.IndexOf("Slate", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                                    dn.IndexOf("Limestone", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                                    dn.IndexOf("Sandstone", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                                    dn.IndexOf("Basalt", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                                    dn.IndexOf("Bridge", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                                    (t.fertility <= 0.01f && dn.IndexOf("Gravel", StringComparison.OrdinalIgnoreCase) < 0)));
+                // Some paved surfaces use steel as a construction cost, not a finish.
+                IsRoad = t.IsRoad || Has("Asphalt") || Has("Concrete") || Has("Paved");
+                var material = VehicleMaterials.Dominant(t.costList);
+                if (material == null) BurnedMaterials.TryGetValue(t, out material);
+                IsWood = material == StuffCategoryDefOf.Woody || (material == null && (Has("Wood") || Has("Plank")));
+                IsMetalBase = !IsWood && !t.IsRock && !t.IsCarpet &&
+                    (t.IsSubstructure || (t.preventCraters && t.spaceEdgeGraphicData != null && !t.IsSoil && !t.IsFloor) ||
+                     t.HasTag("Metal") || (material == StuffCategoryDefOf.Metallic && !IsRoad) ||
+                     (material == null && (Has("Metal") || Has("Steel") || Has("Hull"))));
+                IsPavedBase = !t.IsSoil && (IsMetalBase || IsRoad || t.layerable || t.pathCost <= 1);
+                IsHardStoneBase = IsPavedBase || t.IsRock || t.bridge || (t.IsFloor && !t.takeFootprints) ||
+                    (!t.takeFootprints && !t.IsSoil && t.fertility <= 0.01f);
             }
         }
 
@@ -176,8 +163,19 @@ namespace CH4AcKO3.VehicleTurretStabilizer
         private static readonly bool HasCombatExtended =
             AccessTools.TypeByName("CombatExtended.CE_Utility") != null;
 
-        private static TerrainClassInfo GetTerrainClassInfo(TerrainDef t)
+        private static readonly Dictionary<TerrainDef, StuffCategoryDef> BurnedMaterials = new();
+
+        internal static TerrainClassInfo GetTerrainClassInfo(TerrainDef t)
         {
+            if (t == null) return default;
+            if (TerrainClassCache.Count == 0)
+                foreach (var floor in DefDatabase<TerrainDef>.AllDefsListForReading)
+                    if (floor.burnedDef != null && VehicleMaterials.Dominant(floor.costList) is { } material)
+                    {
+                        if (BurnedMaterials.TryGetValue(floor.burnedDef, out var prior) && prior != material)
+                            material = null;
+                        BurnedMaterials[floor.burnedDef] = material;
+                    }
             if (!TerrainClassCache.TryGetValue(t, out TerrainClassInfo info))
             {
                 info = new TerrainClassInfo(t);
@@ -385,7 +383,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                     : new TerrainPhysicsSample(0.78f, 0.55f * wetIceGrip, 0.92f, false, false, TerrainSurfaceKind.Ice, snowDepth, rainRate);
             }
 
-            float drySoil = (t.defName == "Soil" || t.defName == "SoilRich") && surfKind == TerrainSurfaceKind.Normal
+            float drySoil = tc.IsDrySoil && surfKind == TerrainSurfaceKind.Normal
                 ? (1f - Mathf.InverseLerp(0f, 0.35f, rainRate)) * (1f - Mathf.InverseLerp(0f, 0.15f, snowDepth))
                 : 0f;
 
@@ -989,21 +987,8 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             if (def != null)
             {
                 if (def.IsMetal) return 0.38f;
-                var cats = def.thingCategories;
-                if (cats != null)
-                {
-                    for (int i = 0; i < cats.Count; i++)
-                    {
-                        if (cats[i] == ThingCategoryDefOf.StoneBlocks)
-                        {
-                            return 0.42f;
-                        }
-                    }
-                }
-                if (def.defName == "Uranium" || def.defName == "Plasteel" || def.defName == "Jade")
-                {
-                    return 0.35f;
-                }
+                if (def.thingCategories?.Contains(ThingCategoryDefOf.StoneBlocks) == true) return 0.42f;
+                if (def.stuffProps?.categories?.Contains(StuffCategoryDefOf.Stony) == true) return 0.35f;
             }
 
             if (item.Stuff != null && item.Stuff.IsMetal)

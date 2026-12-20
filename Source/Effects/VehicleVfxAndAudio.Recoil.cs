@@ -10,7 +10,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
         // ==================== 1. TURRET FIRING RECOIL & MUZZLE BLAST DUST ====================
 
         /// <summary>
-        /// Computes calibrated weapon recoil impulse (cached per projectile ThingDef, zero per-shot reflection)
+        /// Computes calibrated weapon recoil impulse (cached per projectile, ammo and turret, zero per-shot reflection)
         /// and applies both real hull momentum kick + suspension rock + directional muzzle blast ground dust.
         /// </summary>
         public static void OnTurretFired(VehicleTurret turret)
@@ -161,22 +161,11 @@ namespace CH4AcKO3.VehicleTurretStabilizer
 
             ThingDef projDef = turret.ProjectileDef;
             ThingDef ammoDef = turret.loadedAmmo;
-            ThingDef cacheKey = projDef ?? ammoDef;
-            float baseImpulse = 0f;
-
-            if (cacheKey != null)
+            var key = (projDef, ammoDef, turret.def);
+            if (!ProjectileImpulseCache.TryGetValue(key, out float baseImpulse))
             {
-                if (!ProjectileImpulseCache.TryGetValue(cacheKey, out baseImpulse))
-                {
-                    baseImpulse = ComputeCaliberMomentumImpulseUncached(projDef, ammoDef, turret.def);
-                    ProjectileImpulseCache[cacheKey] = baseImpulse;
-                }
-            }
-            else
-            {
-                // Even if ProjectileDef & loadedAmmo are null, check turretDef name for caliber or MG keywords
-                // BEFORE falling back to reloadTimer (an MG belt reloadTimer of 4-6s is NOT a cannon!).
-                baseImpulse = ComputeCaliberMomentumImpulseUncached(null, null, turret.def);
+                baseImpulse = ComputeCaliberMomentumImpulseUncached(projDef, ammoDef, turret.def);
+                ProjectileImpulseCache[key] = baseImpulse;
             }
 
             // Rapid burst autocannons & MGs have damped per-round impulse vs single-shot heavy cannons
@@ -191,32 +180,13 @@ namespace CH4AcKO3.VehicleTurretStabilizer
 
         private static float ComputeCaliberMomentumImpulseUncached(ThingDef projDef, ThingDef ammoDef, VehicleTurretDef turretDef)
         {
-            string ammoText = ((projDef?.defName ?? "") + " " + (ammoDef?.defName ?? "") + " " +
-                               (projDef?.label ?? "") + " " + (ammoDef?.label ?? "")).ToLowerInvariant();
-            string turretText = ((turretDef?.defName ?? "") + " " + (turretDef?.label ?? "")).ToLowerInvariant();
-            string combinedText = ammoText + " " + turretText;
+            bool isRecoillessOrMissile = VehicleAmmunition.IsRocket(projDef) || VehicleAmmunition.IsRocket(ammoDef) ||
+                VehicleAmmunition.IsRocket(turretDef) || turretDef?.defName?.Contains("recoilless", System.StringComparison.OrdinalIgnoreCase) == true;
 
-            // Recoilless / guided missiles / rockets vent exhaust rearward -> minimal recoil impulse!
-            bool isRecoillessOrMissile =
-                combinedText.Contains("missile") ||
-                combinedText.Contains("atgm") ||
-                combinedText.Contains("rocket") ||
-                combinedText.Contains("rpg") ||
-                combinedText.Contains("atgm_tow") ||
-                combinedText.Contains("tow_") ||
-                combinedText.Contains("_tow") ||
-                combinedText.Contains("bgm-71") ||
-                combinedText.Contains("bgm71") ||
-                combinedText.Contains("kornet") ||
-                combinedText.Contains("javelin") ||
-                combinedText.Contains("recoilless");
+            float caliberMm = VehicleAmmunition.Bore(projDef);
+            if (caliberMm <= 0f) caliberMm = VehicleAmmunition.Bore(ammoDef);
+            if (caliberMm <= 0f && projDef?.projectile == null) caliberMm = VehicleAmmunition.Bore(turretDef);
 
-            // Parse caliber from actual projectile/ammo FIRST so a coax MG named "T90M_125mm_Coax" never inherits 125mm!
-            float caliberMm = ParseCaliberMm(ammoText);
-            if (caliberMm <= 0f)
-            {
-                caliberMm = ParseCaliberMm(turretText);
-            }
             float speed = projDef?.projectile != null ? Mathf.Max(15f, projDef.projectile.speed) : 85f;
             float velFactor = Mathf.Clamp(speed / 105f, 0.45f, 1.45f);
 
@@ -235,35 +205,6 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                 return Mathf.Clamp(raw, 0.004f, 10.5f);
             }
 
-            // Small-arms / support MG keyword detection when no caliber number appears in defName/label
-            bool isSmallArmsMg =
-                combinedText.Contains("machinegun") ||
-                combinedText.Contains("machine_gun") ||
-                combinedText.Contains("coax") ||
-                combinedText.Contains("support") ||
-                combinedText.Contains("besa") ||
-                combinedText.Contains("browning") ||
-                combinedText.Contains("pkt") ||
-                combinedText.Contains("pkm") ||
-                combinedText.Contains("m240") ||
-                combinedText.Contains("mg34") ||
-                combinedText.Contains("mg42") ||
-                combinedText.Contains("mg3") ||
-                combinedText.Contains("_mg") ||
-                combinedText.Contains("mg_") ||
-                combinedText.Contains("lmg") ||
-                combinedText.Contains("mmg") ||
-                combinedText.Contains("hmg") ||
-                combinedText.Contains("minigun") ||
-                combinedText.Contains("rifle") ||
-                combinedText.Contains("smg") ||
-                combinedText.Contains("pistol");
-            if (isSmallArmsMg)
-            {
-                bool isHeavyMg = combinedText.Contains("hmg") || combinedText.Contains("heavy") || combinedText.Contains("dshk") || combinedText.Contains("m2hb") || combinedText.Contains("nsvt") || combinedText.Contains("kord") || combinedText.Contains("kpvt");
-                return isHeavyMg ? 0.042f : 0.011f;
-            }
-
             // Fallback when caliber is not stated in defName/label: estimate from damage, blast radius & CE penetration
             if (projDef?.projectile == null)
             {
@@ -272,7 +213,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                     : 0.25f;
             }
             float dmg = projDef.projectile.GetDamageAmount((Thing)null);
-            float expRad = projDef.projectile.explosionRadius;
+            float expRad = VehicleAmmunition.BlastRadius(projDef.projectile);
             bool looksLikeSmallArms = dmg <= 26f && expRad < 0.4f;
             float cePenBonus = 0f;
             if (!looksLikeSmallArms)
@@ -298,110 +239,6 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                 fallback *= 0.20f;
             }
             return Mathf.Clamp(fallback, 0.006f, 9.5f);
-        }
-
-        internal static float ParseCaliberMm(string s)
-        {
-            if (string.IsNullOrEmpty(s)) return 0f;
-            s = s.ToLowerInvariant();
-
-            int len = s.Length;
-
-            // PASS 1 (Highest priority): "<bore>x<case>" cartridge notation (e.g. "75x350mmR" -> 75mm, "7.92x57mm" -> 7.92mm, "30x165mm" -> 30mm).
-            // Use case length to disambiguate decimal-less CE tank shells ("762x385", "762x539" -> 76.2mm) from small arms ("762x54", "556x45", "75x54", "57x28").
-            float bestBore = 0f;
-            for (int i = 0; i < len; i++)
-            {
-                if (s[i] < '0' || s[i] > '9') continue;
-                int start = i;
-                bool hasDot = false;
-                while (i < len && ((s[i] >= '0' && s[i] <= '9') || (!hasDot && s[i] == '.')))
-                {
-                    if (s[i] == '.') hasDot = true;
-                    i++;
-                }
-                bool isCartridgeX = i + 1 < len && s[i] == 'x' && s[i + 1] >= '0' && s[i + 1] <= '9';
-                if (!isCartridgeX) continue;
-
-                string numStr = s.Substring(start, i - start);
-                if (!float.TryParse(numStr, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float val))
-                {
-                    continue;
-                }
-
-                int caseStart = i + 1;
-                int caseEnd = caseStart;
-                bool caseDot = false;
-                while (caseEnd < len && ((s[caseEnd] >= '0' && s[caseEnd] <= '9') || (!caseDot && s[caseEnd] == '.')))
-                {
-                    if (s[caseEnd] == '.') caseDot = true;
-                    caseEnd++;
-                }
-                float caseLen = 0f;
-                if (caseEnd > caseStart)
-                {
-                    float.TryParse(s.Substring(caseStart, caseEnd - caseStart), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out caseLen);
-                }
-
-                if (!hasDot && val >= 400f && val <= 999f)
-                {
-                    val *= caseLen >= 150f ? 0.1f : 0.01f;
-                }
-                else if (!hasDot && (val == 127f || val == 145f) && caseLen < 250f)
-                {
-                    val *= 0.1f;
-                }
-                else if (!hasDot && val >= 50f && val <= 89f && caseLen > 0f && caseLen < 80f)
-                {
-                    val *= 0.1f;
-                }
-
-                if (val >= 4f && val <= 460f && val > bestBore)
-                {
-                    bestBore = val;
-                }
-            }
-            if (bestBore > 0f)
-            {
-                return bestBore;
-            }
-
-            // Common named cartridges without explicit "<bore>x<case>" notation
-            if (s.Contains("50bmg") || s.Contains("50cal")) return 12.7f;
-            if (s.Contains("8mmmauser")) return 7.92f;
-            if (s.Contains("303british") || s.Contains(".303") || s.Contains("_303")) return 7.70f;
-            if (s.Contains("308win") || s.Contains("3006") || s.Contains("30-06") || s.Contains("30carbine") || s.Contains("30cal")) return 7.62f;
-            if (s.Contains("223rem")) return 5.56f;
-            if (s.Contains("9mm") || s.Contains("45acp")) return 9.0f;
-            if (s.Contains("12gauge")) return 18.5f;
-
-            // PASS 2: Standalone "<number>mm" (ignoring any "<case>mm" immediately preceded by 'x')
-            float bestMm = 0f;
-            for (int i = 0; i < len; i++)
-            {
-                if (s[i] < '0' || s[i] > '9') continue;
-                int start = i;
-                if (start > 0 && s[start - 1] == 'x') continue;
-                bool hasDot = false;
-                while (i < len && ((s[i] >= '0' && s[i] <= '9') || (!hasDot && s[i] == '.')))
-                {
-                    if (s[i] == '.') hasDot = true;
-                    i++;
-                }
-                bool isMm = i + 1 < len && s[i] == 'm' && s[i + 1] == 'm';
-                if (!isMm) continue;
-
-                string numStr = s.Substring(start, i - start);
-                if (!float.TryParse(numStr, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float val))
-                {
-                    continue;
-                }
-                if (val >= 4f && val <= 460f && val > bestMm)
-                {
-                    bestMm = val;
-                }
-            }
-            return bestMm;
         }
     }
 }

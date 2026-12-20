@@ -1,1 +1,1 @@
-v1.1.0 Added multiplayer co-op and PvP with direct driving, right-click orders and local prediction. Vehicles brake when driver input stops. Crew recover their previous draft status on exit. Improved VTOL and VMF compatibility, reduced overhead on maps without vehicles and refactored driving and collision logic.
+v1.2.0 Added optional angled armor, ricochets and crew injuries from internal fragments. Wounded crew can slow driving, aiming and reloading. Hardcore mode turns these settings on together. Improved ammunition and vehicle part detection.

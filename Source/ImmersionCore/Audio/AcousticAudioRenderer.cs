@@ -782,15 +782,16 @@ namespace CH4AcKO3.ImmersionCore.Audio
             float caliberMm = 0f;
             if (projDef != null)
             {
-                caliberMm = VehicleVfxAndAudio.ParseCaliberMm((projDef.defName ?? "") + " " + (projDef.label ?? ""));
+                caliberMm = VehicleAmmunition.Bore(projDef);
             }
             if (caliberMm <= 0f && !string.IsNullOrEmpty(ammoSetName))
             {
-                caliberMm = VehicleVfxAndAudio.ParseCaliberMm(ammoSetName);
+                caliberMm = VehicleAmmunition.Parse(ammoSetName, identifier: true);
             }
             if (caliberMm <= 0f && (!string.IsNullOrEmpty(weaponDefName) || !string.IsNullOrEmpty(weaponLabel)))
             {
-                caliberMm = VehicleVfxAndAudio.ParseCaliberMm((weaponDefName ?? "") + " " + (weaponLabel ?? ""));
+                caliberMm = VehicleAmmunition.Parse(weaponLabel);
+                if (caliberMm <= 0f) caliberMm = VehicleAmmunition.Parse(weaponDefName, identifier: true);
             }
 
             ProjectileProperties props = projDef?.projectile;
@@ -798,7 +799,7 @@ namespace CH4AcKO3.ImmersionCore.Audio
             {
                 bool isCe = props.GetType().Name == "ProjectilePropertiesCE";
                 float dmg = SafeGetDamageAmount(props);
-                float expRad = props.explosionRadius;
+                float expRad = VehicleAmmunition.BlastRadius(props);
                 float sharpPen = ReadCeSharpPen(props);
                 float vanillaAp = isCe ? 0f : SafeGetArmorPenetration(props);
 
@@ -818,7 +819,7 @@ namespace CH4AcKO3.ImmersionCore.Audio
             }
 
             float power01 = Mathf.Clamp01(Mathf.Log(Mathf.Max(5.5f, caliberMm) / 5.5f) / Mathf.Log(125f / 5.5f));
-            if (props != null && (props.explosionRadius >= 1.8f || props.flyOverhead))
+            if (props != null && (VehicleAmmunition.BlastRadius(props) >= 1.8f || props.flyOverhead))
             {
                 power01 = Mathf.Max(power01, 0.88f);
             }
@@ -951,7 +952,7 @@ namespace CH4AcKO3.ImmersionCore.Audio
                         flags |= 4;
                         if (power01 <= 0f)
                         {
-                            float cal = VehicleVfxAndAudio.ParseCaliberMm(dn);
+                            float cal = VehicleAmmunition.Parse(dn, identifier: true);
                             if (cal > 0f)
                             {
                                 power01 = Mathf.Clamp01(Mathf.Log(Mathf.Max(5.5f, cal) / 5.5f) / Mathf.Log(125f / 5.5f));

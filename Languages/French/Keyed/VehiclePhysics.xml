@@ -110,6 +110,26 @@
   <VehiclePhysics_Hold>Maintien après le tir : {0} ticks</VehiclePhysics_Hold>
   <VehiclePhysics_AimLines>Repères de visée supplémentaires</VehiclePhysics_AimLines>
   <VehiclePhysics_AimHint>Affiche des pointillés pendant la visée ou hors du secteur de tir. Les repères d’origine restent visibles.</VehiclePhysics_AimHint>
+  <VehiclePhysics_Hardcore>Mode hardcore</VehiclePhysics_Hardcore>
+  <VehiclePhysics_HardcoreHint>Active la physique de conduite, l’écrasement, le blindage et les effets sur l’équipage. Les dégâts d’écrasement aux ennemis et de collision à la caisse et à l’équipage passent à 100 % dans les deux modes. Chaque option reste réglable. À la désactivation, seules les valeurs encore identiques au préréglage sont rétablies.</VehiclePhysics_HardcoreHint>
+  <VehiclePhysics_CrewEffects>Bloquer les commandes si l’équipage est hors de combat</VehiclePhysics_CrewEffects>
+  <VehiclePhysics_CrewEffectsHint>Si trop peu de membres peuvent agir après une chute, un étourdissement ou une perte de la vue, la conduite ou les armes concernées sont bloquées jusqu’au rétablissement ou au remplacement de l’équipage.</VehiclePhysics_CrewEffectsHint>
+  <VehiclePhysics_CrewUnavailable>Postes indisponibles : {0}</VehiclePhysics_CrewUnavailable>
+  <VehiclePhysics_SpallHint>La hauteur de l’impact détermine la zone touchée par les éclats. L’armure portée à cet endroit protège le membre d’équipage.</VehiclePhysics_SpallHint>
+  <VehiclePhysics_ArmorTab>Blindage</VehiclePhysics_ArmorTab>
+  <VehiclePhysics_ArmorCrew>Équipage</VehiclePhysics_ArmorCrew>
+  <VehiclePhysics_CrewLayout>Impacts par siège</VehiclePhysics_CrewLayout>
+  <VehiclePhysics_CrewLayoutHint>Les coups touchent l’occupant du siège atteint. Les sièges sont placés automatiquement si le véhicule ne précise aucune position. Les zones communes sans sièges distincts gardent les règles d’origine.</VehiclePhysics_CrewLayoutHint>
+  <VehiclePhysics_CrewEfficiency>Effet des blessures sur l’efficacité</VehiclePhysics_CrewEfficiency>
+  <VehiclePhysics_CrewEfficiencyHint>Une vue ou une manipulation réduite ralentit l’accélération et la visée. Seule la manipulation influe sur le rechargement. Les équipiers les plus aptes occupent chaque poste.</VehiclePhysics_CrewEfficiencyHint>
+  <VehiclePhysics_Armor>Blindage de caisse</VehiclePhysics_Armor>
+  <VehiclePhysics_EffectiveArmor>Blindage effectif selon l’angle d’impact</VehiclePhysics_EffectiveArmor>
+  <VehiclePhysics_EffectiveArmorHint>Un tir oblique traverse plus de blindage. Un tir perpendiculaire conserve l’épaisseur nominale.</VehiclePhysics_EffectiveArmorHint>
+  <VehiclePhysics_ArmorRicochet>Poursuite de la trajectoire après ricochet</VehiclePhysics_ArmorRicochet>
+  <VehiclePhysics_ArmorNormalization>Normalisation des obus</VehiclePhysics_ArmorNormalization>
+  <VehiclePhysics_ArmorOvermatch>Surclassement par le calibre</VehiclePhysics_ArmorOvermatch>
+  <VehiclePhysics_ArmorScreens>Chenilles et blindage espacé</VehiclePhysics_ArmorScreens>
+  <VehiclePhysics_ArmorSpall>Éclats internes après perforation</VehiclePhysics_ArmorSpall>
   <VehiclePhysics_Steering>Direction et raccourcis</VehiclePhysics_Steering>
   <VehiclePhysics_MultiplayerTab>Multijoueur</VehiclePhysics_MultiplayerTab>
   <VehiclePhysics_LocalDriving>Conduite locale</VehiclePhysics_LocalDriving>

@@ -167,7 +167,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                     ResolveSlide(hit, reboundNormal, blockedBySurvivingTall, allowCollision, overrideIds);
                 }
 
-                if (!SmoothVehicleMod.Settings.enableEntityCollisionPhysics &&
+                if (!SmoothVehicleMod.Settings.EntityCollisionActive &&
                     VehicleMod.settings.main.runOverPawns &&
                     (allowCollision || Mathf.Abs(body.ForwardSpeed) > 2.2f) &&
                     curTick - body.LastCollisionCheckTick >= 6)

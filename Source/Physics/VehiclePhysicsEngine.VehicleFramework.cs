@@ -286,7 +286,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             }
 
             // Even when parked/stationary, keep any prone pawn pinned under the hull from standing up & apply static weight pressure!
-            if (VehicleEntityCollision.DueForIdleCheck(vehicle, curTick) && SmoothVehicleMod.Settings.enableEntityCollisionPhysics && VehicleMod.settings.main.runOverPawns)
+            if (VehicleEntityCollision.DueForIdleCheck(vehicle, curTick) && SmoothVehicleMod.Settings.EntityCollisionActive && VehicleMod.settings.main.runOverPawns)
             {
                 RefreshProfileIfNeeded(vehicle, body);
                 VehicleOBBCollision.ComputeObbAxes(body.HeadingDeg, out Vector2 sRight, out Vector2 sFwd);

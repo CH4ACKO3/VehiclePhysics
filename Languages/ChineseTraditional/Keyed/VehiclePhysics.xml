@@ -110,6 +110,26 @@
   <VehiclePhysics_Hold>開火後穩像保持: {0} ticks</VehiclePhysics_Hold>
   <VehiclePhysics_AimLines>顯示自定義炮塔瞄準/超界記憶虛線 (預設關閉)</VehiclePhysics_AimLines>
   <VehiclePhysics_AimHint>開啟後在瞄準炮塔或目標超出射界時顯示額外虛線與瞄準指示（原版射程圈與射界線始終保留）。</VehiclePhysics_AimHint>
+  <VehiclePhysics_Hardcore>硬核模式</VehiclePhysics_Hardcore>
+  <VehiclePhysics_HardcoreHint>一鍵啟用駕駛物理、輾壓、裝甲和乘員效果。兩種行駛模式下，對敵輾壓、車體自傷和乘員碰撞傷害設為 100%。各項仍可調整。關閉時只還原仍與預設相同的選項。</VehiclePhysics_HardcoreHint>
+  <VehiclePhysics_CrewEffects>乘員失能影響操作</VehiclePhysics_CrewEffects>
+  <VehiclePhysics_CrewEffectsHint>駕駛員或武器操作員倒地、暈眩、失明或喪失操作能力時，若合格人數不足，對應崗位暫停工作。恢復或換人後可繼續操作。</VehiclePhysics_CrewEffectsHint>
+  <VehiclePhysics_CrewUnavailable>無法操作的崗位：{0}</VehiclePhysics_CrewUnavailable>
+  <VehiclePhysics_SpallHint>破片沿用來彈的命中高度，按擊中部位和穿戴的護甲結算。</VehiclePhysics_SpallHint>
+  <VehiclePhysics_ArmorTab>裝甲</VehiclePhysics_ArmorTab>
+  <VehiclePhysics_ArmorCrew>乘員受擊</VehiclePhysics_ArmorCrew>
+  <VehiclePhysics_CrewLayout>精確座位受擊</VehiclePhysics_CrewLayout>
+  <VehiclePhysics_CrewLayoutHint>依命中的格子判定受擊乘員。車型未指定位置時自動安排座位，共用受擊區且無法區分座位時沿用原判定。</VehiclePhysics_CrewLayoutHint>
+  <VehiclePhysics_CrewEfficiency>傷勢影響操作效率</VehiclePhysics_CrewEfficiency>
+  <VehiclePhysics_CrewEfficiencyHint>視力或操作能力下降會減慢加速和瞄準。裝填只受操作能力影響，同職位優先由狀態最好的乘員操作。</VehiclePhysics_CrewEfficiencyHint>
+  <VehiclePhysics_Armor>車體裝甲</VehiclePhysics_Armor>
+  <VehiclePhysics_EffectiveArmor>依入射角計算等效裝甲</VehiclePhysics_EffectiveArmor>
+  <VehiclePhysics_EffectiveArmorHint>斜射時依彈道穿過裝甲的長度計算防護。正對裝甲時厚度不變。</VehiclePhysics_EffectiveArmorHint>
+  <VehiclePhysics_ArmorRicochet>大角度跳彈並繼續飛行</VehiclePhysics_ArmorRicochet>
+  <VehiclePhysics_ArmorNormalization>穿甲彈轉正</VehiclePhysics_ArmorNormalization>
+  <VehiclePhysics_ArmorOvermatch>大口徑穿甲彈壓制薄甲</VehiclePhysics_ArmorOvermatch>
+  <VehiclePhysics_ArmorScreens>履帶和間隙裝甲分層計算</VehiclePhysics_ArmorScreens>
+  <VehiclePhysics_ArmorSpall>擊穿後產生車內破片</VehiclePhysics_ArmorSpall>
   <VehiclePhysics_Steering>轉向與操作熱鍵</VehiclePhysics_Steering>
   <VehiclePhysics_MultiplayerTab>多人</VehiclePhysics_MultiplayerTab>
   <VehiclePhysics_LocalDriving>本機駕駛</VehiclePhysics_LocalDriving>

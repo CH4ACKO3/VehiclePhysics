@@ -110,6 +110,26 @@
   <VehiclePhysics_Hold>Halten nach Schuss: {0} Ticks</VehiclePhysics_Hold>
   <VehiclePhysics_AimLines>Zusätzliche Ziellinien</VehiclePhysics_AimLines>
   <VehiclePhysics_AimHint>Zeigt gestrichelte Linien beim Zielen und außerhalb des Schwenkbereichs. Die normalen Reichweiten bleiben sichtbar.</VehiclePhysics_AimHint>
+  <VehiclePhysics_Hardcore>Hardcore-Modus</VehiclePhysics_Hardcore>
+  <VehiclePhysics_HardcoreHint>Aktiviert Fahrphysik, Überfahren, Panzerung und Besatzungseffekte. Der Schaden beim Überfahren von Feinden und der Kollisionsschaden an Fahrzeug und Besatzung werden in beiden Modi auf 100 % gesetzt. Alle Werte bleiben einstellbar. Beim Ausschalten werden nur Werte zurückgesetzt, die noch der Voreinstellung entsprechen.</VehiclePhysics_HardcoreHint>
+  <VehiclePhysics_CrewEffects>Bedienung bei Ausfall der Besatzung sperren</VehiclePhysics_CrewEffects>
+  <VehiclePhysics_CrewEffectsHint>Verwundete, die am Boden liegen, sowie betäubte oder blinde Personen fallen aus. Fehlt dadurch Personal, bleiben das Fahrzeug oder die betroffenen Waffen bis zur Genesung oder Ablösung außer Betrieb.</VehiclePhysics_CrewEffectsHint>
+  <VehiclePhysics_CrewUnavailable>Ausgefallene Posten: {0}</VehiclePhysics_CrewUnavailable>
+  <VehiclePhysics_SpallHint>Splitter treffen auf Einschlaghöhe. Der Schutz hängt von der Rüstung am getroffenen Körperteil ab.</VehiclePhysics_SpallHint>
+  <VehiclePhysics_ArmorTab>Panzerung</VehiclePhysics_ArmorTab>
+  <VehiclePhysics_ArmorCrew>Besatzungstreffer</VehiclePhysics_ArmorCrew>
+  <VehiclePhysics_CrewLayout>Sitzplatzgenaue Treffer</VehiclePhysics_CrewLayout>
+  <VehiclePhysics_CrewLayoutHint>Treffer betreffen den Insassen am getroffenen Platz. Fehlen Positionsangaben, werden Sitze automatisch verteilt. Für gemeinsame Zonen ohne erkennbare Einzelplätze gelten die bisherigen Regeln.</VehiclePhysics_CrewLayoutHint>
+  <VehiclePhysics_CrewEfficiency>Verletzungen mindern die Leistung</VehiclePhysics_CrewEfficiency>
+  <VehiclePhysics_CrewEfficiencyHint>Schwächeres Sehvermögen oder eingeschränkte Manipulation verlangsamt Beschleunigung und Zielen. Beim Nachladen zählt nur die Manipulation. Die fittesten Besatzungsmitglieder übernehmen den jeweiligen Posten.</VehiclePhysics_CrewEfficiencyHint>
+  <VehiclePhysics_Armor>Wannenpanzerung</VehiclePhysics_Armor>
+  <VehiclePhysics_EffectiveArmor>Effektive Panzerung nach Auftreffwinkel</VehiclePhysics_EffectiveArmor>
+  <VehiclePhysics_EffectiveArmorHint>Bei schrägen Treffern ist der Weg durch die Panzerung länger. Bei senkrechten Treffern gilt die Nennstärke.</VehiclePhysics_EffectiveArmorHint>
+  <VehiclePhysics_ArmorRicochet>Abpraller fliegen weiter</VehiclePhysics_ArmorRicochet>
+  <VehiclePhysics_ArmorNormalization>Geschossnormalisierung</VehiclePhysics_ArmorNormalization>
+  <VehiclePhysics_ArmorOvermatch>Kaliberregel für dünne Panzerung</VehiclePhysics_ArmorOvermatch>
+  <VehiclePhysics_ArmorScreens>Ketten und Schottpanzerung</VehiclePhysics_ArmorScreens>
+  <VehiclePhysics_ArmorSpall>Splitter im Innenraum nach Durchschlag</VehiclePhysics_ArmorSpall>
   <VehiclePhysics_Steering>Lenkung und Tasten</VehiclePhysics_Steering>
   <VehiclePhysics_MultiplayerTab>Mehrspieler</VehiclePhysics_MultiplayerTab>
   <VehiclePhysics_LocalDriving>Lokale Steuerung</VehiclePhysics_LocalDriving>

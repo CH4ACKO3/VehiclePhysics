@@ -91,6 +91,8 @@ namespace CH4AcKO3.VehicleTurretStabilizer
 
                 ApplyCeEnemyLeadTrackingPatches(harmony);
                 CeVehicleArmorBridge.ApplyPatchIfNeeded(harmony);
+                VehicleArmorOrientation.ApplyPatches(harmony);
+                VehicleCrewEffects.ApplyPatches(harmony);
 
                 SmoothHullRenderer.ApplyPatches(harmony);
                 VehicleTrackMarkRenderer.ApplyPatches(harmony);
@@ -205,7 +207,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             }
         }
 
-        private static void PatchMethod(Harmony harmony, MethodBase target, HarmonyMethod prefix = null, HarmonyMethod postfix = null)
+        internal static void PatchMethod(Harmony harmony, MethodBase target, HarmonyMethod prefix = null, HarmonyMethod postfix = null)
         {
             if (target == null)
             {
