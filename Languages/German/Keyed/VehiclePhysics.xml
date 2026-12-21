@@ -1,57 +1,15 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <LanguageData>
-  <VehiclePhysics_RayAudio>2,5D-Akustik</VehiclePhysics_RayAudio>
-  <VehiclePhysics_RayHint>Acht Strahlen simulieren Schall durch Wände und Türen sowie den Nachhall.</VehiclePhysics_RayHint>
-  <VehiclePhysics_RayReady>Bereit · 2D</VehiclePhysics_RayReady>
-  <VehiclePhysics_NotInitialized>Nicht initialisiert</VehiclePhysics_NotInitialized>
-  <VehiclePhysics_SteamHint>Steam Audio simuliert Abschattung, Wanddurchgang, Dopplereffekt und Hall. Ausgabe über Waylith MiniAudio.</VehiclePhysics_SteamHint>
-  <VehiclePhysics_Unavailable>Nicht verfügbar ({0})</VehiclePhysics_Unavailable>
-  <VehiclePhysics_PhononReady>Bereit · phonon 4.8.1</VehiclePhysics_PhononReady>
-  <VehiclePhysics_GeometryReady>Geometrie bereit · Ersatzausgabe</VehiclePhysics_GeometryReady>
-  <VehiclePhysics_MissingDll>phonon.dll fehlt</VehiclePhysics_MissingDll>
-  <VehiclePhysics_MissingSymbols>Fehlende Funktionen in phonon.dll</VehiclePhysics_MissingSymbols>
-  <VehiclePhysics_CreateFailed>{0} fehlgeschlagen</VehiclePhysics_CreateFailed>
-  <VehiclePhysics_NativeAudio>Waylith MiniAudio (Standard)</VehiclePhysics_NativeAudio>
-  <VehiclePhysics_NativeHint>Waylith verarbeitet Verzögerung, Filter, Echo und Hall direkt.</VehiclePhysics_NativeHint>
-  <VehiclePhysics_NativeReady>Bereit · MiniAudio</VehiclePhysics_NativeReady>
-  <VehiclePhysics_Fallback>Ersatzmodus</VehiclePhysics_Fallback>
-  <VehiclePhysics_Echoes>Ferne Schüsse und Höhlenecho</VehiclePhysics_Echoes>
-  <VehiclePhysics_Mixer>Raumklangmischung</VehiclePhysics_Mixer>
   <VehiclePhysics_Smoke>Rauch und Partikel</VehiclePhysics_Smoke>
-  <VehiclePhysics_Listen>Raumklang und Feld abhören (Alt+L)</VehiclePhysics_Listen>
   <VehiclePhysics_Pause>Rauch und Effekte pausieren (Alt+Shift+V)</VehiclePhysics_Pause>
-  <VehiclePhysics_PauseHint>Raumklang bleibt aktiv.</VehiclePhysics_PauseHint>
-  <VehiclePhysics_Peak>Spitze</VehiclePhysics_Peak>
-  <VehiclePhysics_Pack>Effekte</VehiclePhysics_Pack>
   <VehiclePhysics_Sound>Raumklang</VehiclePhysics_Sound>
   <VehiclePhysics_BulletSoundsNotice>Der integrierte Raumklang wurde entfernt. Für besseren Klang empfehlen wir die Community-Mod &lt;color=#80CFFF&gt;[Bullet Sounds]&lt;/color&gt;.</VehiclePhysics_BulletSoundsNotice>
-  <VehiclePhysics_Occlusion>Schalldämpfung durch Hindernisse und Entfernung</VehiclePhysics_Occlusion>
-  <VehiclePhysics_Recorded>Aufgenommene Schüsse</VehiclePhysics_Recorded>
-  <VehiclePhysics_Hud>ImmersionCore · Haupt {0} ms · Grafik {1} ms · Arbeit {2} ms</VehiclePhysics_Hud>
-  <VehiclePhysics_PeakPrefix>ms (Spitze</VehiclePhysics_PeakPrefix>
-  <VehiclePhysics_ErrorPrefix>[Fehler:</VehiclePhysics_ErrorPrefix>
   <VehiclePhysics_Ricochet>Abprallfunken</VehiclePhysics_Ricochet>
   <VehiclePhysics_RicochetHint>Funken und Rauch bei Metalltreffern.</VehiclePhysics_RicochetHint>
   <VehiclePhysics_Impact>Partikel und Rauch bei Treffern</VehiclePhysics_Impact>
   <VehiclePhysics_ImpactHint>Splitter hängen vom Material ab. Wind trägt Staub fort.</VehiclePhysics_ImpactHint>
   <VehiclePhysics_Blast>Druckwellen und Rauch</VehiclePhysics_Blast>
   <VehiclePhysics_BlastHint>Lichtblitze, Trümmer und Rauchwolken bei Explosionen.</VehiclePhysics_BlastHint>
-  <VehiclePhysics_Cloud>2,5D-Partikel (Standard)</VehiclePhysics_Cloud>
-  <VehiclePhysics_CloudHint>Rauch, Staub und Dampf mit geringer CPU-Last.</VehiclePhysics_CloudHint>
-  <VehiclePhysics_Light>Geringe Last</VehiclePhysics_Light>
-  <VehiclePhysics_Volume>Volumetrischer Rauch</VehiclePhysics_Volume>
-  <VehiclePhysics_VolumeHint>Zwei Ebenen mit 128×128 Zellen berechnen Dichte und Lichtabsorption.</VehiclePhysics_VolumeHint>
-  <VehiclePhysics_Continuous>Stetiger Rauch</VehiclePhysics_Continuous>
-  <VehiclePhysics_Fluid>2D-Wirbel</VehiclePhysics_Fluid>
-  <VehiclePhysics_FluidHint>Simuliert Wirbel hinter Fahrzeugen und Luftströme durch Türen.</VehiclePhysics_FluidHint>
-  <VehiclePhysics_Solver>Strömungssimulation</VehiclePhysics_Solver>
-  <VehiclePhysics_Ready>Shader bereit</VehiclePhysics_Ready>
-  <VehiclePhysics_Waiting>Warte auf ImmersionCore_SmokeField</VehiclePhysics_Waiting>
-  <VehiclePhysics_Grid>128×128 Raster · {0}</VehiclePhysics_Grid>
-  <VehiclePhysics_Particles>Partikelsimulation</VehiclePhysics_Particles>
-  <VehiclePhysics_PackUpdate>Paketupdates</VehiclePhysics_PackUpdate>
-  <VehiclePhysics_Script>FxScript-Steuerung</VehiclePhysics_Script>
-  <VehiclePhysics_Draw>Partikeldarstellung</VehiclePhysics_Draw>
   <VehiclePhysics_PhysicsTab>Fahren</VehiclePhysics_PhysicsTab>
   <VehiclePhysics_ControlsTab>Steuerung</VehiclePhysics_ControlsTab>
   <VehiclePhysics_VehiclesTab>Fahrzeuge</VehiclePhysics_VehiclesTab>
@@ -161,7 +119,6 @@
   <VehiclePhysics_Nearest>Nächstes Bild drehen</VehiclePhysics_Nearest>
   <VehiclePhysics_Directional>Richtungsgrafiken</VehiclePhysics_Directional>
   <VehiclePhysics_Affine>2,5D in Echtzeit (GPU)</VehiclePhysics_Affine>
-  <VehiclePhysics_VehicleAudio>Motoren und Vorbeiflug</VehiclePhysics_VehicleAudio>
   <VehiclePhysics_AreaCount>Ziele im Gebiet: {0}</VehiclePhysics_AreaCount>
   <VehiclePhysics_AreaHint>Shift + Ziehen: Ziele hinzufügen</VehiclePhysics_AreaHint>
   <VehiclePhysics_Collision>Kollisionen erlauben</VehiclePhysics_Collision>

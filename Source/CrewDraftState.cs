@@ -42,12 +42,12 @@ namespace CH4AcKO3.VehicleTurretStabilizer
         }
 
         internal static Action ManualAction(VehiclePawn vehicle, int pawnId) =>
-            () => Disembark(vehicle, pawnId, SmoothVehicleMod.Settings.alwaysDraftOnManualExit);
+            MultiplayerOrders.LocalAction(() => Disembark(vehicle, pawnId, SmoothVehicleMod.Settings.alwaysDraftOnManualExit));
 
         internal static Action WrapManualAction(VehiclePawn vehicle, int pawnId, Action original)
         {
             if (original == null) return null;
-            if (MultiplayerOrders.Active)
+            if (MultiplayerOrders.Networked)
             {
                 // Only VF's own buttons can be represented by our synchronized vehicle/pawn IDs.
                 // Other mods retain their own callback and synchronization.
@@ -63,6 +63,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
         [MethodImpl(MethodImplOptions.NoInlining)]
         internal static void Disembark(VehiclePawn vehicle, int pawnId, bool draft)
         {
+            if (MultiplayerOrders.ForwardDisembark(vehicle, pawnId)) return;
             if (MultiplayerOrders.Owns(vehicle)) RunManualExit(vehicle, pawnId, draft, null);
         }
 

@@ -6,9 +6,7 @@ using RimWorld;
 using UnityEngine;
 using Verse;
 using Rand = CH4AcKO3.ImmersionCore.Vfx.ParticleRandom;
-using CH4AcKO3.ImmersionCore.Fx;
-using CH4AcKO3.ImmersionCore.Modules;
-using CH4AcKO3.ImmersionCore.Profiling;
+using CH4AcKO3.VehicleTurretStabilizer;
 
 namespace CH4AcKO3.ImmersionCore.Vfx
 {
@@ -39,7 +37,7 @@ namespace CH4AcKO3.ImmersionCore.Vfx
     /// Reusable procedural GPU sprite shapes shared across all atmospheric, lighting &amp; vehicle VFX.
     /// Every shape is generated once at 64x64 (~16 KB VRAM each) with zero external texture dependencies.
     /// </summary>
-    public enum VfxSprite : byte
+    internal enum VfxSprite : byte
     {
         CloudBillow = 0,    // Asymmetric multi-lobe volumetric rolling dust/smoke cloud
         CloudWisp = 1,      // Wind-sheared feathered elongated wispy tendril
@@ -56,7 +54,7 @@ namespace CH4AcKO3.ImmersionCore.Vfx
     /// <summary>
     /// GPU shader/blend pipeline for each particle primitive.
     /// </summary>
-    public enum VfxBlendMode : byte
+    internal enum VfxBlendMode : byte
     {
         Alpha = 0,            // Standard translucent alpha blend (ShaderDatabase.Transparent, queue 3000)
         AdditiveGlow = 1,     // Unlit additive lighting/flashes/sparks/headlights (ShaderDatabase.MoteGlow, queue 3151)
@@ -67,7 +65,7 @@ namespace CH4AcKO3.ImmersionCore.Vfx
     /// <summary>
     /// Calibrated color palettes lazily baked into quantized alpha-ladder Materials on first use.
     /// </summary>
-    public enum VfxPalette : byte
+    internal enum VfxPalette : byte
     {
         ExhaustIdle = 0,   // Pale light grey-blue engine exhaust
         ExhaustHeavy = 1,  // Dense dark diesel soot under high load
@@ -93,7 +91,7 @@ namespace CH4AcKO3.ImmersionCore.Vfx
     /// <summary>
     /// Vertical render plane stratification for true 2.5D depth layering.
     /// </summary>
-    public enum VfxLayer : byte
+    internal enum VfxLayer : byte
     {
         WaterSurface = 0,   // Above water & ruts, strictly below hull & shadow
         GroundHug = 1,      // Low ground-hugging dust rolling outward from beneath tracks/hull
@@ -106,7 +104,7 @@ namespace CH4AcKO3.ImmersionCore.Vfx
     /// <summary>
     /// Per-frame cached weather, sky-lighting &amp; atmospheric state.
     /// </summary>
-    public readonly struct WeatherAtmosphere
+    internal readonly struct WeatherAtmosphere
     {
         public readonly Vector2 WindDir;
         public readonly float WindSpeed;
@@ -144,7 +142,7 @@ namespace CH4AcKO3.ImmersionCore.Vfx
     /// <summary>
     /// Atomic emission descriptor for the unified multithreaded zero-GC GPU visual engine.
     /// </summary>
-    public struct VfxEmitParams
+    internal struct VfxEmitParams
     {
         public Map Map;
         public Vector2 Pos;
@@ -176,18 +174,8 @@ namespace CH4AcKO3.ImmersionCore.Vfx
         public int EmitterId;
     }
 
-    /// <summary>
-    /// High-efficiency, lock-free multithreaded GPU Visual &amp; Atmospheric Simulation Engine:
-    /// - Offloads 100% of particle kinematics, aerodynamic flow-field parting, turbulence &amp; TRS matrix math
-    ///   to a background ThreadPool worker using zero-GC double-buffered dense swap-remove arrays (zero TPS cost!).
-    /// - Native GPU shaders: Alpha dust/smoke/ripples, Unlit Additive lighting (MoteGlow) for headlights/flashes/sparks,
-    ///   GPU-scrolling Heat Haze (MoteHeatDistortionIntense), and Radial Air-Shockwave Refraction (MoteGlowDistortBG).
-    /// - Global Ambient Weather visuals: ground-skimming snow spindrift (dynamically parted by vehicles!) &amp; desert heat haze.
-    /// - Native RimWorld GasGrid smoke/gas parting with 3ns empty-map fast-path.
-    /// Ready for direct extraction into a standalone prerequisite API mod.
-    /// </summary>
     [StaticConstructorOnStartup]
-    public static class VfxPrimitives
+    internal static class VfxPrimitives
     {
         private struct FlowDisturber
         {
@@ -296,7 +284,6 @@ namespace CH4AcKO3.ImmersionCore.Vfx
         private static int workerViewMinX, workerViewMaxX, workerViewMinZ, workerViewMaxZ;
         private static float workerZoomCullMinSize;
         private static float workerYWater, workerYGroundHug, workerYMidPlume, workerYOverhead, workerYGlow, workerYSubVehicleGlow;
-        private static uint workerRngState = 0x9E3779B9u;
 
         // Lightweight pooled viewport wall + roof occupancy grid (Bit 0 = FullWall, Bit 1 = Roofed) synced to worker thread every ~15 frames!
         private const int MaxEnvGridCells = 16384;
@@ -409,7 +396,7 @@ namespace CH4AcKO3.ImmersionCore.Vfx
             lastUpdateRealTime = -1f;
             cachedAtmoMap = null;
             cachedAtmoFrame = -1;
-            FxEngine.ClearAll();
+            VehicleThermalEffects.ClearAll();
         }
 
         public static void ClearMap(int mapId)
@@ -574,7 +561,6 @@ namespace CH4AcKO3.ImmersionCore.Vfx
             return cached.Palette;
         }
 
-        public static void TriggerExposureFlash(Map map, float intensity, Vector2? worldPos = null) { }
 
         // ==================== 2. GLOBAL FLOW-FIELD & GASGRID SMOKE-PARTING API ====================
 
@@ -679,9 +665,10 @@ namespace CH4AcKO3.ImmersionCore.Vfx
             Vector2 right,
             Vector2 forward,
             float halfW,
-            float halfL)
+            float halfL,
+            bool emitEffects)
         {
-            if (map == null || map.gasGrid == null || !ImmersionCoreMod.Settings.enableAtmosphereAndVfx)
+            if (map == null || map.gasGrid == null)
             {
                 return;
             }
@@ -781,7 +768,7 @@ namespace CH4AcKO3.ImmersionCore.Vfx
             }
 
             int totalAll = leftDisplaced + rightDisplaced;
-            if (totalAll < 20) return;
+            if (totalAll < 20 || !emitEffects || map != Find.CurrentMap || !ImmersionCoreMod.Settings.Active) return;
 
             VfxPalette pal = sumToxic >= sumSmoke && sumToxic >= sumRot && sumToxic >= sumDead ? VfxPalette.WoodDebris
                 : sumDead >= sumSmoke && sumDead >= sumRot ? VfxPalette.SteamCold
@@ -860,9 +847,9 @@ namespace CH4AcKO3.ImmersionCore.Vfx
             }
         }
 
-        public static void DisperseMapGasRadial(Map map, Vector2 center, float radius, float strength)
+        public static void DisperseMapGasRadial(Map map, Vector2 center, Vector2 fireDir, float radius, float strength, bool emitEffects)
         {
-            if (map == null || map.gasGrid == null || !ImmersionCoreMod.Settings.enableAtmosphereAndVfx) return;
+            if (map == null || map.gasGrid == null) return;
             GasGrid gas = map.gasGrid;
             if (RefAnyGasEverAdded != null && !RefAnyGasEverAdded(gas)) return;
 
@@ -905,7 +892,7 @@ namespace CH4AcKO3.ImmersionCore.Vfx
                         (byte)Mathf.Max(0, rot - dRot), (byte)Mathf.Max(0, dead - dDead));
                     map.mapDrawer.MapMeshDirty(c, MapMeshFlagDefOf.Gas);
 
-                    Vector2 outDir = dist > 0.05f ? rel / dist : Rand.InsideUnitCircle.normalized;
+                    Vector2 outDir = dist > 0.05f ? rel / dist : fireDir;
                     Vector2 pushWorld = center + outDir * (radius + 0.9f);
                     IntVec3 dest = new IntVec3(
                         Mathf.Clamp(Mathf.FloorToInt(pushWorld.x), 0, map.Size.x - 1), 0,
@@ -918,7 +905,7 @@ namespace CH4AcKO3.ImmersionCore.Vfx
                         if (dDead >= 6) gas.AddGas(dest, GasType.DeadlifeDust, Mathf.RoundToInt(dDead * 0.50f), false);
                     }
 
-                    if (eddies < 5 && tot >= 20)
+                    if (emitEffects && eddies < 5 && tot >= 20)
                     {
                         eddies++;
                         Emit(new VfxEmitParams
@@ -1229,25 +1216,6 @@ namespace CH4AcKO3.ImmersionCore.Vfx
                 startSize, endSize, lifeSec, intensity, windSensitivity,
                 buoyancy: Mathf.Abs(dir.y) > 0.6f ? 0.35f : 0.18f,
                 stretch: stretch, directionDeg: dirDeg, plumeShape: true, emitterId: emitterId, layer: layer);
-        }
-
-        /// <summary>
-        /// Backward-compatible wrapper forwarding to EmitHeatHaze.
-        /// </summary>
-        public static void EmitHeatShimmer(
-            Map map,
-            Vector2 pos,
-            Vector2 driftVel,
-            float startSize,
-            float endSize,
-            float lifeSec,
-            float intensity = 0.55f,
-            float windSensitivity = 0.65f,
-            int emitterId = 0)
-        {
-            EmitHeatHaze(
-                map, pos, driftVel, startSize, endSize, lifeSec, intensity, windSensitivity,
-                buoyancy: 0.35f, stretch: 1.0f, directionDeg: 0f, plumeShape: false, emitterId: emitterId);
         }
 
         /// <summary>
@@ -2174,18 +2142,8 @@ namespace CH4AcKO3.ImmersionCore.Vfx
 
         // ==================== 7. BACKGROUND WORKER THREAD SIMULATION (ZERO TPS COST!) ====================
 
-        private static readonly int ScopeWorkerSim =
-            ImmersionProfiler.RegisterScope("core.vfx_worker", "VehiclePhysics_Particles", ProfileDomain.WorkerThread);
-        private static readonly int ScopeModuleTick =
-            ImmersionProfiler.RegisterScope("core.vfx_modules", "VehiclePhysics_PackUpdate", ProfileDomain.MainThread);
-        private static readonly int ScopeFxTick =
-            ImmersionProfiler.RegisterScope("core.fx_script", "VehiclePhysics_Script", ProfileDomain.MainThread);
-        private static readonly int ScopeVfxDraw =
-            ImmersionProfiler.RegisterScope("core.vfx_draw", "VehiclePhysics_Draw", ProfileDomain.MainThread);
-
         private static void RunWorkerSimBatch(object state)
         {
-            long tWorker = ImmersionProfiler.Begin();
             int sessionId = workerSessionId;
             int mapId = workerMapId;
             try
@@ -2607,14 +2565,13 @@ namespace CH4AcKO3.ImmersionCore.Vfx
                 backRenderMapId = mapId;
                 backRenderSessionId = sessionId;
                 backRenderCount = outCount;
-                // Keep thread-local PRNG ticking for any future worker stochastic needs
-                workerRngState ^= workerRngState << 13;
-                workerRngState ^= workerRngState >> 17;
-                workerRngState ^= workerRngState << 5;
+            }
+            catch (Exception ex)
+            {
+                Log.ErrorOnce($"[Vehicle Physics] Particle simulation failed: {ex}", 197020381);
             }
             finally
             {
-                ImmersionProfiler.End(ScopeWorkerSim, tWorker);
                 Volatile.Write(ref workerRunning, 0);
             }
         }
@@ -2695,9 +2652,8 @@ namespace CH4AcKO3.ImmersionCore.Vfx
 
         private static void DrawDynamicThings_Postfix()
         {
-            bool safeBypass = ImmersionCoreMod.Settings.safeVanillaBypass;
-            bool vfxOn = !safeBypass && ImmersionCoreMod.Settings.enableAtmosphereAndVfx;
-            if (!vfxOn && (workerActiveCount > 0 || frontRenderCount > 0 || pendingEmitCount > 0))
+            bool vfxOn = ImmersionCoreMod.Settings.Active;
+            if (!vfxOn && (workerActiveCount > 0 || frontRenderCount > 0 || pendingEmitCount > 0 || VehicleThermalEffects.Pending))
             {
                 ClearAll();
                 SmokeFieldSimulator.Reset();
@@ -2719,8 +2675,7 @@ namespace CH4AcKO3.ImmersionCore.Vfx
             simClockSec += simDt;
 
             if (frontRenderCount == 0 && backRenderCount == 0 && workerActiveCount == 0 &&
-                pendingEmitCount == 0 && FxEngine.ActiveCount == 0 && !SmokeBackendRegistry.UsesFieldRenderer &&
-                !ImmersionModuleRegistry.HasFrameHandlers) return;
+                pendingEmitCount == 0 && !VehicleThermalEffects.Pending && !SmokeBackendRegistry.UsesFieldRenderer) return;
 
             WeatherAtmosphere atmo = SampleAtmosphere(curMap);
             CellRect rawViewRect = Find.CameraDriver != null
@@ -2728,14 +2683,7 @@ namespace CH4AcKO3.ImmersionCore.Vfx
                 : CellRect.WholeMap(curMap);
             CellRect viewRect = rawViewRect.ExpandedBy(6);
 
-            // Step declarative FxScript timelines before worker dispatch.
-            long tFx = ImmersionProfiler.Begin();
-            FxEngine.TickFrame(curMap, in atmo, viewRect, simDt);
-            ImmersionProfiler.End(ScopeFxTick, tFx);
-
-            long tModules = ImmersionProfiler.Begin();
-            ImmersionModuleRegistry.TickFrame(curMap, in atmo, viewRect, simDt);
-            ImmersionProfiler.End(ScopeModuleTick, tModules);
+            VehicleThermalEffects.TickFrame(curMap, in atmo, viewRect);
 
             if (SmokeBackendRegistry.UsesFieldRenderer)
             {
@@ -2839,7 +2787,6 @@ namespace CH4AcKO3.ImmersionCore.Vfx
             }
 
             // Draw pre-computed particle / glow / heat-shimmer / shockwave RenderItems (ZERO math on main thread!)
-            long tDraw = ImmersionProfiler.Begin();
             if (frontRenderCount > 0 && frontRenderSessionId == curSessionId && frontRenderMapId == curMapId)
             {
                 int count = frontRenderCount;
@@ -2853,8 +2800,6 @@ namespace CH4AcKO3.ImmersionCore.Vfx
                     }
                 }
             }
-
-            ImmersionProfiler.End(ScopeVfxDraw, tDraw);
         }
     }
 }

@@ -36,18 +36,16 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             }
         }
 
-        private static void CommandCooldown_HaltTurret_Prefix(Command_Turret __instance)
+        private static bool CommandCooldown_HaltTurret_Prefix(Command_Turret __instance)
         {
-            if (MultiplayerOrders.Interface && __instance?.turret is { } t)
+            if (MultiplayerOrders.LocalInput && __instance?.turret is { } t)
             {
-                if (!VehicleAreaDestruction.InBeginTargeting)
-                    MultiplayerOrders.Halt(t.vehicle, MultiplayerOrders.Index(t));
-                return;
+                int index = MultiplayerOrders.Index(t);
+                if (!VehicleAreaDestruction.InBeginTargeting && index >= 0)
+                    MultiplayerOrders.Halt(t.vehicle, index);
+                return !MultiplayerOrders.HostAuthoritative;
             }
-            if (__instance?.turret == null)
-            {
-                return;
-            }
+            if (__instance?.turret == null) return true;
             if (!VehicleAreaDestruction.InBeginTargeting)
             {
                 VehicleAreaDestruction.ClearQueue(__instance.turret);
@@ -55,11 +53,12 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             ClearManualAimOnly(__instance.turret);
             ClearMemorizedTarget(__instance.turret);
             GetState(__instance.turret).SuppressMemoryCapture = true;
+            return true;
         }
 
         private static void CommandCooldown_HaltTurret_Postfix(Command_Turret __instance)
         {
-            if (!MultiplayerOrders.Interface && __instance?.turret != null)
+            if (!MultiplayerOrders.LocalInput && __instance?.turret != null)
             {
                 GetState(__instance.turret).SuppressMemoryCapture = false;
             }

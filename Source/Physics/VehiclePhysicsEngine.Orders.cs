@@ -460,6 +460,20 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                 return;
             }
 
+            var sight = MultiplayerOrders.Tracking(vehicle, t);
+            if (sight == MultiplayerOrders.Visibility.Pending) return;
+            if (sight == MultiplayerOrders.Visibility.Hidden)
+            {
+                if (body.LastTrackedTargetId == t.thingIDNumber)
+                {
+                    body.CurrentLeg.DestPos = body.LastTrackedTargetPos;
+                    if (body.Route.Count > 0) body.Route.ReplaceLast(body.LastTrackedTargetPos);
+                }
+                body.CurrentLeg.TargetThing = null;
+                body.LastTrackedTargetId = -1;
+                return;
+            }
+
             Vector2 tPos;
             Vector2 tVel = Vector2.zero;
             if (t is VehiclePawn tv && TryGetVelocity(tv, out Vector2 tvPos, out Vector2 tvVel))

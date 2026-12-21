@@ -1,5 +1,5 @@
 using System;
-using CH4AcKO3.ImmersionCore.Fx;
+using CH4AcKO3.ImmersionCore;
 using CH4AcKO3.ImmersionCore.Vfx;
 using RimWorld;
 using UnityEngine;
@@ -25,26 +25,21 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             }
             float rad = turret.TurretRotation * Mathf.Deg2Rad;
             fireDir = new Vector2(Mathf.Sin(rad), Mathf.Cos(rad));
-            VehiclePhysicsProfile p = turret.vehicle != null
-                ? VehiclePhysicsEngine.GetCachedProfile(turret.vehicle)
-                : default;
             float imp = EstimateTurretRecoilImpulse(turret);
-            return ComputeVisualMuzzleTipCore(turret, p, fireDir, imp, null, out pivot2, out barrelLen);
+            return ComputeVisualMuzzleTipCore(turret, fireDir, imp, null, out pivot2, out barrelLen);
         }
 
         private static Vector2 ComputeVisualMuzzleTip(
             VehicleTurret turret,
-            VehiclePhysicsProfile p,
             Vector2 fireDir,
             float impulseRating,
             Vector3? vfExactLoc = null)
         {
-            return ComputeVisualMuzzleTipCore(turret, p, fireDir, impulseRating, vfExactLoc, out _, out _);
+            return ComputeVisualMuzzleTipCore(turret, fireDir, impulseRating, vfExactLoc, out _, out _);
         }
 
         private static Vector2 ComputeVisualMuzzleTipCore(
             VehicleTurret turret,
-            VehiclePhysicsProfile p,
             Vector2 fireDir,
             float impulseRating,
             Vector3? vfExactLoc,
@@ -120,7 +115,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                 }
                 if (barrelLen <= 0.05f)
                 {
-                    float halfL = p.HalfLength > 0.2f ? p.HalfLength : 1.5f;
+                    VehicleStatConverter.GetHullHalfExtents(turret.vehicle?.VehicleDef, out _, out float halfL);
                     barrelLen = Mathf.Clamp(halfL * 0.85f + impulseRating * 0.16f, 1.1f, 3.4f);
                 }
                 if (maxBarrelVisualRadius > 0.6f && barrelLen > maxBarrelVisualRadius)
@@ -174,39 +169,32 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             float impulseRating)
         {
             Map map = vehicle.Map;
-            if (map == null || !SmoothVehicleMod.Settings.enableWindDustAndExhaust) return;
+            if (map == null || impulseRating < 0.028f) return;
 
-            Vector3 turretLoc = turret.TurretLocation;
-            using var effects = new EffectRandom(vehicle.thingIDNumber ^ Find.TickManager.TicksGame);
-            Vector2 muzzle2 = ComputeVisualMuzzleTip(turret, p, fireDir, impulseRating, null);
-            Vector3 muzzle3 = new Vector3(muzzle2.x, Altitudes.AltitudeFor(AltitudeLayer.MoteOverhead), muzzle2.y);
+            int curTick = Find.TickManager.TicksGame;
+            int minGap = impulseRating >= 1.5f ? 8 : (impulseRating >= 0.25f ? 18 : 26);
+            if (curTick >= body.LastMuzzleBlastTick && curTick - body.LastMuzzleBlastTick < minGap) return;
 
-            if (!muzzle3.ToIntVec3().InBounds(map)) return;
+            Vector2 muzzle2 = ComputeVisualMuzzleTip(turret, fireDir, impulseRating);
+            if (!new Vector3(muzzle2.x, 0f, muzzle2.y).ToIntVec3().InBounds(map)) return;
+            body.LastMuzzleBlastTick = curTick;
 
-            // Muzzle flash itself is emitted at VF's exact barrel tip in InitTurretMotes_Prefix (or FireTurret_Postfix fallback).
-            // Rifle-caliber MGs (5.56 / 7.62 / 7.92 / .303 -> impulse <= 0.018) produce ZERO recoil dust;
-            // Heavy MGs & small-caliber autocannons (12.7mm / 14.5mm / 20mm+ -> impulse >= 0.028) produce subtle, light dust!
-            if (impulseRating < 0.028f) return;
-
-            // Rate-limit firing ground dust per vehicle so rapid-fire HMGs/autocannons don't stack overlapping clouds on every round
-            int curTick = Find.TickManager?.TicksGame ?? 0;
-            int minDustGap = impulseRating >= 1.5f ? 8 : (impulseRating >= 0.25f ? 18 : 26);
-            if (LastFireDustTickByVehicle.TryGetValue(vehicle.thingIDNumber, out int lastDustTick) &&
-                curTick >= lastDustTick &&
-                curTick - lastDustTick < minDustGap)
+            // Gas belongs to the firing tick, even when nobody is rendering this map.
+            bool visibleMap = map == Find.CurrentMap && SmoothVehicleMod.Settings.enableWindDustAndExhaust &&
+                              ImmersionCoreMod.Settings.Active;
+            if (impulseRating >= 1.2f)
             {
-                return;
+                float radius = Mathf.Clamp(2.8f + Mathf.Pow(impulseRating, 0.45f) * 1.35f, 3.0f, 6.2f);
+                if (!MultiplayerOrders.Replica)
+                    VfxPrimitives.DisperseMapGasRadial(map, muzzle2, fireDir, radius * 0.85f, 0.8f, visibleMap);
+                if (visibleMap)
+                    VfxPrimitives.RegisterRadialBlastDisturber(map, muzzle2, radius, Mathf.Clamp(3.5f + impulseRating * 1.4f, 4f, 16f));
             }
-            LastFireDustTickByVehicle[vehicle.thingIDNumber] = curTick;
+            if (!visibleMap) return;
 
-            Vector2 hullCenter = body != null && body.Initialized
-                ? body.Pos
-                : new Vector2(turretLoc.x, turretLoc.z);
-            float hullHead = body != null && body.Initialized
-                ? body.HeadingDeg
-                : vehicle.FullRotation.AsAngle;
-            VehicleOBBCollision.ComputeObbAxes(hullHead, out Vector2 hullRight, out Vector2 hullFwd);
-
+            using var effects = new EffectRandom(vehicle.thingIDNumber ^ curTick);
+            Vector2 hullCenter = body.Pos;
+            VehicleOBBCollision.ComputeObbAxes(body.HeadingDeg, out Vector2 hullRight, out Vector2 hullFwd);
             Vector2 recoilDir = -fireDir;
             Vector2 side = new Vector2(fireDir.y, -fireDir.x);
 
@@ -232,32 +220,8 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                 palette: VfxPalette.ExhaustIdle, buoyancy: 0.15f, windSensitivity: 1.22f, dragRate: 2.1f,
                 emitterId: vehicle.thingIDNumber);
 
-            // Declarative FxScript hot gun-barrel thermal plume & cold-weather condensation steam
-            if (body != null && impulseRating >= 0.25f)
-            {
-                int barrelAnchorId = unchecked(vehicle.thingIDNumber * 397 ^ (turret.key?.GetHashCode() ?? 17) ^ 0x5B21);
-                body.LastHotBarrelTurret = turret;
-                body.LastHotBarrelAnchorId = barrelAnchorId;
-                FxScript.UpdateAnchor(barrelAnchorId, map, muzzle2, turret.TurretRotation);
-                FxScript.Play("core.hot_barrel_cold_steam", map, muzzle2, new FxPlayArgs
-                {
-                    FollowTarget = vehicle,
-                    AnchorId = barrelAnchorId,
-                    DedupKey = barrelAnchorId,
-                    EmitterId = vehicle.thingIDNumber,
-                    IntensityScale = Mathf.Clamp(0.55f + impulseRating * 0.14f, 0.55f, 1.25f),
-                    SizeScale = Mathf.Clamp(0.75f + impulseRating * 0.08f, 0.75f, 1.35f)
-                });
-            }
-
-            // Heavy cannon blast shockwave physically blasts nearby GPU dust/smoke AND RimWorld GasGrid smoke outward!
-            if (impulseRating >= 1.2f)
-            {
-                float blastRad = Mathf.Clamp(2.8f + Mathf.Pow(impulseRating, 0.45f) * 1.35f, 3.0f, 6.2f);
-                float blastStr = Mathf.Clamp(3.5f + impulseRating * 1.4f, 4.0f, 16.0f);
-                FxScript.Create(map, muzzle2, emitterId: vehicle.thingIDNumber)
-                  .RadialBlast(blastRad, blastStr, 0.24f, disperseGas: true);
-            }
+            if (impulseRating >= 0.25f)
+                VehicleThermalEffects.Fire(vehicle, turret, impulseRating);
 
             // Keep WeatherAtmosphere ready for terrain dust palette lookup below
             WeatherAtmosphere atmo = VfxPrimitives.SampleAtmosphere(map);
@@ -267,7 +231,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             {
                 float blastEnd = Mathf.Clamp(2.4f + mainSize * 1.95f, 2.6f, 8.2f);
                 float blastAlpha = Mathf.Clamp(0.18f + impulseRating * 0.022f, 0.18f, 0.31f);
-                VehicleDustPlumeRenderer.EmitWaterRipple(
+                VfxPrimitives.EmitWaterRipple(
                     map, muzzleWaterSample, fireDir * 0.25f,
                     startSize: Mathf.Clamp(0.55f + mainSize * 0.32f, 0.65f, 1.8f),
                     endSize: blastEnd,
@@ -276,7 +240,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                     delaySec: 0.02f);
                 if (impulseRating >= 1.2f)
                 {
-                    VehicleDustPlumeRenderer.EmitWaterRipple(
+                    VfxPrimitives.EmitWaterRipple(
                         map, muzzleWaterSample, fireDir * 0.18f,
                         startSize: Mathf.Clamp(0.45f + mainSize * 0.24f, 0.55f, 1.4f),
                         endSize: blastEnd * 0.80f,
@@ -297,7 +261,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                     Vector2 rippleOrigin = hullSurf.IsWater ? hullCenter : recoilEdgeCenter;
                     float recoilEnd = Mathf.Clamp(hullSpan * 1.50f + mainSize * 1.65f, 3.4f, 9.2f);
                     float recoilAlpha = Mathf.Clamp(0.19f + impulseRating * 0.020f, 0.19f, 0.32f);
-                    VehicleDustPlumeRenderer.EmitWaterRipple(
+                    VfxPrimitives.EmitWaterRipple(
                         map, rippleOrigin, recoilDir * 0.16f,
                         startSize: Mathf.Clamp(hullSpan * 0.78f, 1.2f, 3.8f),
                         endSize: recoilEnd,
@@ -305,7 +269,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                         peakAlpha: recoilAlpha);
                     if (impulseRating >= 0.90f)
                     {
-                        VehicleDustPlumeRenderer.EmitWaterRipple(
+                        VfxPrimitives.EmitWaterRipple(
                             map, recoilEdgeCenter, recoilDir * 0.24f,
                             startSize: Mathf.Clamp(hullSpan * 0.60f, 1.0f, 2.9f),
                             endSize: recoilEnd * 0.82f,
@@ -324,7 +288,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             bool isHardDrySurface = (surf.IsHardStoneOrFloor || surf.SurfaceKind == TerrainSurfaceKind.Paved) && surf.SnowDepth < 0.15f;
             VfxPalette dustPal = isHardDrySurface
                 ? VfxPalette.RoadMist
-                : VehicleDustPlumeRenderer.ResolveVfxGroundDustPalette(surf, in atmo);
+                : ResolveVfxGroundDustPalette(surf, in atmo);
             bool skipGroundDust = isHardDrySurface && surf.RainRate < 0.2f && impulseRating < 2.6f;
             if (!skipGroundDust)
             {
@@ -520,10 +484,9 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             float impulseRating = EstimateTurretRecoilImpulse(turret);
             if (impulseRating < 0.008f) return;
 
-            VehiclePhysicsProfile p = VehiclePhysicsEngine.GetCachedProfile(vehicle);
             float rad = turret.TurretRotation * Mathf.Deg2Rad;
             Vector2 fireDir = new Vector2(Mathf.Sin(rad), Mathf.Cos(rad));
-            Vector2 muzzle2 = ComputeVisualMuzzleTip(turret, p, fireDir, impulseRating, exactMuzzleLoc);
+            Vector2 muzzle2 = ComputeVisualMuzzleTip(turret, fireDir, impulseRating, exactMuzzleLoc);
             IntVec3 cell = new Vector3(muzzle2.x, 0f, muzzle2.y).ToIntVec3();
             if (!cell.InBounds(map)) return;
 
@@ -550,11 +513,10 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             float impulseRating = EstimateTurretRecoilImpulse(turret);
             if (impulseRating < 0.008f) return;
 
-            VehiclePhysicsProfile p = VehiclePhysicsEngine.GetCachedProfile(vehicle);
             float rad = turret.TurretRotation * Mathf.Deg2Rad;
             Vector2 fireDir = new Vector2(Mathf.Sin(rad), Mathf.Cos(rad));
             using var effects = new EffectRandom(vehicle.thingIDNumber ^ Find.TickManager.TicksGame);
-            Vector2 muzzle2 = ComputeVisualMuzzleTip(turret, p, fireDir, impulseRating, null);
+            Vector2 muzzle2 = ComputeVisualMuzzleTip(turret, fireDir, impulseRating, null);
             if (!new Vector3(muzzle2.x, 0f, muzzle2.y).ToIntVec3().InBounds(vehicle.Map)) return;
 
             LastExactMuzzleFlashTickByVehicle[vehicle.thingIDNumber] = curTick;

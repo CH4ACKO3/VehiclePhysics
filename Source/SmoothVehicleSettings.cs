@@ -293,7 +293,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             base.ExposeData();
             if (Scribe.mode == LoadSaveMode.PostLoadInit)
             {
-                ImmersionCoreMod.SyncSettings(immersion);
+                ImmersionCoreMod.Initialize(immersion);
             }
         }
     }
@@ -309,22 +309,23 @@ namespace CH4AcKO3.VehicleTurretStabilizer
 
         private static readonly string[] TabLabels = { "VehiclePhysics_PhysicsTab", "VehiclePhysics_ControlsTab",
             "VehiclePhysics_ImpactTab", "VehiclePhysics_ArmorTab", "VehiclePhysics_VehiclesTab", "VehiclePhysics_SmokeTab", "VehiclePhysics_MultiplayerTab" };
+        private static bool MultiplayerInstalled => ModsConfig.IsActive("rwmt.multiplayer") || ModsConfig.IsActive("rimworld.multiplayer");
         private static int MultiplayerTab => TabLabels.Length - 1;
 
         public SmoothVehicleMod(ModContentPack content) : base(content)
         {
             local = GetSettings<SmoothVehicleSettings>();
-            if (ModsConfig.IsActive("rwmt.multiplayer")) MultiplayerPreferences.Load();
+            if (MultiplayerInstalled) MultiplayerPreferences.Load();
             Settings.immersion ??= new ImmersionCoreSettings();
-            ImmersionCoreMod.Initialize(content?.RootDir, Settings.immersion);
+            ImmersionCoreMod.Initialize(Settings.immersion);
         }
 
         public override string SettingsCategory() => "Vehicle Physics";
 
         public override void DoSettingsWindowContents(Rect inRect)
         {
-            bool inSession = MultiplayerOrders.Active;
-            int tabCount = inSession || ModsConfig.IsActive("rwmt.multiplayer") ? TabLabels.Length : MultiplayerTab;
+            bool inSession = MultiplayerOrders.Networked;
+            int tabCount = inSession || MultiplayerInstalled ? TabLabels.Length : MultiplayerTab;
             if (inSession && activeTab != MultiplayerTab) SelectTab(MultiplayerTab);
             if (activeTab >= tabCount) SelectTab(0);
             Rect tabBarRect = new Rect(inRect.x, inRect.y, inRect.width, 32f);
@@ -584,7 +585,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
 
         public override void WriteSettings()
         {
-            if (!MultiplayerOrders.Active) base.WriteSettings();
+            if (!MultiplayerOrders.Networked) base.WriteSettings();
             MultiplayerPreferences.Save();
             expandedMods.Clear();
             collapsedMatches.Clear();
@@ -796,7 +797,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                 ref Settings.enableVehicleShadows);
         }
 
-        private static void DrawSectionHeader(Listing_Standard listing, string title)
+        internal static void DrawSectionHeader(Listing_Standard listing, string title)
         {
             GameFont oldFont = Text.Font;
             Text.Font = GameFont.Small;

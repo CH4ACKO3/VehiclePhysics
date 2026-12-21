@@ -1,57 +1,15 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <LanguageData>
-  <VehiclePhysics_RayAudio>2.5D音響</VehiclePhysics_RayAudio>
-  <VehiclePhysics_RayHint>8本の音線で壁の透過や戸口の回折、残響を計算します。</VehiclePhysics_RayHint>
-  <VehiclePhysics_RayReady>準備完了 · 2D</VehiclePhysics_RayReady>
-  <VehiclePhysics_NotInitialized>未初期化</VehiclePhysics_NotInitialized>
-  <VehiclePhysics_SteamHint>Steam Audioで3D遮蔽、壁の透過、ドップラー効果と残響を計算し、Waylith MiniAudioで出力します。</VehiclePhysics_SteamHint>
-  <VehiclePhysics_Unavailable>利用不可（{0}）</VehiclePhysics_Unavailable>
-  <VehiclePhysics_PhononReady>準備完了 · phonon 4.8.1</VehiclePhysics_PhononReady>
-  <VehiclePhysics_GeometryReady>形状準備完了・代替出力</VehiclePhysics_GeometryReady>
-  <VehiclePhysics_MissingDll>phonon.dll が見つかりません</VehiclePhysics_MissingDll>
-  <VehiclePhysics_MissingSymbols>phonon.dll の関数が不足</VehiclePhysics_MissingSymbols>
-  <VehiclePhysics_CreateFailed>{0} に失敗</VehiclePhysics_CreateFailed>
-  <VehiclePhysics_NativeAudio>Waylith MiniAudio（既定）</VehiclePhysics_NativeAudio>
-  <VehiclePhysics_NativeHint>Waylith標準の音声機能で遅延、フィルター、反響と残響を処理します。</VehiclePhysics_NativeHint>
-  <VehiclePhysics_NativeReady>準備完了 · MiniAudio</VehiclePhysics_NativeReady>
-  <VehiclePhysics_Fallback>代替モード</VehiclePhysics_Fallback>
-  <VehiclePhysics_Echoes>遠くの発砲音と洞窟の反響</VehiclePhysics_Echoes>
-  <VehiclePhysics_Mixer>立体音響ミキシング</VehiclePhysics_Mixer>
   <VehiclePhysics_Smoke>煙とパーティクル</VehiclePhysics_Smoke>
-  <VehiclePhysics_Listen>立体音響とマスの試聴（Alt+L）</VehiclePhysics_Listen>
   <VehiclePhysics_Pause>煙と効果を一時停止（Alt+Shift+V）</VehiclePhysics_Pause>
-  <VehiclePhysics_PauseHint>立体音響は継続します。</VehiclePhysics_PauseHint>
-  <VehiclePhysics_Peak>最大</VehiclePhysics_Peak>
-  <VehiclePhysics_Pack>効果</VehiclePhysics_Pack>
   <VehiclePhysics_Sound>立体音響</VehiclePhysics_Sound>
   <VehiclePhysics_BulletSoundsNotice>内蔵の立体音響機能は削除されました。より優れた音響効果を楽しめるコミュニティ製Mod&lt;color=#80CFFF&gt;[Bullet Sounds]&lt;/color&gt;をご利用ください。</VehiclePhysics_BulletSoundsNotice>
-  <VehiclePhysics_Occlusion>遮音と距離減衰</VehiclePhysics_Occlusion>
-  <VehiclePhysics_Recorded>実録の砲撃音</VehiclePhysics_Recorded>
-  <VehiclePhysics_Hud>ImmersionCore · 主 {0} ms · 描画 {1} ms · 作業 {2} ms</VehiclePhysics_Hud>
-  <VehiclePhysics_PeakPrefix>ms (最大</VehiclePhysics_PeakPrefix>
-  <VehiclePhysics_ErrorPrefix>[エラー:</VehiclePhysics_ErrorPrefix>
   <VehiclePhysics_Ricochet>跳弾の火花</VehiclePhysics_Ricochet>
   <VehiclePhysics_RicochetHint>金属への着弾で火花と煙を表示します。</VehiclePhysics_RicochetHint>
   <VehiclePhysics_Impact>着弾の粒子と煙</VehiclePhysics_Impact>
   <VehiclePhysics_ImpactHint>表面に応じた破片と風に流れる砂ぼこりを表示します。</VehiclePhysics_ImpactHint>
   <VehiclePhysics_Blast>衝撃波と煙</VehiclePhysics_Blast>
   <VehiclePhysics_BlastHint>爆発時に閃光、破片、流れる煙を表示します。</VehiclePhysics_BlastHint>
-  <VehiclePhysics_Cloud>2.5D粒子（既定）</VehiclePhysics_Cloud>
-  <VehiclePhysics_CloudHint>軽量な並列処理で煙、砂ぼこり、蒸気を描画します。</VehiclePhysics_CloudHint>
-  <VehiclePhysics_Light>低負荷</VehiclePhysics_Light>
-  <VehiclePhysics_Volume>立体煙</VehiclePhysics_Volume>
-  <VehiclePhysics_VolumeHint>128×128の2層で煙の濃度と吸光を計算します。</VehiclePhysics_VolumeHint>
-  <VehiclePhysics_Continuous>連続煙</VehiclePhysics_Continuous>
-  <VehiclePhysics_Fluid>2D流体渦</VehiclePhysics_Fluid>
-  <VehiclePhysics_FluidHint>走行車両の後流と戸口を通る気流を再現します。</VehiclePhysics_FluidHint>
-  <VehiclePhysics_Solver>流体計算</VehiclePhysics_Solver>
-  <VehiclePhysics_Ready>シェーダー準備完了</VehiclePhysics_Ready>
-  <VehiclePhysics_Waiting>ImmersionCore_SmokeField 待機中</VehiclePhysics_Waiting>
-  <VehiclePhysics_Grid>128×128 格子 · {0}</VehiclePhysics_Grid>
-  <VehiclePhysics_Particles>粒子計算</VehiclePhysics_Particles>
-  <VehiclePhysics_PackUpdate>パック更新</VehiclePhysics_PackUpdate>
-  <VehiclePhysics_Script>FxScript制御</VehiclePhysics_Script>
-  <VehiclePhysics_Draw>粒子描画</VehiclePhysics_Draw>
   <VehiclePhysics_PhysicsTab>運転</VehiclePhysics_PhysicsTab>
   <VehiclePhysics_ControlsTab>砲塔と操作</VehiclePhysics_ControlsTab>
   <VehiclePhysics_VehiclesTab>車両設定</VehiclePhysics_VehiclesTab>
@@ -161,7 +119,6 @@
   <VehiclePhysics_Nearest>最も近い画像を回転</VehiclePhysics_Nearest>
   <VehiclePhysics_Directional>多方向画像パック</VehiclePhysics_Directional>
   <VehiclePhysics_Affine>リアルタイム2.5D（GPU）</VehiclePhysics_Affine>
-  <VehiclePhysics_VehicleAudio>エンジン音と飛翔音</VehiclePhysics_VehicleAudio>
   <VehiclePhysics_AreaCount>範囲内の対象: {0}</VehiclePhysics_AreaCount>
   <VehiclePhysics_AreaHint>Shift＋ドラッグで範囲内の対象を追加</VehiclePhysics_AreaHint>
   <VehiclePhysics_Collision>衝突を許可</VehiclePhysics_Collision>

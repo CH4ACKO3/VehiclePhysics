@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
-using Vehicles;
 using Verse;
 
 namespace CH4AcKO3.VehicleTurretStabilizer
@@ -76,6 +75,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
         public bool ToggleReverseMode;
         public float SpeedLimit = 1f;
         public bool DraggingSpeedLimit;
+        public float SpeedPreview;
 
         // Active navigation & multi-leg waypoint queue
         public bool HasActiveOrder;
@@ -101,8 +101,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
         public int LastSurfaceSprayTick = -9999;
         public int LastFrontDustTick = -9999;
         public float EngineThermalHeat;
-        public VehicleTurret LastHotBarrelTurret;
-        public int LastHotBarrelAnchorId;
+        public int LastMuzzleBlastTick = -9999;
         public int RecoilThrottleDipTicks;
         public float TrackStampDistAccum;
         public float LeftTrackOdometer;
@@ -163,6 +162,13 @@ namespace CH4AcKO3.VehicleTurretStabilizer
         public float TotalSelfDamageTaken;
         public readonly Dictionary<int, int> RecentHitThingTicks = new(24);
         internal MultiplayerOrders.Input Driver;
+#if NETFRAMEWORK
+        internal bool RemoteQueue => false;
+        internal bool RemoteRouteTruncated => false;
+#else
+        internal bool RemoteQueue, RemoteRouteTruncated;
+        internal float NextRelay;
+#endif
         internal MultiplayerOrders.Motion LoadedMotion;
         internal int RouteSerial;
         internal int[] RouteCells;

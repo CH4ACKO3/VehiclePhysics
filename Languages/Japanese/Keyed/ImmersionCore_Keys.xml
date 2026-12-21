@@ -2,5 +2,4 @@
 <LanguageData>
   <ImmersionCore_SafeBypassOn>安全バイパスを有効にしました。煙と視覚効果を一時停止します。</ImmersionCore_SafeBypassOn>
   <ImmersionCore_SafeBypassOff>安全バイパスを無効にしました。煙と視覚効果は設定に従います。</ImmersionCore_SafeBypassOff>
-  <ImmersionCore_FaultsReset>エラーをリセットし、停止中のモジュールを再開しました。</ImmersionCore_FaultsReset>
 </LanguageData>

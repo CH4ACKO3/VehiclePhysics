@@ -1,57 +1,15 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <LanguageData>
-  <VehiclePhysics_RayAudio>Акустика 2,5D</VehiclePhysics_RayAudio>
-  <VehiclePhysics_RayHint>Восемь лучей моделируют прохождение звука через стены и проёмы и отражения.</VehiclePhysics_RayHint>
-  <VehiclePhysics_RayReady>Готово · 2D</VehiclePhysics_RayReady>
-  <VehiclePhysics_NotInitialized>Нет инициализации</VehiclePhysics_NotInitialized>
-  <VehiclePhysics_SteamHint>Steam Audio моделирует экранирование, прохождение сквозь стены, эффект Доплера и реверберацию. Вывод через Waylith MiniAudio.</VehiclePhysics_SteamHint>
-  <VehiclePhysics_Unavailable>Недоступно ({0})</VehiclePhysics_Unavailable>
-  <VehiclePhysics_PhononReady>Готово · phonon 4.8.1</VehiclePhysics_PhononReady>
-  <VehiclePhysics_GeometryReady>Геометрия готова · резервный вывод</VehiclePhysics_GeometryReady>
-  <VehiclePhysics_MissingDll>Нет phonon.dll</VehiclePhysics_MissingDll>
-  <VehiclePhysics_MissingSymbols>Нет функций phonon.dll</VehiclePhysics_MissingSymbols>
-  <VehiclePhysics_CreateFailed>Ошибка {0}</VehiclePhysics_CreateFailed>
-  <VehiclePhysics_NativeAudio>Waylith MiniAudio (по умолчанию)</VehiclePhysics_NativeAudio>
-  <VehiclePhysics_NativeHint>Встроенный движок Waylith обрабатывает задержку, фильтры, эхо и реверберацию.</VehiclePhysics_NativeHint>
-  <VehiclePhysics_NativeReady>Готово · MiniAudio</VehiclePhysics_NativeReady>
-  <VehiclePhysics_Fallback>Резервный режим</VehiclePhysics_Fallback>
-  <VehiclePhysics_Echoes>Дальние выстрелы и эхо в пещерах</VehiclePhysics_Echoes>
-  <VehiclePhysics_Mixer>Микшер объёмного звука</VehiclePhysics_Mixer>
   <VehiclePhysics_Smoke>Дым и частицы</VehiclePhysics_Smoke>
-  <VehiclePhysics_Listen>Объёмный звук и прослушивание клеток (Alt+L)</VehiclePhysics_Listen>
   <VehiclePhysics_Pause>Приостановить дым и эффекты (Alt+Shift+V)</VehiclePhysics_Pause>
-  <VehiclePhysics_PauseHint>Объёмный звук продолжит работать.</VehiclePhysics_PauseHint>
-  <VehiclePhysics_Peak>Пик</VehiclePhysics_Peak>
-  <VehiclePhysics_Pack>Эффекты</VehiclePhysics_Pack>
   <VehiclePhysics_Sound>Объёмный звук</VehiclePhysics_Sound>
   <VehiclePhysics_BulletSoundsNotice>Встроенный объёмный звук удалён. Для более качественного звучания рекомендуем мод сообщества &lt;color=#80CFFF&gt;[Bullet Sounds]&lt;/color&gt;.</VehiclePhysics_BulletSoundsNotice>
-  <VehiclePhysics_Occlusion>Преграды и затухание звука</VehiclePhysics_Occlusion>
-  <VehiclePhysics_Recorded>Записи выстрелов</VehiclePhysics_Recorded>
-  <VehiclePhysics_Hud>ImmersionCore · Осн. {0} мс · Рендер {1} мс · Фон {2} мс</VehiclePhysics_Hud>
-  <VehiclePhysics_PeakPrefix>мс (пик</VehiclePhysics_PeakPrefix>
-  <VehiclePhysics_ErrorPrefix>[ошибки:</VehiclePhysics_ErrorPrefix>
   <VehiclePhysics_Ricochet>Искры рикошета</VehiclePhysics_Ricochet>
   <VehiclePhysics_RicochetHint>Искры и дым при ударе о металл.</VehiclePhysics_RicochetHint>
   <VehiclePhysics_Impact>Частицы и дым при ударе</VehiclePhysics_Impact>
   <VehiclePhysics_ImpactHint>Осколки зависят от поверхности. Ветер уносит пыль.</VehiclePhysics_ImpactHint>
   <VehiclePhysics_Blast>Ударные волны и дым</VehiclePhysics_Blast>
   <VehiclePhysics_BlastHint>Вспышки, обломки и клубы дыма при взрывах.</VehiclePhysics_BlastHint>
-  <VehiclePhysics_Cloud>Частицы 2,5D (по умолчанию)</VehiclePhysics_Cloud>
-  <VehiclePhysics_CloudHint>Дым, пыль и пар с малой нагрузкой на процессор.</VehiclePhysics_CloudHint>
-  <VehiclePhysics_Light>Малая нагрузка</VehiclePhysics_Light>
-  <VehiclePhysics_Volume>Объёмный дым</VehiclePhysics_Volume>
-  <VehiclePhysics_VolumeHint>Два слоя 128×128 моделируют плотность дыма и поглощение света.</VehiclePhysics_VolumeHint>
-  <VehiclePhysics_Continuous>Непрерывный дым</VehiclePhysics_Continuous>
-  <VehiclePhysics_Fluid>Двумерные вихри</VehiclePhysics_Fluid>
-  <VehiclePhysics_FluidHint>Моделирует вихри за машинами и потоки воздуха в дверях.</VehiclePhysics_FluidHint>
-  <VehiclePhysics_Solver>Расчёт потока</VehiclePhysics_Solver>
-  <VehiclePhysics_Ready>Шейдер готов</VehiclePhysics_Ready>
-  <VehiclePhysics_Waiting>Ожидание ImmersionCore_SmokeField</VehiclePhysics_Waiting>
-  <VehiclePhysics_Grid>Сетка 128×128 · {0}</VehiclePhysics_Grid>
-  <VehiclePhysics_Particles>Расчёт частиц</VehiclePhysics_Particles>
-  <VehiclePhysics_PackUpdate>Обновление пакетов</VehiclePhysics_PackUpdate>
-  <VehiclePhysics_Script>Планирование FxScript</VehiclePhysics_Script>
-  <VehiclePhysics_Draw>Отрисовка частиц</VehiclePhysics_Draw>
   <VehiclePhysics_PhysicsTab>Вождение</VehiclePhysics_PhysicsTab>
   <VehiclePhysics_ControlsTab>Управление</VehiclePhysics_ControlsTab>
   <VehiclePhysics_VehiclesTab>Транспорт</VehiclePhysics_VehiclesTab>
@@ -161,7 +119,6 @@
   <VehiclePhysics_Nearest>Поворот ближайшего спрайта</VehiclePhysics_Nearest>
   <VehiclePhysics_Directional>Набор ракурсов</VehiclePhysics_Directional>
   <VehiclePhysics_Affine>2,5D в реальном времени (GPU)</VehiclePhysics_Affine>
-  <VehiclePhysics_VehicleAudio>Двигатели и звук пролёта</VehiclePhysics_VehicleAudio>
   <VehiclePhysics_AreaCount>Целей в зоне: {0}</VehiclePhysics_AreaCount>
   <VehiclePhysics_AreaHint>Shift + рамка: добавить цели зоны</VehiclePhysics_AreaHint>
   <VehiclePhysics_Collision>Разрешить столкновения</VehiclePhysics_Collision>

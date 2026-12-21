@@ -77,6 +77,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
         {
             internal readonly List<VehiclePawn> Vehicles = new();
             internal int? Revision;
+            internal Dictionary<int, VehiclePawn> ById;
         }
 
         private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Map, MapVehicles> byMap = new();
@@ -88,12 +89,23 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             if (cache.Revision != revision)
             {
                 cache.Vehicles.Clear();
+                cache.ById?.Clear();
                 var pawns = map.listerThings.ThingsInGroup(ThingRequestGroup.Pawn);
                 for (int i = 0; i < pawns.Count; i++)
                     if (pawns[i] is VehiclePawn vehicle) cache.Vehicles.Add(vehicle);
                 cache.Revision = revision;
             }
             return cache.Vehicles;
+        }
+
+        internal static VehiclePawn VehicleById(Map map, int id)
+        {
+            var vehicles = VehiclesOn(map);
+            if (vehicles.Count == 0) return null;
+            var index = byMap.GetOrCreateValue(map).ById ??= new Dictionary<int, VehiclePawn>();
+            if (index.Count == 0)
+                foreach (var v in vehicles) index[v.thingIDNumber] = v;
+            return index.TryGetValue(id, out var vehicle) && vehicle.Spawned ? vehicle : null;
         }
 
         internal static void ClearSessionState()

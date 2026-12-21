@@ -34,7 +34,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
 
         internal static void SyncTurretsToContinuousHullMainThread(VehiclePawn vehicle)
         {
-            if (!StabilizerEnabled || vehicle?.CompVehicleTurrets?.Turrets == null || (!MultiplayerOrders.Active && DrivingCompatibility.FpsOwns(vehicle)))
+            if (!StabilizerEnabled || vehicle?.CompVehicleTurrets?.Turrets == null || MultiplayerOrders.Replica || (!MultiplayerOrders.Active && DrivingCompatibility.FpsOwns(vehicle)))
             {
                 return;
             }
@@ -163,7 +163,10 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                     Thing th = state.ManualAimTargetInfo.Thing;
                     if (th != null && !th.Destroyed && th.Spawned && VehicleMapBridge.OnMap(th, turret.vehicle.Map))
                     {
-                        state.LastTargetWorldPos = th.DrawPos;
+                        var sight = MultiplayerOrders.Tracking(turret.vehicle, th);
+                        if (sight == MultiplayerOrders.Visibility.Hidden)
+                            state.ManualAimTargetInfo = state.LastTargetWorldPos.ToIntVec3();
+                        else if (sight == MultiplayerOrders.Visibility.Visible) state.LastTargetWorldPos = th.DrawPos;
                         state.HasLastTargetPos = true;
                         state.LastAimTick = curTick;
                     }
@@ -299,7 +302,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
 
         private static bool UpdateRotationLock_Prefix(VehicleTurret __instance)
         {
-            if (MultiplayerOrders.Interface) return false;
+            if (MultiplayerOrders.Interface || MultiplayerOrders.Replica) return false;
             if (!StabilizerEnabled)
             {
                 return true;

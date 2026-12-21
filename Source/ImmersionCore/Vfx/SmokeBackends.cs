@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using System.Threading;
 using RimWorld;
 using UnityEngine;
@@ -7,95 +6,26 @@ using Verse;
 
 namespace CH4AcKO3.ImmersionCore.Vfx
 {
-    /// <summary>
-    /// Metadata descriptor for a selectable 2.5D smoke / fluid rendering backend.
-    /// </summary>
-    public sealed class SmokeBackendInfo
+    internal static class SmokeBackendRegistry
     {
-        public string Id { get; }
-        public string DisplayName { get; }
-        public string Description { get; }
-        public string StatusSummary { get; internal set; }
+        internal const string LegacyParticlesId = "legacy_particles";
+        internal const string GasFieldOpticalId = "gasfield_optical";
+        private const string NavierStokesFluidId = "navier_stokes_fluid";
 
-        public SmokeBackendInfo(string id, string displayName, string description, string statusSummary)
-        {
-            Id = id;
-            DisplayName = displayName;
-            Description = description;
-            StatusSummary = statusSummary;
-        }
-    }
+        private static string active = LegacyParticlesId;
+        internal static bool UsesFieldRenderer => active != LegacyParticlesId;
+        internal static bool UsesFluid => active == NavierStokesFluidId;
 
-    /// <summary>
-    /// Registry for choosing between the legacy 2.5D particle plume renderer,
-    /// the MIT-style volumetric optical-depth gas field, and the GPU Gems Ch.38 2D Navier-Stokes fluid solver.
-    /// </summary>
-    public static class SmokeBackendRegistry
-    {
-        public const string LegacyParticlesId = "legacy_particles";
-        public const string GasFieldOpticalId = "gasfield_optical";
-        public const string NavierStokesFluidId = "navier_stokes_fluid";
-
-        private static readonly SmokeBackendInfo[] Backends =
-        {
-            new SmokeBackendInfo(
-                LegacyParticlesId,
-                "VehiclePhysics_Cloud",
-                "VehiclePhysics_CloudHint",
-                "VehiclePhysics_Light"),
-#if !NETFRAMEWORK
-            new SmokeBackendInfo(
-                GasFieldOpticalId,
-                "VehiclePhysics_Volume",
-                "VehiclePhysics_VolumeHint",
-                "VehiclePhysics_Continuous"),
-            new SmokeBackendInfo(
-                NavierStokesFluidId,
-                "VehiclePhysics_Fluid",
-                "VehiclePhysics_FluidHint",
-                "VehiclePhysics_Solver")
-#endif
-        };
-
-        public static IReadOnlyList<SmokeBackendInfo> AllBackends => Backends;
-
-        public static string ActiveBackendId { get; private set; } = LegacyParticlesId;
-
-        public static SmokeBackendInfo ActiveBackend
-        {
-            get
-            {
-                for (int i = 0; i < Backends.Length; i++)
-                {
-                    if (string.Equals(Backends[i].Id, ActiveBackendId, StringComparison.OrdinalIgnoreCase))
-                    {
-                        return Backends[i];
-                    }
-                }
-                return Backends[0];
-            }
-        }
-
-        public static bool UsesFieldRenderer =>
-            !string.Equals(ActiveBackendId, LegacyParticlesId, StringComparison.OrdinalIgnoreCase);
-
-        public static void SelectBackend(string id)
+        internal static void SelectBackend(string id)
         {
             string resolved = LegacyParticlesId;
-            for (int i = 0; i < Backends.Length; i++)
-            {
-                if (string.Equals(Backends[i].Id, id, StringComparison.OrdinalIgnoreCase))
-                {
-                    resolved = Backends[i].Id;
-                    break;
-                }
-            }
-
-            if (!string.Equals(ActiveBackendId, resolved, StringComparison.OrdinalIgnoreCase))
-            {
-                ActiveBackendId = resolved;
-                SmokeFieldSimulator.OnBackendChanged(resolved);
-            }
+#if !NETFRAMEWORK
+            if (string.Equals(id, GasFieldOpticalId, StringComparison.OrdinalIgnoreCase)) resolved = GasFieldOpticalId;
+            if (string.Equals(id, NavierStokesFluidId, StringComparison.OrdinalIgnoreCase)) resolved = NavierStokesFluidId;
+#endif
+            if (active == resolved) return;
+            active = resolved;
+            SmokeFieldSimulator.OnBackendChanged(resolved);
         }
     }
 
@@ -105,7 +35,7 @@ namespace CH4AcKO3.ImmersionCore.Vfx
     /// (vorticity confinement, wall boundaries, 6-iteration Jacobi pressure projection, semi-Lagrangian advection).
     /// </summary>
     [StaticConstructorOnStartup]
-    public static class SmokeFieldSimulator
+    internal static class SmokeFieldSimulator
     {
         public const int GridSize = 128;
         private const int CellCount = GridSize * GridSize;
@@ -607,10 +537,7 @@ namespace CH4AcKO3.ImmersionCore.Vfx
                     workerSimDt = Mathf.Clamp(stepAccumSec, 0.015f, 0.065f);
                     workerSimClock = simClockSec;
                     workerAtmo = atmo;
-                    workerUseNavierStokes = string.Equals(
-                        SmokeBackendRegistry.ActiveBackendId,
-                        SmokeBackendRegistry.NavierStokesFluidId,
-                        StringComparison.OrdinalIgnoreCase);
+                    workerUseNavierStokes = SmokeBackendRegistry.UsesFluid;
                     workerDesiredOriginX = mainOriginX;
                     workerDesiredOriginZ = mainOriginZ;
                     stepAccumSec = 0f;
@@ -642,10 +569,7 @@ namespace CH4AcKO3.ImmersionCore.Vfx
             smokeMat.SetVector(idWindowCur, new Vector4(invGrid, invGrid, -curOriginX * invGrid, -curOriginZ * invGrid));
             smokeMat.SetVector(idWindowPrev, new Vector4(invGrid, invGrid, -prevOriginX * invGrid, -prevOriginZ * invGrid));
 
-            bool isNs = string.Equals(
-                SmokeBackendRegistry.ActiveBackendId,
-                SmokeBackendRegistry.NavierStokesFluidId,
-                StringComparison.OrdinalIgnoreCase);
+            bool isNs = SmokeBackendRegistry.UsesFluid;
 
             float opticalGain = isNs ? 2.45f : 2.15f;
             float opacityScale = isNs ? 0.92f : 0.88f;
@@ -827,13 +751,10 @@ namespace CH4AcKO3.ImmersionCore.Vfx
                     smokeMat.SetVector(idDustColor, new Vector4(0.64f, 0.54f, 0.40f, 1.0f));
                     smokeMat.SetVector(idSteamColor, new Vector4(0.84f, 0.87f, 0.90f, 1.0f));
                     smokeMat.SetVector(idHazeColor, new Vector4(0.46f, 0.47f, 0.50f, 1.0f));
-
-                    UpdateBackendStatuses("VehiclePhysics_Ready");
                 }
                 else
                 {
                     nextShaderRetryFrame = Time.frameCount + 120;
-                    UpdateBackendStatuses("VehiclePhysics_Waiting");
                 }
             }
         }
@@ -870,18 +791,6 @@ namespace CH4AcKO3.ImmersionCore.Vfx
             }
             tex.SetPixels32(StagingFlowPixels);
             tex.Apply(false, false);
-        }
-
-        private static void UpdateBackendStatuses(string detail)
-        {
-            IReadOnlyList<SmokeBackendInfo> all = SmokeBackendRegistry.AllBackends;
-            for (int i = 0; i < all.Count; i++)
-            {
-                if (!string.Equals(all[i].Id, SmokeBackendRegistry.LegacyParticlesId, StringComparison.OrdinalIgnoreCase))
-                {
-                    all[i].StatusSummary = "VehiclePhysics_Grid|" + detail;
-                }
-            }
         }
 
         // ==================== BACKGROUND SOLVER WORKER ====================
@@ -921,7 +830,7 @@ namespace CH4AcKO3.ImmersionCore.Vfx
             }
             catch (Exception ex)
             {
-                Log.Warning($"[ImmersionCore.SmokeField] Worker exception: {ex.Message}");
+                Log.WarningOnce($"[Vehicle Physics] Smoke simulation failed: {ex}", 197020382);
             }
             finally
             {

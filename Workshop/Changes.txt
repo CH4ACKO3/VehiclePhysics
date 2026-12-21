@@ -1,1 +1,1 @@
-v1.2.2 Fixed a multiplayer issue on RimWorld 1.6 that caused vehicles to ignore right-click movement orders. The host and all players should update together.
+v1.3.0 Added support for General1337’s RimWorld Multiplayer on 1.7. Fixed camera-dependent aiming and smoke dispersal in Multiplayer, and a startup conflict with RimSquad. Simplified effects and removed the built-in sound field. Please update the host and all clients together.

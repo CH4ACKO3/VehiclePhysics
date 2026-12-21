@@ -248,7 +248,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                 state.VisualHeading = vehicle.FullRotation.AsAngle;
                 state.VisualHeadingSnapshot = state.VisualHeading;
                 state.ResidualRotation = 0f;
-                if (!MultiplayerOrders.Active) Bootstrap.SyncTurretsToContinuousHullMainThread(vehicle);
+                if (!MultiplayerOrders.Networked) Bootstrap.SyncTurretsToContinuousHullMainThread(vehicle);
                 return;
             }
 
@@ -276,12 +276,12 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                 state.Initialized = true;
                 state.LastPos = new Vector3(physPos.x, 0f, physPos.y);
                 state.TargetHeading = physHeading;
-                state.VisualHeading = DrivePreview.Vehicle == vehicle && MultiplayerOrders.Interface
+                state.VisualHeading = DrivePreview.Vehicle == vehicle && MultiplayerOrders.LocalInput
                     ? ClampAngle360(physHeading + DrivePreview.YawOffset) : physHeading;
                 state.HeadingVelocity = 0f;
                 state.LastUpdatedTick = Find.TickManager?.TicksGame ?? 0;
                 PublishSnapshot(state, mode, pack);
-                if (!MultiplayerOrders.Active) Bootstrap.SyncTurretsToContinuousHullMainThread(vehicle);
+                if (!MultiplayerOrders.Networked) Bootstrap.SyncTurretsToContinuousHullMainThread(vehicle);
                 return;
             }
 
@@ -359,7 +359,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             }
 
             PublishSnapshot(state, mode, pack);
-            if (!MultiplayerOrders.Active) Bootstrap.SyncTurretsToContinuousHullMainThread(vehicle);
+            if (!MultiplayerOrders.Networked) Bootstrap.SyncTurretsToContinuousHullMainThread(vehicle);
         }
 
         private static Vector3 ComputeRotationInvariantPos(VehiclePawn vehicle)
@@ -497,6 +497,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
 
         private static void ResetSessionCaches()
         {
+            MultiplayerOrders.ResetSession();
             VehicleEntityCollision.ClearSessionState();
             VehicleEnvironmentPhysics.ClearSessionState();
             VehicleAreaDestruction.ClearSessionState();
@@ -516,9 +517,24 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             {
                 return;
             }
+            if (MultiplayerOrders.Replica) return;
             VehiclePhysicsEngine.UpdateSearchClock(Find.TickManager.Paused);
             VehiclePhysicsEngine.PumpRoutes();
+            MultiplayerOrders.UpdateSession();
             MultiplayerOrders.CheckDrivers();
+            UpdateView();
+        }
+
+        // RimWorld Multiplayer can skip GameComponentUpdate on a replica.
+        internal static void UpdateClient()
+        {
+            if (Current.ProgramState != ProgramState.Playing || !MultiplayerOrders.Replica || LongEventHandler.AnyEventNowOrWaiting) return;
+            MultiplayerOrders.UpdateSession();
+            UpdateView();
+        }
+
+        private static void UpdateView()
+        {
             DirectDriving.Update();
             Map map = Find.CurrentMap;
             if (map?.mapPawns == null)

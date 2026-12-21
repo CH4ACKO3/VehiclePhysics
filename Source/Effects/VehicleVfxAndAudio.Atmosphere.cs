@@ -1,4 +1,3 @@
-using CH4AcKO3.ImmersionCore.Fx;
 using CH4AcKO3.ImmersionCore.Vfx;
 using RimWorld;
 using UnityEngine;
@@ -43,6 +42,24 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             frame.Emit(engineRunning);
         }
 
+        private static VfxPalette ResolveVfxGroundDustPalette(TerrainPhysicsSample surf, in WeatherAtmosphere atmo)
+        {
+            switch (surf.SurfaceKind)
+            {
+                case TerrainSurfaceKind.Snow:
+                case TerrainSurfaceKind.Ice:
+                    return VfxPalette.SpraySnow;
+                case TerrainSurfaceKind.Mud:
+                    return VfxPalette.SprayMud;
+                case TerrainSurfaceKind.Sand:
+                    return VfxPalette.DustSand;
+                case TerrainSurfaceKind.Paved:
+                    return VfxPalette.RoadMist;
+                default:
+                    return surf.RainRate > 0.28f || atmo.RainRate > 0.28f ? VfxPalette.DustWetSoil : VfxPalette.DustSoil;
+            }
+        }
+
         private ref struct AtmosphereFrame(VehiclePawn vehicle, VehiclePhysicsBody body,
             VehiclePhysicsProfile p, TerrainPhysicsSample terrain, Vector2 right, Vector2 forward, int curTick)
         {
@@ -65,16 +82,12 @@ namespace CH4AcKO3.VehicleTurretStabilizer
 
                 var atmo = vfxOn ? VfxPrimitives.SampleAtmosphere(map) : default;
 
+                if ((curTick & 1) == 0 && speedMag > 1.05f && !MultiplayerOrders.Replica)
+                    VfxPrimitives.DisperseMapGasForBody(
+                        map, vehicle.thingIDNumber, body.Pos, body.Velocity, right, forward, p.HalfWidth, p.HalfLength, vfxOn);
                 if (vfxOn && speedMag > 0.75f)
-                {
                     VfxPrimitives.RegisterMovingBodyDisturber(
                         map, vehicle.thingIDNumber, body.Pos, body.Velocity, right, forward, p.HalfWidth, p.HalfLength);
-                    if ((curTick & 1) == 0 && speedMag > 1.05f)
-                    {
-                        VfxPrimitives.DisperseMapGasForBody(
-                            map, vehicle.thingIDNumber, body.Pos, body.Velocity, right, forward, p.HalfWidth, p.HalfLength);
-                    }
-                }
                 pushingSpin = engineRunning &&
                                    (body.ActivePushingTicks > 0 ||
                                     (body.HasActiveOrder && body.EnginePowerOutput > 0.70f && speedMag < 1.45f));
@@ -83,7 +96,6 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                 trackAsymSlip = absAsym > 0.14f && (speedMag > 0.45f || (engineRunning && body.HasActiveOrder));
 
                 UpdateExhaust(atmo);
-                UpdateHotBarrel();
                 EmitEngineDamage();
                 EmitSurfaceEffects();
                 PlayMovementAudio();
@@ -169,56 +181,15 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                     }
                 }
 
-                // Declarative FxScript engine-deck residual heat shimmer & cold-weather condensation steam
                 if (vfxOn && !isElectric)
                 {
-                    int engineAnchorId = unchecked(vehicle.thingIDNumber ^ 0x3E71A5);
-                    float heatSide = (vehicle.thingIDNumber & 1) == 0 ? 0.35f : -0.35f;
-                    Vector2 deckPos = body.Pos - forward * (p.HalfLength * 0.62f) + right * (p.HalfWidth * heatSide);
-                    Vector2 anchorPos = engineRunning ? exhaust2 : deckPos;
-
                     if (engineRunning && body.EngineThermalHeat > 0.15f)
-                    {
-                        FxScript.UpdateAnchor(engineAnchorId, map, anchorPos, body.HeadingDeg);
-                        if (!FxScript.TryRefreshDedup(engineAnchorId, body.EngineThermalHeat))
-                        {
-                            FxScript.Create(map, anchorPos, dedupKey: engineAnchorId, emitterId: vehicle.thingIDNumber)
-                              .FollowAnchor(engineAnchorId, owner: vehicle)
-                              .Energy(body.EngineThermalHeat).DecayExp(halfLifeSec: 12.5f).StopBelow(0.10f)
-                              .ModulateByWeather(rainDamp: 0.75f, coldBoost: 0.35f, rainCoolRate: 1.65f, localTemp: true)
-                              .HeatPlume(
-                                  Vector2.up, speed: 0.30f,
-                                  width: Mathf.Clamp(0.85f + p.HalfWidth * 0.55f, 0.9f, 2.0f),
-                                  length: Mathf.Clamp(1.45f + p.HalfWidth * 0.85f, 1.5f, 3.1f),
-                                  lifeSec: 1.45f, intensity: 0.72f, windSens: 0.65f, layer: VfxLayer.OverheadGlow)
-                                  .EmitEvery(0.32f, intensityScaledInterval: 0.68f)
-                              .With().ColdSteam(
-                                  new Vector2(0f, 0.24f),
-                                  scale: Mathf.Clamp(0.65f + p.HalfWidth * 0.45f, 0.70f, 1.55f),
-                                  intensity: 0.92f)
-                                  .EmitEvery(0.28f, intensityScaledInterval: 0.65f);
-                        }
-                    }
+                        VehicleThermalEffects.UpdateEngine(vehicle, exhaust2, body.HeadingDeg, body.EngineThermalHeat, p.HalfWidth);
                     else if (!engineRunning && speedMag > 0.08f)
                     {
-                        FxScript.UpdateAnchor(engineAnchorId, map, anchorPos, body.HeadingDeg);
-                    }
-                }
-            }
-
-            private void UpdateHotBarrel()
-            {
-                if (body.LastHotBarrelTurret != null && body.LastHotBarrelAnchorId != 0)
-                {
-                    if (FxScript.TryRefreshDedup(body.LastHotBarrelAnchorId, -1f))
-                    {
-                        Vector2 tip2 = GetVisualMuzzleTip(body.LastHotBarrelTurret, out _, out _, out _);
-                        FxScript.UpdateAnchor(body.LastHotBarrelAnchorId, map, tip2, body.LastHotBarrelTurret.TurretRotation);
-                    }
-                    else
-                    {
-                        body.LastHotBarrelTurret = null;
-                        body.LastHotBarrelAnchorId = 0;
+                        float side = (vehicle.thingIDNumber & 1) == 0 ? 0.35f : -0.35f;
+                        Vector2 deck = body.Pos - forward * (p.HalfLength * 0.62f) + right * (p.HalfWidth * side);
+                        VehicleThermalEffects.UpdateEngine(vehicle, deck, body.HeadingDeg, 0f, p.HalfWidth);
                     }
                 }
             }
@@ -331,7 +302,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                     float sgn = ((curTick / 7) & 1) == 0 ? 1f : -1f;
                     Vector2 wPos = body.Pos - forward * (p.HalfLength * 0.72f) + right * (sgn * p.HalfWidth * 0.76f);
                     FleckMaker.WaterSplash(new Vector3(wPos.x, 0f, wPos.y), map, pushingSpin ? 2.1f : 1.7f, 2.8f);
-                    VehicleDustPlumeRenderer.EmitWaterRipple(
+                    VfxPrimitives.EmitWaterRipple(
                         map, wPos, -forward * 0.22f + right * (sgn * 0.18f),
                         startSize: Mathf.Clamp(p.HalfWidth * 0.80f, 0.75f, 1.9f),
                         endSize: Mathf.Clamp(p.HalfWidth * 2.2f + 1.6f, 3.0f, 5.6f),
@@ -364,7 +335,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                 WeatherAtmosphere atmoSurf = VfxPrimitives.SampleAtmosphere(map);
                 dustPal = (isHardDryFloor || isWetHardFloor)
                     ? VfxPalette.RoadMist
-                    : VehicleDustPlumeRenderer.ResolveVfxGroundDustPalette(terrain, in atmoSurf);
+                    : ResolveVfxGroundDustPalette(terrain, in atmoSurf);
                 heavyMud = terrain.SurfaceKind == TerrainSurfaceKind.Mud && !isHardDryFloor && !isWetHardFloor;
                 windSens = heavyMud ? 0.32f : (terrain.SurfaceKind == TerrainSurfaceKind.Snow ? 1.45f : 1.18f);
                 // Longer-lived, wider horizontal ground dust trails (rain automatically dampens & shortens via RainWashout!)

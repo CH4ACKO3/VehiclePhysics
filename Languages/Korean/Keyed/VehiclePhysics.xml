@@ -1,57 +1,15 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <LanguageData>
-  <VehiclePhysics_RayAudio>2.5D 음향</VehiclePhysics_RayAudio>
-  <VehiclePhysics_RayHint>8개의 음선으로 벽 투과와 출입구 회절, 잔향을 계산합니다.</VehiclePhysics_RayHint>
-  <VehiclePhysics_RayReady>준비됨 · 2D</VehiclePhysics_RayReady>
-  <VehiclePhysics_NotInitialized>초기화 전</VehiclePhysics_NotInitialized>
-  <VehiclePhysics_SteamHint>Steam Audio로 3D 차폐, 벽 투과, 도플러 효과와 잔향을 계산하고 Waylith MiniAudio로 출력합니다.</VehiclePhysics_SteamHint>
-  <VehiclePhysics_Unavailable>사용 불가 ({0})</VehiclePhysics_Unavailable>
-  <VehiclePhysics_PhononReady>준비됨 · phonon 4.8.1</VehiclePhysics_PhononReady>
-  <VehiclePhysics_GeometryReady>형상 준비됨 · 대체 출력</VehiclePhysics_GeometryReady>
-  <VehiclePhysics_MissingDll>phonon.dll 없음</VehiclePhysics_MissingDll>
-  <VehiclePhysics_MissingSymbols>phonon.dll 함수 누락</VehiclePhysics_MissingSymbols>
-  <VehiclePhysics_CreateFailed>{0} 실패</VehiclePhysics_CreateFailed>
-  <VehiclePhysics_NativeAudio>Waylith MiniAudio (기본값)</VehiclePhysics_NativeAudio>
-  <VehiclePhysics_NativeHint>Waylith의 기본 엔진으로 지연, 필터, 반향과 잔향을 처리합니다.</VehiclePhysics_NativeHint>
-  <VehiclePhysics_NativeReady>준비됨 · MiniAudio</VehiclePhysics_NativeReady>
-  <VehiclePhysics_Fallback>대체 모드</VehiclePhysics_Fallback>
-  <VehiclePhysics_Echoes>먼 총성과 동굴 반향</VehiclePhysics_Echoes>
-  <VehiclePhysics_Mixer>공간 음향 믹싱</VehiclePhysics_Mixer>
   <VehiclePhysics_Smoke>연기와 입자</VehiclePhysics_Smoke>
-  <VehiclePhysics_Listen>공간 음향과 칸 소리 듣기 (Alt+L)</VehiclePhysics_Listen>
   <VehiclePhysics_Pause>연기와 효과 일시 정지 (Alt+Shift+V)</VehiclePhysics_Pause>
-  <VehiclePhysics_PauseHint>공간 음향은 유지됩니다.</VehiclePhysics_PauseHint>
-  <VehiclePhysics_Peak>최대</VehiclePhysics_Peak>
-  <VehiclePhysics_Pack>효과</VehiclePhysics_Pack>
   <VehiclePhysics_Sound>공간 음향</VehiclePhysics_Sound>
   <VehiclePhysics_BulletSoundsNotice>내장 공간 음향 기능이 제거되었습니다. 더 나은 음향 효과를 제공하는 커뮤니티 모드 &lt;color=#80CFFF&gt;[Bullet Sounds]&lt;/color&gt;를 사용해 보세요.</VehiclePhysics_BulletSoundsNotice>
-  <VehiclePhysics_Occlusion>차폐와 거리 감쇠</VehiclePhysics_Occlusion>
-  <VehiclePhysics_Recorded>실제 포격 녹음</VehiclePhysics_Recorded>
-  <VehiclePhysics_Hud>ImmersionCore · 메인 {0} ms · 렌더 {1} ms · 작업 {2} ms</VehiclePhysics_Hud>
-  <VehiclePhysics_PeakPrefix>ms (최대</VehiclePhysics_PeakPrefix>
-  <VehiclePhysics_ErrorPrefix>[오류:</VehiclePhysics_ErrorPrefix>
   <VehiclePhysics_Ricochet>도탄 불꽃</VehiclePhysics_Ricochet>
   <VehiclePhysics_RicochetHint>금속 충돌 시 불꽃과 연기를 표시합니다.</VehiclePhysics_RicochetHint>
   <VehiclePhysics_Impact>충돌 입자와 연기</VehiclePhysics_Impact>
   <VehiclePhysics_ImpactHint>표면에 따라 파편이 달라지고 바람에 먼지가 날립니다.</VehiclePhysics_ImpactHint>
   <VehiclePhysics_Blast>충격파와 연기</VehiclePhysics_Blast>
   <VehiclePhysics_BlastHint>폭발 시 섬광과 파편, 흩어지는 연기를 표시합니다.</VehiclePhysics_BlastHint>
-  <VehiclePhysics_Cloud>2.5D 입자 (기본값)</VehiclePhysics_Cloud>
-  <VehiclePhysics_CloudHint>가벼운 병렬 처리로 연기와 먼지, 증기를 그립니다.</VehiclePhysics_CloudHint>
-  <VehiclePhysics_Light>저부하</VehiclePhysics_Light>
-  <VehiclePhysics_Volume>체적 연기</VehiclePhysics_Volume>
-  <VehiclePhysics_VolumeHint>128×128 두 층으로 연기 밀도와 빛 흡수를 계산합니다.</VehiclePhysics_VolumeHint>
-  <VehiclePhysics_Continuous>연속 연기</VehiclePhysics_Continuous>
-  <VehiclePhysics_Fluid>2D 유체 와류</VehiclePhysics_Fluid>
-  <VehiclePhysics_FluidHint>차량 뒤의 소용돌이와 문을 지나는 기류를 계산합니다.</VehiclePhysics_FluidHint>
-  <VehiclePhysics_Solver>유체 계산</VehiclePhysics_Solver>
-  <VehiclePhysics_Ready>셰이더 준비됨</VehiclePhysics_Ready>
-  <VehiclePhysics_Waiting>ImmersionCore_SmokeField 대기 중</VehiclePhysics_Waiting>
-  <VehiclePhysics_Grid>128×128 격자 · {0}</VehiclePhysics_Grid>
-  <VehiclePhysics_Particles>입자 계산</VehiclePhysics_Particles>
-  <VehiclePhysics_PackUpdate>팩 갱신</VehiclePhysics_PackUpdate>
-  <VehiclePhysics_Script>FxScript 일정</VehiclePhysics_Script>
-  <VehiclePhysics_Draw>입자 렌더링</VehiclePhysics_Draw>
   <VehiclePhysics_PhysicsTab>주행</VehiclePhysics_PhysicsTab>
   <VehiclePhysics_ControlsTab>포탑과 조작</VehiclePhysics_ControlsTab>
   <VehiclePhysics_VehiclesTab>차량 설정</VehiclePhysics_VehiclesTab>
@@ -161,7 +119,6 @@
   <VehiclePhysics_Nearest>가까운 이미지 회전</VehiclePhysics_Nearest>
   <VehiclePhysics_Directional>다방향 이미지 팩</VehiclePhysics_Directional>
   <VehiclePhysics_Affine>실시간 2.5D (GPU)</VehiclePhysics_Affine>
-  <VehiclePhysics_VehicleAudio>엔진음과 비행음</VehiclePhysics_VehicleAudio>
   <VehiclePhysics_AreaCount>영역 대상: {0}</VehiclePhysics_AreaCount>
   <VehiclePhysics_AreaHint>Shift + 드래그로 영역 대상 추가</VehiclePhysics_AreaHint>
   <VehiclePhysics_Collision>충돌 허용</VehiclePhysics_Collision>

@@ -18,9 +18,29 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             protected override string GetTooltip() => "VehiclePhysics_SpeedLimitHint".TranslateSimple();
             protected override bool IsDraggable => !Disabled;
             protected override FloatRange DragRange => new FloatRange(0.1f, 1f);
-            protected override float ValuePercent => body.SpeedLimit;
-            protected override float Target { get => body.SpeedLimit; set => MultiplayerOrders.Speed(vehicle, value); }
-            protected override bool DraggingBar { get => body.DraggingSpeedLimit; set => body.DraggingSpeedLimit = value; }
+            private bool released;
+            protected override float ValuePercent => body.DraggingSpeedLimit ? body.SpeedPreview : body.SpeedLimit;
+            protected override bool DraggingBar
+            {
+                get => body.DraggingSpeedLimit;
+                set
+                {
+                    released = body.DraggingSpeedLimit && !value;
+                    body.DraggingSpeedLimit = value;
+                }
+            }
+
+            // Gizmo_Slider writes Target on every GUI pass, even without user input.
+            protected override float Target
+            {
+                get => ValuePercent;
+                set
+                {
+                    if (DraggingBar) body.SpeedPreview = value;
+                    if (!released && (!DraggingBar || MultiplayerOrders.Networked)) return;
+                    if (value != body.SpeedLimit) MultiplayerOrders.Speed(vehicle, value);
+                }
+            }
         }
 
         private static void VehiclePawn_GetGizmos_Postfix(VehiclePawn __instance, ref IEnumerable<Gizmo> __result)
@@ -35,13 +55,18 @@ namespace CH4AcKO3.VehicleTurretStabilizer
 
             bool addMoveGizmos = __instance.Drafted && __instance.CanMoveFinal && VehiclePhysicsEngine.SupportsPhysics(__instance);
             bool addDisembarkGizmos = !VehicleHeadingEngine.IsFlying(__instance) && __instance.AllPawnsAboard.Count > 0;
-            if (!addMoveGizmos && !addDisembarkGizmos)
+            if (!addMoveGizmos && !addDisembarkGizmos && !HasQueue(__instance))
             {
                 return;
             }
 
             __result = AppendDraftedGizmos(__instance, __result, addMoveGizmos, addDisembarkGizmos);
         }
+
+        private static bool HasQueue(VehiclePawn vehicle) =>
+            MultiplayerOrders.Replica
+                ? VehiclePhysicsEngine.TryGetBody(vehicle, out var body) && body.RemoteQueue
+                : VehicleAreaDestruction.HasAnyQueuedTargets(vehicle);
 
         private static IEnumerable<Gizmo> AppendDraftedGizmos(
             VehiclePawn vehicle,
@@ -113,6 +138,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
 
             if (!addMoveGizmos)
             {
+                if (HasQueue(vehicle)) yield return ClearQueueCommand(vehicle);
                 yield break;
             }
 
@@ -135,8 +161,8 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                         DrivingKeys.VP_Left.MainKeyLabel, DrivingKeys.VP_Right.MainKeyLabel,
                         DrivingKeys.VP_Brake.MainKeyLabel, DrivingKeys.VP_Exit.MainKeyLabel),
                     icon = vehicle.def.uiIcon,
-                    isActive = () => DirectDriving.Controls(vehicle),
-                    toggleAction = () => DirectDriving.Toggle(vehicle)
+                    isActive = () => DirectDriving.IsLocalDriver(vehicle),
+                    toggleAction = MultiplayerOrders.LocalAction(() => DirectDriving.Toggle(vehicle))
                 };
                 if (occupied != null) drive.Disable(occupied);
                 yield return drive;
@@ -148,7 +174,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                 defaultDesc = string.Format("VehiclePhysics_CollisionHint".TranslateSimple(), colKey, qKey),
                 icon = Icons.Collision,
                 isActive = () => body.ToggleCollisionMode,
-                toggleAction = () => body.ToggleCollisionMode = !body.ToggleCollisionMode
+                toggleAction = MultiplayerOrders.LocalAction(() => body.ToggleCollisionMode = !body.ToggleCollisionMode)
             };
 
             yield return new Command_Toggle
@@ -157,7 +183,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                 defaultDesc = "VehiclePhysics_FullHint".TranslateSimple(),
                 icon = Icons.FullSpeed,
                 isActive = () => body.ToggleFullSpeedMode,
-                toggleAction = () => body.ToggleFullSpeedMode = !body.ToggleFullSpeedMode
+                toggleAction = MultiplayerOrders.LocalAction(() => body.ToggleFullSpeedMode = !body.ToggleFullSpeedMode)
             };
 
             yield return new Command_Toggle
@@ -166,24 +192,23 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                 defaultDesc = "VehiclePhysics_ReverseHint".TranslateSimple(),
                 icon = Icons.Reverse,
                 isActive = () => body.ToggleReverseMode,
-                toggleAction = () => body.ToggleReverseMode = !body.ToggleReverseMode
+                toggleAction = MultiplayerOrders.LocalAction(() => body.ToggleReverseMode = !body.ToggleReverseMode)
             };
-
-            if (VehicleAreaDestruction.HasAnyQueuedTargets(vehicle))
-            {
-                yield return new Command_Action
-                {
-                    defaultLabel = "VehiclePhysics_ClearQueue".TranslateSimple(),
-                    defaultDesc = "VehiclePhysics_ClearHint".TranslateSimple(),
-                    icon = Icons.ClearQueue,
-                    action = () =>
-                    {
-                        MultiplayerOrders.Halt(vehicle, -1);
-                        SoundDefOf.CancelMode.PlayOneShotOnCamera();
-                    }
-                };
-            }
+            if (HasQueue(vehicle)) yield return ClearQueueCommand(vehicle);
         }
+
+        private static Command_Action ClearQueueCommand(VehiclePawn vehicle) =>
+            new Command_Action
+            {
+                defaultLabel = "VehiclePhysics_ClearQueue".TranslateSimple(),
+                defaultDesc = "VehiclePhysics_ClearHint".TranslateSimple(),
+                icon = Icons.ClearQueue,
+                action = MultiplayerOrders.LocalAction(() =>
+                {
+                    MultiplayerOrders.Halt(vehicle, -1);
+                    SoundDefOf.CancelMode.PlayOneShotOnCamera();
+                })
+            };
 
         /// <summary>
         /// O(1) instant replacement for VF's FloatMenuOptionProvider_OrderVehicle.GetSingleOption on vehicles managed
@@ -278,7 +303,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                 List<VehiclePawn> capturedList = new List<VehiclePawn>(readyVehicles);
                 __result = new FloatMenuOption(
                     mLabel,
-                    () => VehicleOrientationController.StartOrienting(capturedList, mCell, mCell),
+                    MultiplayerOrders.LocalAction(() => StartLocalOrientation(() => VehicleOrientationController.StartOrienting(capturedList, mCell, mCell))),
                     MenuOptionPriority.GoHere)
                 {
                     isGoto = true,
@@ -351,7 +376,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             // walls, pawns) immediately enters smooth continuous click+drag orientation with zero popup menus!
             __result = new FloatMenuOption(
                 label,
-                () => VehicleOrientationController.StartOrienting(vehicle, cell, cell),
+                MultiplayerOrders.LocalAction(() => StartLocalOrientation(() => VehicleOrientationController.StartOrienting(vehicle, cell, cell))),
                 MenuOptionPriority.GoHere)
             {
                 isGoto = true,

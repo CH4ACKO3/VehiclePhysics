@@ -391,6 +391,8 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                 prev = wp;
             }
 
+            if (MultiplayerOrders.Replica && (body.Route.Count == 0 || body.RemoteRouteTruncated)) return;
+
             // Draw queued legs with their individual mode colors beneath the vehicle hull
             for (int i = 0; i < body.QueuedLegs.Count; i++)
             {
@@ -412,7 +414,8 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                     : Vector2.up;
                 float coast = VehiclePhysicsEngine.EstimateFullSpeedCoastDistance(vehicle);
                 DrawDashedLine(finalLeg.DestPos, finalLeg.DestPos + dir * coast, routeY, SimpleColor.Red, 0.65f, 0.45f, 0.12f);
-                if (finalLeg.TargetThing != null && !finalLeg.TargetThing.Destroyed && finalLeg.TargetThing.Spawned && finalLeg.TargetThing.Map == vehicle.Map)
+                if (finalLeg.TargetThing != null && !finalLeg.TargetThing.Destroyed && finalLeg.TargetThing.Spawned && finalLeg.TargetThing.Map == vehicle.Map &&
+                    !MultiplayerOrders.HiddenHere(finalLeg.TargetThing))
                 {
                     Vector3 tp = finalLeg.TargetThing.DrawPos;
                     DrawTargetLockMarker(new Vector2(tp.x, tp.z), overlayY + 0.02f, SimpleColor.Red, 0.78f);

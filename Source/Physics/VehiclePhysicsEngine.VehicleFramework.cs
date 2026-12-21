@@ -100,6 +100,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                 return true;
             }
 
+            if (MultiplayerOrders.Replica) return true;
             DirectDriving.ReleaseForOrder(vehicle);
             if (!SupportsPhysics(vehicle) || !vehicle.Spawned || !vehicle.Drafted || !vehicle.CanMoveFinal || ShouldDeferToVanillaVf(vehicle, dest, peMode))
             {
@@ -167,6 +168,11 @@ namespace CH4AcKO3.VehicleTurretStabilizer
 
         private static bool PatherTick_Prefix(VehiclePathFollower __instance, VehiclePawn ___vehicle)
         {
+            if (MultiplayerOrders.Replica) return true;
+            // VF calls PatherTick immediately after TickHandlers. Avoid re-patching
+            // the occupied-handler loop rewritten by squad aircraft mods.
+            VehicleCrewEffects.TickCrewStuns(___vehicle);
+            if (MultiplayerOrders.HostAuthoritative) Bootstrap.SyncTurretsToContinuousHullMainThread(___vehicle);
             EnsureEnabledEpochSynced();
             VehiclePawn vehicle = ___vehicle;
             if (!SupportsPhysics(vehicle) || !vehicle.Spawned)
@@ -240,9 +246,9 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             }
             body.LastTickSimulated = curTick;
 
+            if (MultiplayerOrders.Networked) body.Driver?.CheckTimeout(vehicle, curTick);
             if (MultiplayerOrders.Active)
             {
-                body.Driver?.CheckTimeout(vehicle, curTick);
                 Bootstrap.SyncTurretsToContinuousHullMainThread(vehicle);
             }
             VehicleEntityCollision.TickActiveKnockbacks(curTick);
@@ -516,7 +522,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             }
             float y = vehicle.def.Altitude;
             Vector3 cur = new Vector3(body.Pos.x + body.SuspensionOffset.x, y, body.Pos.y + body.SuspensionOffset.y);
-            if (DrivePreview.Vehicle == vehicle && MultiplayerOrders.Interface)
+            if (DrivePreview.Vehicle == vehicle && MultiplayerOrders.LocalInput)
                 cur += DrivePreview.Offset;
             RefTweenerLastPos(__instance) = RefTweenerPos(__instance);
             RefTweenerPos(__instance) = cur;

@@ -1,10 +1,8 @@
 using System;
 using System.Reflection;
 using System.Threading;
-using CH4AcKO3.ImmersionCore.Audio;
-using CH4AcKO3.ImmersionCore.Fx;
-using CH4AcKO3.ImmersionCore.Modules;
 using CH4AcKO3.ImmersionCore.Vfx;
+using CH4AcKO3.VehicleTurretStabilizer;
 using HarmonyLib;
 using Verse;
 using Verse.Profile;
@@ -16,7 +14,7 @@ namespace CH4AcKO3.ImmersionCore
     /// Increments a monotonic session token on save load / new game / world clear and
     /// purges map-scoped pools cleanly when individual maps are deinited.
     /// </summary>
-    public static class ImmersionCoreLifecycle
+    internal static class ImmersionCoreLifecycle
     {
         private static int sessionId = 1;
         private static bool patchesApplied;
@@ -61,9 +59,9 @@ namespace CH4AcKO3.ImmersionCore
             Interlocked.Increment(ref sessionId);
             VfxPrimitives.ClearAll();
             SmokeFieldSimulator.Reset();
-            ImmersionModuleRegistry.ClearAll();
-            SoundfieldApi.ResetAllVoices();
-            BallisticAcousticPack.Reset();
+            BallisticImpactVfxPack.Reset();
+            ExplosionVfxPack.Reset();
+            ArmorRicochetVfxPack.Reset();
         }
 
         public static void OnMapDeinit(Map map)
@@ -74,13 +72,13 @@ namespace CH4AcKO3.ImmersionCore
             }
 
             int mapId = map.uniqueID;
-            FxEngine.ClearMap(mapId);
+            VehicleThermalEffects.ClearMap(mapId);
             VfxPrimitives.ClearMap(mapId);
             SmokeFieldSimulator.ClearMap(mapId);
             BallisticImpactVfxPack.ClearMap(mapId);
             ExplosionVfxPack.ClearMap(mapId);
             ArmorRicochetVfxPack.ClearMap(mapId);
-            CH4AcKO3.VehicleTurretStabilizer.VehicleTrackMarkRenderer.ClearMap(map);
+            VehicleTrackMarkRenderer.ClearMap(map);
         }
     }
 }

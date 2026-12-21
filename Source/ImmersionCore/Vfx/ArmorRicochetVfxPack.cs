@@ -1,6 +1,5 @@
 using System;
 using System.Reflection;
-using CH4AcKO3.ImmersionCore.Modules;
 using CH4AcKO3.VehicleTurretStabilizer;
 using HarmonyLib;
 using RimWorld;
@@ -14,7 +13,7 @@ namespace CH4AcKO3.ImmersionCore.Vfx
     /// Physical grazing ricochet tracer streaks, directional spark fans, contact flashes,
     /// and light metallic scorch wisps when projectiles deflect off vehicles, mechanoids, or metallic armor.
     /// </summary>
-    public static class ArmorRicochetVfxPack
+    internal static class ArmorRicochetVfxPack
     {
         public const string ModuleId = "core.armor_ricochet_vfx";
 
@@ -34,20 +33,7 @@ namespace CH4AcKO3.ImmersionCore.Vfx
         private static int emitsThisFrame;
         private static bool patched;
 
-        public static SimpleImmersionModule CreateModule() => new(
-            ModuleId,
-            "VehiclePhysics_Ricochet",
-            ImmersionModuleCategory.SmokeAndWeather,
-            defaultEnabled: true,
-            onClear: Reset)
-        {
-            Description = "VehiclePhysics_RicochetHint"
-        };
-
-        private static bool IsActive() =>
-            !ImmersionCoreMod.Settings.safeVanillaBypass &&
-            ImmersionCoreMod.Settings.enableAtmosphereAndVfx &&
-            ImmersionModuleRegistry.IsEnabled(ModuleId);
+        private static bool IsActive() => ImmersionCoreMod.Settings.IsActive(ModuleId);
 
         public static void Reset()
         {

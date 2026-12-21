@@ -2,5 +2,4 @@
 <LanguageData>
   <ImmersionCore_SafeBypassOn>Safe bypass enabled. Smoke and visual effects are paused.</ImmersionCore_SafeBypassOn>
   <ImmersionCore_SafeBypassOff>Safe bypass disabled. Smoke and visual effects follow your settings.</ImmersionCore_SafeBypassOff>
-  <ImmersionCore_FaultsReset>Reset module faults and resumed suspended modules.</ImmersionCore_FaultsReset>
 </LanguageData>

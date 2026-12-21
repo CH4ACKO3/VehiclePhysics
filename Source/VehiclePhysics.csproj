@@ -8,6 +8,9 @@
     <AssemblyName>VehicleTurretStabilizer</AssemblyName>
     <WorkshopDir Condition="'$(WorkshopDir)' == ''">$(ProgramFilesX86)/Steam/steamapps/workshop/content/294100</WorkshopDir>
   </PropertyGroup>
+  <ItemGroup Condition="'$(RimVersion)' == '1.6'">
+    <Compile Remove="RimWorldMultiplayer.*.cs" />
+  </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Krafs.Rimworld.Ref" Condition="'$(RimVersion)' == '1.6'" Version="1.6.4871" PrivateAssets="all" />
     <PackageReference Include="Krafs.Rimworld.Ref" Condition="'$(RimVersion)' == '1.7'" Version="1.7.5021-unstable" PrivateAssets="all" />

@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using SmashTools;
 using UnityEngine;
 using Vehicles;
@@ -36,6 +37,39 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             state.LastAimTick = curTick;
             state.LastTargetRecordTick = curTick;
             SyncHullCache(turret, state, turret.vehicle);
+        }
+
+        internal static bool TurretsActive(VehiclePawn vehicle)
+        {
+            if (vehicle.CompVehicleTurrets?.Turrets is not { } turrets) return false;
+            bool active = false;
+            foreach (var t in turrets)
+            {
+                var state = GetState(t);
+                float angle = t.TurretRotation;
+                active |= !Mathf.Approximately(state.LastRelayAngle, angle) ||
+                    state.LastRelayAim != state.ManualAimOnlyActive ||
+                    (state.ManualAimOnlyActive && state.LastRelayPoint != state.LastTargetWorldPos);
+                state.LastRelayAngle = angle;
+                state.LastRelayAim = state.ManualAimOnlyActive;
+                state.LastRelayPoint = state.LastTargetWorldPos;
+            }
+            return active;
+        }
+
+        internal static List<Thing> RemoteTargets(VehicleTurret turret, bool create = false)
+        {
+            var state = GetState(turret);
+            if (create) state.RemoteTargets ??= new List<Thing>();
+            return state.RemoteTargets;
+        }
+
+        internal static void RemoteAim(VehicleTurret turret, Vector3 point)
+        {
+            var state = GetState(turret);
+            state.ManualAimOnlyActive = true;
+            state.ManualAimTargetInfo = point.ToIntVec3();
+            state.LastTargetWorldPos = point;
         }
 
         public static void ClearManualAimOnly(VehicleTurret turret)
@@ -124,7 +158,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                 {
                     return false;
                 }
-                if (th.Position.Fogged(th.Map))
+                if (th.Position.Fogged(th.Map) || MultiplayerOrders.LostSight(turret.vehicle, th))
                 {
                     return false;
                 }
@@ -235,7 +269,8 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             if (state.ManualAimTargetInfo.HasThing)
             {
                 Thing th = state.ManualAimTargetInfo.Thing;
-                if (th != null && !th.Destroyed && th.Spawned && VehicleMapBridge.OnMap(th, turret.vehicle.Map))
+                if (th != null && !th.Destroyed && th.Spawned && VehicleMapBridge.OnMap(th, turret.vehicle.Map) &&
+                    !MultiplayerOrders.LostSight(turret.vehicle, th))
                 {
                     worldPos = th.DrawPos;
                     return true;
@@ -247,7 +282,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             {
                 return false;
             }
-            worldPos = state.ManualAimTargetInfo.CenterVector3;
+            worldPos = MultiplayerOrders.Replica ? state.LastTargetWorldPos : state.ManualAimTargetInfo.CenterVector3;
             return true;
         }
 

@@ -14,14 +14,39 @@ using Verse;
 namespace CH4AcKO3.VehicleTurretStabilizer
 {
     // Bind only in an MP installation. The sender comes from MP's command, never from the payload.
-    internal static class MultiplayerOrders
+    internal static partial class MultiplayerOrders
     {
         private static Func<bool> active, inInterface, hosting;
+        internal static bool Networked => Active || Relay.Active;
+        internal static bool LocalInput => Interface || Relay.Sending;
+        internal static bool HostAuthoritative => Relay.Active;
+        internal static bool Replica => Relay.Client;
+        internal static bool SimulatesDrivers => (Active && !Interface) || (HostAuthoritative && !Replica);
+        internal static int InputTick(VehiclePhysicsBody body) => HostAuthoritative ? Find.TickManager.TicksGame : body.LastTickSimulated;
+        internal static Action LocalAction(Action action) => Relay.LocalAction(action);
+        internal static bool CanIssueVfMove(VehiclePawn vehicle) => !HostAuthoritative || Relay.CanIssueVfMove(vehicle);
+        internal static void UpdateSession() => Relay.Update();
+        internal static void ResetSession() => Relay.Reset();
+
+        internal enum Visibility { Visible, Hidden, Pending }
+        internal static bool HiddenHere(Thing target) => Relay.HiddenHere(target);
+        internal static Visibility Tracking(VehiclePawn vehicle, Thing target) => Relay.Tracking(vehicle, target);
+        internal static bool LostSight(VehiclePawn vehicle, Thing target) => Tracking(vehicle, target) != Visibility.Visible;
+        internal static bool FilterVisible(List<Thing> targets, int requested) => !HostAuthoritative || Relay.FilterVisible(targets, requested);
+
+        internal static bool ForwardDisembark(VehiclePawn vehicle, int pawnId)
+        {
+            if (!Relay.Sending) return false;
+            Relay.Send(vehicle, Relay.Op.Disembark, w => w.Write(pawnId));
+            return true;
+        }
+
         private static FieldInfo playerId, session, localId;
         private static Func<int, object> playerById;
         private static PropertyInfo username;
         private static float nextRosterCheck;
         internal static bool Local(Input owner) =>
+            Relay.Active ? Relay.LocalSlot == owner.Player :
             session?.GetValue(null) is { } current && (int)localId.GetValue(current) == owner.Player;
         private static int sender = -1;
         internal static bool Active => active?.Invoke() == true;
@@ -30,6 +55,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
 
         internal static void Install(Harmony harmony)
         {
+            Relay.Install(harmony);
             if (!ModsConfig.IsActive("rwmt.multiplayer")) return;
             var api = AccessTools.TypeByName("Multiplayer.API.MP");
             var sync = AccessTools.TypeByName("Multiplayer.Client.Sync");
@@ -125,6 +151,9 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                     prefix: new HarmonyMethod(typeof(MultiplayerOrders), nameof(SimulationOnly)) { priority = Priority.First });
             harmony.Patch(AccessTools.PropertyGetter(typeof(TurretTargeter), "Turret"),
                 postfix: new HarmonyMethod(typeof(MultiplayerOrders), nameof(LocalTargeter)));
+            // VF advances hull recoil inside the camera rect, but uses DrawPos for aiming.
+            harmony.Patch(AccessTools.PropertyGetter(typeof(Vehicle_RecoilTracker), nameof(Vehicle_RecoilTracker.Recoil)),
+                prefix: new HarmonyMethod(typeof(MultiplayerOrders), nameof(AllowVisualRecoil)));
 #if !NETFRAMEWORK
             harmony.Patch(AccessTools.Method(typeof(TurretTargeter), nameof(TurretTargeter.TargeterUpdate)),
                 transpiler: new HarmonyMethod(typeof(MultiplayerOrders), nameof(GuardTargetPreview)));
@@ -151,6 +180,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
         }
         private static void Exit(int __state) => sender = __state;
         private static bool SimulationOnly() => !Interface;
+        private static bool AllowVisualRecoil() => !Active || Interface;
         private static void LocalTargeter(ref VehicleTurret __result)
         {
             if (Active && !Interface) __result = null;
@@ -205,6 +235,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
         internal static void ExposeMotion(VehiclePawn v)
         {
             var b = VehiclePhysicsEngine.GetBody(v);
+            Scribe_Values.Look(ref b.LastMuzzleBlastTick, "vpLastMuzzleBlastTick", -9999);
             var motion = b.LoadedMotion;
             if (Scribe.mode == LoadSaveMode.Saving)
             {
@@ -253,10 +284,10 @@ namespace CH4AcKO3.VehicleTurretStabilizer
 
         internal static string OccupiedReason(VehiclePawn v)
         {
-            if (!Interface || v == null || !VehiclePhysicsEngine.TryGetBody(v, out var body) ||
+            if (!LocalInput || v == null || !VehiclePhysicsEngine.TryGetBody(v, out var body) ||
                 body.Driver is not { } owner || Local(owner)) return null;
             var player = playerById?.Invoke(owner.Player);
-            var name = player == null ? null : username?.GetValue(player) as string;
+            var name = Relay.Active ? Relay.Name(owner.Player) : player == null ? null : username?.GetValue(player) as string;
             return "VehiclePhysics_DriverOccupied".Translate(name ?? $"#{owner.Player}");
         }
 
@@ -292,7 +323,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
 
         internal sealed class Input
         {
-            internal int Player, Expires, Forward, Turn;
+            internal int Player, Expires, Forward, Turn, SentTick, Session;
             internal bool Brake, Interrupted;
 
             // Brake on missing heartbeats, but let a delayed packet resume the same session.
@@ -312,10 +343,23 @@ namespace CH4AcKO3.VehicleTurretStabilizer
         [MethodImpl(MethodImplOptions.NoInlining)]
         internal static void Drive(VehiclePawn v, int forward, int turn, bool brake, bool release, bool begin, int sentTick)
         {
+            if (Relay.Sending)
+            {
+                Relay.Send(v, Relay.Op.Drive, w => {
+                    w.Write((sbyte)forward); w.Write((sbyte)turn); w.Write(brake);
+                    w.Write(release); w.Write(begin); w.Write(sentTick); w.Write(DirectDriving.Session);
+                });
+                return;
+            }
+            ApplyDrive(v, forward, turn, brake, release, begin, sentTick, 0);
+        }
+
+        private static void ApplyDrive(VehiclePawn v, int forward, int turn, bool brake, bool release, bool begin, int sentTick, int sessionId)
+        {
             if (!Owns(v)) return;
             var body = VehiclePhysicsEngine.GetBody(v);
             var input = body.Driver;
-            if (input != null && input.Player != sender) return;
+            if (input != null && (input.Player != sender || (!begin && input.Session != sessionId))) return;
             if (release)
             {
                 if (input != null) VehiclePhysicsEngine.OrderBrakeStop(v);
@@ -327,10 +371,12 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                 if (!begin || !DirectDriving.StartMotion(v)) return;
                 input = body.Driver = new Input { Player = sender };
             }
+            input.Session = sessionId;
             input.Forward = Math.Sign(forward);
             input.Turn = Math.Sign(turn);
             input.Brake = brake;
             input.Interrupted = false;
+            input.SentTick = sentTick;
             input.Expires = Find.TickManager.TicksGame + DriverTimeout;
             if (Local(input)) DrivePreview.Confirm(v, sentTick, body.LastTickSimulated);
         }
@@ -344,8 +390,8 @@ namespace CH4AcKO3.VehicleTurretStabilizer
 
         internal static bool Submit(VehiclePawn v, VehicleNavLeg leg, bool append)
         {
-            if (!Active) return VehiclePhysicsEngine.OrderMoveLeg(v, leg, append);
-            if (!Interface || RejectOccupied(v)) return false;
+            if (!Networked) return VehiclePhysicsEngine.OrderMoveLeg(v, leg, append);
+            if (!LocalInput || RejectOccupied(v)) return false;
             MoveFlags flags = 0;
             if (leg.HasDestHeading) flags |= MoveFlags.Facing;
             if (leg.PivotInPlace) flags |= MoveFlags.Pivot;
@@ -353,6 +399,15 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             if (leg.FullSpeedArrival) flags |= MoveFlags.FullSpeed;
             if (leg.ForceReverse) flags |= MoveFlags.Reverse;
             if (append) flags |= MoveFlags.Append;
+            if (Relay.Active)
+            {
+                bool sent = Relay.Send(v, Relay.Op.Move, w => {
+                    w.Write(leg.DestPos.x); w.Write(leg.DestPos.y); w.Write(leg.DestHeadingDeg);
+                    w.Write((byte)flags); w.Write(leg.TargetThing?.thingIDNumber ?? 0);
+                });
+                if (sent && Relay.Client && DirectDriving.IsLocalDriver(v)) DirectDriving.ReleaseForOrder(v);
+                return sent;
+            }
             Move(v, leg.DestPos, leg.DestHeadingDeg, flags, leg.TargetThing);
             return true;
         }
@@ -376,6 +431,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
         [MethodImpl(MethodImplOptions.NoInlining)]
         internal static void Speed(VehiclePawn v, float value)
         {
+            if (Relay.Sending) { Relay.Send(v, Relay.Op.Speed, w => w.Write(value)); return; }
             if (CanOrderMove(v) && float.IsFinite(value)) VehiclePhysicsEngine.GetBody(v).SpeedLimit = Mathf.Clamp(value, 0.1f, 1f);
         }
 
@@ -420,6 +476,12 @@ namespace CH4AcKO3.VehicleTurretStabilizer
         [MethodImpl(MethodImplOptions.NoInlining)]
         internal static void Halt(VehiclePawn v, int index)
         {
+            if (Relay.Sending)
+            {
+                int id = index == -1 ? -1 : Turret(v, index)?.uniqueID ?? -2;
+                if (id >= -1) Relay.Send(v, Relay.Op.Halt, w => w.Write(id));
+                return;
+            }
             if (index == -1)
             {
                 if (Owns(v)) VehicleAreaDestruction.ClearAllQueues(v);
@@ -434,15 +496,18 @@ namespace CH4AcKO3.VehicleTurretStabilizer
 
         private static bool Commit(Command_TargeterCooldownAction __instance, LocalTargetInfo __0)
         {
-            if (!Interface) return true;
+            if (!LocalInput) return true;
             Target(__instance.turret, __0, false);
             return false;
         }
 
         internal static int Index(VehicleTurret turret)
         {
-            var list = turret.vehicle.CompVehicleTurrets.Turrets;
+            if (turret?.vehicle?.CompVehicleTurrets?.Turrets is not { } list) return -1;
             for (int i = 0; i < list.Count; i++) if (list[i] == turret) return i;
+            // A guest refresh can replace turret instances during a targeting gesture.
+            if (Relay.Client && turret.uniqueID >= 0)
+                for (int i = 0; i < list.Count; i++) if (list[i]?.uniqueID == turret.uniqueID) return i;
             return -1;
         }
 
@@ -461,6 +526,15 @@ namespace CH4AcKO3.VehicleTurretStabilizer
         [MethodImpl(MethodImplOptions.NoInlining)]
         internal static void Aim(VehiclePawn v, int index, LocalTargetInfo target, bool only)
         {
+            if (Relay.Sending)
+            {
+                if (Turret(v, index) is not { uniqueID: >= 0 } gun || !target.IsValid || Relay.HiddenHere(target.Thing)) return;
+                Relay.Send(v, Relay.Op.Aim, w => {
+                    w.Write(gun.uniqueID); w.Write(target.Cell.x); w.Write(target.Cell.z);
+                    w.Write(target.Thing?.thingIDNumber ?? 0); w.Write(only);
+                });
+                return;
+            }
             var turret = Turret(v, index);
             if (turret == null || !target.IsValid) return;
             if (target.HasThing)
@@ -469,7 +543,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             }
             else if (!target.Cell.InBounds(v.Map)) return;
 #if !NETFRAMEWORK
-            if (Active) v.ResetIdleTicks();
+            if (Networked) v.ResetIdleTicks();
 #endif
             if (only) Bootstrap.SetManualAimOnly(turret, target);
             else
@@ -483,6 +557,14 @@ namespace CH4AcKO3.VehicleTurretStabilizer
         [MethodImpl(MethodImplOptions.NoInlining)]
         internal static void Area(VehiclePawn v, int index, Vector3 start, Vector3 end)
         {
+            if (Relay.Sending)
+            {
+                if (Turret(v, index) is not { uniqueID: >= 0 } gun) return;
+                Relay.Send(v, Relay.Op.Area, w => {
+                    w.Write(gun.uniqueID); w.Write(start.x); w.Write(start.z); w.Write(end.x); w.Write(end.z);
+                });
+                return;
+            }
             var turret = Turret(v, index);
             if (turret != null && VehicleAreaDestruction.CommitBoxSelection(turret, start, end) > 0)
                 ResetPreviewIdleTicks(v);

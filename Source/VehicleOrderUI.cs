@@ -95,7 +95,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                 prefix: new HarmonyMethod(typeof(VehicleOrderUI), nameof(Orientation_ProcessInputEvents_Prefix)));
 
             Patch(harmony, AccessTools.Method(typeof(VehicleOrientationController), "ConfirmOrientation"),
-                prefix: new HarmonyMethod(typeof(VehicleOrderUI), nameof(Orientation_Confirm_Prefix)));
+                prefix: new HarmonyMethod(typeof(VehicleOrderUI), nameof(Orientation_Confirm_Prefix)) { before = new[] { "Rimworld.Multiplayer.VehicleOrderAim" } });
 
             Patch(harmony, AccessTools.Method(typeof(VehicleOrientationController), nameof(VehicleOrientationController.StopTargeting)),
                 postfix: new HarmonyMethod(typeof(VehicleOrderUI), nameof(Orientation_StopTargeting_Postfix)));
@@ -115,7 +115,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             Type orderVehProvider = AccessTools.TypeByName("Vehicles.FloatMenuOptionProvider_OrderVehicle");
             if (orderVehProvider != null)
             {
-                if (ModsConfig.IsActive("rwmt.multiplayer") &&
+                if ((ModsConfig.IsActive("rwmt.multiplayer") || ModsConfig.IsActive("rimworld.multiplayer")) &&
                     AccessTools.Method(orderVehProvider, "PawnGotoAction") is { } action)
                 {
                     Patch(harmony, action, prefix: new HarmonyMethod(typeof(VehicleOrderUI), nameof(PawnGotoAction_Prefix)));
@@ -179,7 +179,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
 
         private static bool PawnGotoAction_Prefix(IntVec3 clickCell, VehiclePawn vehicle, IntVec3 gotoLoc, Rot8 rot)
         {
-            if (!MultiplayerOrders.Interface) return true;
+            if (!MultiplayerOrders.Interface) return MultiplayerOrders.CanIssueVfMove(vehicle);
             if (!MultiplayerOrders.RejectOccupied(vehicle)) OrderVfMove(vehicle, clickCell, gotoLoc, rot.AsInt);
             return false;
         }
@@ -341,7 +341,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                 tp,
                 action: delegate (LocalTargetInfo target)
                 {
-                    if (!target.IsValid || vehicle.Destroyed || !vehicle.Spawned) return;
+                    if (!target.IsValid || vehicle.Destroyed || !vehicle.Spawned || MultiplayerOrders.HiddenHere(target.Thing)) return;
                     MultiplayerOrders.Target(turret, target, true);
                     Vector3 pt = target.HasThing && target.Thing != null ? target.Thing.DrawPos : target.CenterVector3;
                     FleckMaker.Static(pt, vehicle.Map, FleckDefOf.FeedbackGoto, 1f);
@@ -349,7 +349,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                 },
                 highlightAction: delegate (LocalTargetInfo hovered)
                 {
-                    if (!hovered.IsValid || vehicle.Destroyed || !vehicle.Spawned) return;
+                    if (!hovered.IsValid || vehicle.Destroyed || !vehicle.Spawned || MultiplayerOrders.HiddenHere(hovered.Thing)) return;
                     Vector3 hPos = hovered.HasThing && hovered.Thing != null ? hovered.Thing.DrawPos : hovered.CenterVector3;
                     float y = Altitudes.AltitudeFor(AltitudeLayer.Blueprint) + 0.05f;
                     DrawTurretAimOverlay(turret, new Vector2(hPos.x, hPos.z), y, SimpleColor.Cyan, isHoverPreview: true);

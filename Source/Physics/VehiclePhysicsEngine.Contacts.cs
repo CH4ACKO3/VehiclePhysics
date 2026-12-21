@@ -253,7 +253,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                         body.LastSplashTick = curTick;
                         float span = Mathf.Max(p.HalfWidth, p.HalfLength) * 2f;
                         FleckMaker.WaterSplash(new Vector3(body.Pos.x, 0f, body.Pos.y), vehicle.Map, 3.0f, 3.4f);
-                        VehicleDustPlumeRenderer.EmitWaterRipple(vehicle.Map, body.Pos, Vector2.zero, span * 0.70f, span * 2.05f, 2.35f, 0.24f);
+                        VfxPrimitives.EmitWaterRipple(vehicle.Map, body.Pos, Vector2.zero, span * 0.70f, span * 2.05f, 2.35f, 0.24f);
                     }
                 }
                 else
@@ -591,8 +591,8 @@ namespace CH4AcKO3.VehicleTurretStabilizer
         {
             if (body != null && body.HasActiveOrder && body.CurrentLeg.FullSpeedArrival)
             {
+                // Repeated contact may extend the distance, never the post-pass timeout.
                 body.FullSpeedPostPassDist = 0f;
-                body.PostPassTicks = 0;
             }
         }
 

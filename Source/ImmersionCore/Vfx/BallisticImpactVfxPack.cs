@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Reflection;
-using CH4AcKO3.ImmersionCore.Modules;
 using HarmonyLib;
 using CH4AcKO3.VehicleTurretStabilizer;
 using RimWorld;
@@ -10,7 +9,7 @@ using Verse;
 
 namespace CH4AcKO3.ImmersionCore.Vfx
 {
-    public static class BallisticImpactVfxPack
+    internal static class BallisticImpactVfxPack
     {
         public const string ModuleId = "core.ballistic_impact_vfx";
         private enum Tier { Fragment, SmallArms, Autocannon, CannonOrExplosive }
@@ -21,14 +20,7 @@ namespace CH4AcKO3.ImmersionCore.Vfx
         private static bool patched;
         [ThreadStatic] private static bool inCeImpactThrower;
 
-        public static SimpleImmersionModule CreateModule() => new(ModuleId, "VehiclePhysics_Impact",
-            ImmersionModuleCategory.SmokeAndWeather, defaultEnabled: true, onClear: Reset)
-        {
-            Description = "VehiclePhysics_ImpactHint"
-        };
-
-        private static bool IsActive() => !ImmersionCoreMod.Settings.safeVanillaBypass &&
-            ImmersionCoreMod.Settings.enableAtmosphereAndVfx && ImmersionModuleRegistry.IsEnabled(ModuleId);
+        private static bool IsActive() => ImmersionCoreMod.Settings.IsActive(ModuleId);
 
         public static void Reset()
         {

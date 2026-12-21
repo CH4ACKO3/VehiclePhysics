@@ -2,5 +2,4 @@
 <LanguageData>
   <ImmersionCore_SafeBypassOn>Безопасный режим включён. Дым и визуальные эффекты приостановлены.</ImmersionCore_SafeBypassOn>
   <ImmersionCore_SafeBypassOff>Безопасный режим отключён. Дым и визуальные эффекты работают согласно настройкам.</ImmersionCore_SafeBypassOff>
-  <ImmersionCore_FaultsReset>Ошибки сброшены, работа приостановленных модулей возобновлена.</ImmersionCore_FaultsReset>
 </LanguageData>

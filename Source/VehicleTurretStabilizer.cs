@@ -21,6 +21,10 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             public bool RotationLockHandled;
             public bool HullInitialized;
             public float LastHullAngle;
+            public float LastRelayAngle;
+            public bool LastRelayAim;
+            public Vector3 LastRelayPoint;
+            public List<Thing> RemoteTargets;
             public bool ParentInitialized;
             public float LastParentTurretAngle;
             public int LastAimTick = -9999;
@@ -96,8 +100,6 @@ namespace CH4AcKO3.VehicleTurretStabilizer
 
                 SmoothHullRenderer.ApplyPatches(harmony);
                 VehicleTrackMarkRenderer.ApplyPatches(harmony);
-                VehicleDustPlumeRenderer.ApplyPatches(harmony);
-                VehicleAcousticBridge.ApplyPatches(harmony);
                 VehiclePhysicsEngine.ApplyPatches(harmony);
                 VehicleEnvironmentPhysics.ApplyPatches(harmony);
                 VehicleEntityCollision.ApplyPatches(harmony);

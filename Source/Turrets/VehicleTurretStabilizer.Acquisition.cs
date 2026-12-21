@@ -38,7 +38,8 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                     Thing th = target.Thing;
                     if (th == null || !th.Spawned || th.Destroyed || !VehicleMapBridge.OnMap(th, map)) continue;
                     if (th.Position.Fogged(th.Map)) continue;
-                    if ((VehicleMapBridge.Cell(th, map) - origin).LengthHorizontalSquared <= maxRangeSq)
+                    if ((VehicleMapBridge.Cell(th, map) - origin).LengthHorizontalSquared <= maxRangeSq &&
+                        !MultiplayerOrders.LostSight(vehicle, th))
                     {
                         state.CachedHostileInRange = true;
                         return true;
@@ -111,7 +112,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                 // Score-prune BEFORE expensive GenSight.LineOfSight raycast!
                 float anglePenalty = Mathf.Abs(Mathf.DeltaAngle(turret.TurretRotation, turretLoc.AngleToPoint(pos))) * 0.08f;
                 float score = distSq + anglePenalty * anglePenalty;
-                if (score >= bestScore) continue;
+                if (score >= bestScore || MultiplayerOrders.LostSight(vehicle, th)) continue;
                 if (!flyOverhead && !VehicleMapBridge.CanSee(turretCell, th, map)) continue;
 
                 bestScore = score;
@@ -299,7 +300,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                             if (th is Pawn p && (p.Dead || p.Downed)) continue;
                             float dSq = (th.DrawPos - origin).MagnitudeHorizontalSquared();
                             if (dSq > maxRSq || dSq >= bestSq) continue;
-                            if (!parent.AngleBetween(th.DrawPos)) continue;
+                            if (!parent.AngleBetween(th.DrawPos) || MultiplayerOrders.LostSight(vehicle, th)) continue;
                             if (!VehicleMapBridge.CanSee(originCell, th, map)) continue;
                             bestSq = dSq;
                             best = th;

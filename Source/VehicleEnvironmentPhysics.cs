@@ -829,79 +829,17 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                         continue;
                     }
                 }
-                if (!underTrackLane)
-                {
-                    bool giantCorpse = item is Corpse corpse && corpse.InnerPawn != null && corpse.InnerPawn.BodySize > 1.35f;
-                    if (!isChunk && !giantCorpse)
-                    {
-                        // Normal ground items pass cleanly underneath the center hull belly with zero crush damage.
-                        continue;
-                    }
-                    if (isChunk)
-                    {
-                        chunkDragAccum += p.DriveType == VehicleDriveType.Wheeled ? 0.22f : 0.04f;
-                    }
-
-                    int minInterval = 20;
-                    if (body.RecentHitThingTicks.TryGetValue(item.thingIDNumber, out int lastBellyHit) && curTick - lastBellyHit < minInterval)
-                    {
-                        if (wheeledBlockedByChunk)
-                        {
-                            blockedByChunk = true;
-                            Vector2 away = pos - new Vector2(itemPos.x, itemPos.z);
-                            chunkReboundNormal = away.sqrMagnitude > 0.001f ? away.normalized : -forward;
-                        }
-                        continue;
-                    }
-                    body.RecentHitThingTicks[item.thingIDNumber] = curTick;
-
-                    float bellyVuln = GetItemCrushVulnerability(item, isChunk);
-                    float bellyScale = giantCorpse ? 0.30f : (wheeledBlockedByChunk ? 0.35f : 0.20f);
-                    float bellyDmg = Mathf.Clamp(basePressure * speedMult * modeMult * bellyVuln * bellyScale, 1f, 60f);
-                    bellyDmg *= itemScale;
-                    if (bellyDmg > 0f) item.TakeDamage(new DamageInfo(DamageDefOf.Crush, bellyDmg, 0f, -1f, vehicle));
-                    body.TotalDamageDealt += bellyDmg;
-
-                    if (wheeledBlockedByChunk && !item.Destroyed && item.Spawned)
-                    {
-                        blockedByChunk = true;
-                        Vector2 away = pos - new Vector2(itemPos.x, itemPos.z);
-                        Vector2 pushNorm = away.sqrMagnitude > 0.001f ? away.normalized : -forward;
-                        float reb = Mathf.Clamp(speed * 0.18f, 0.25f, 1.20f);
-                        if (reb >= chunkReboundSpeed)
-                        {
-                            chunkReboundSpeed = reb;
-                            chunkReboundNormal = pushNorm;
-                        }
-                        if (!allowCollision)
-                        {
-                            body.LastBlockedThingIds.Add(item.thingIDNumber);
-                        }
-                        if (body.Damage.hull > 0f && speed >= 1.2f)
-                        {
-                            float bluntArmor = 0f;
-                            try { bluntArmor = Mathf.Max(0f, vehicle.GetStatValue(StatDefOf.ArmorRating_Blunt)); } catch { }
-                            float armorNorm = bluntArmor > 4f ? Mathf.Clamp(bluntArmor / 28f, 0f, 3f) : Mathf.Clamp(bluntArmor, 0f, 3f);
-                            float selfDmg = Mathf.Clamp((0.5f * massTon * speed * speed * 0.65f + 2.5f) / (1f + armorNorm * 0.65f), 1.5f, 22f);
-                            VehicleCollisionPhysics.ApplyVehicleStructuralShock(vehicle, item, selfDmg, bluntArmor, 1.55f, 1.15f, speed);
-                            body.TotalSelfDamageTaken += selfDmg * body.Damage.hull;
-                            VehicleCollisionPhysics.TriggerImpactCameraShake(vehicle, massTon * speed * 1.4f + selfDmg, selfDmg, isSustainedPush: false);
-                        }
-                        VfxPrimitives.EmitImpactDustBurst(vehicle.Map, itemPos, forward, 1.0f, VfxPalette.StoneDebris, puffCount: 2);
-                    }
-                    else if (isChunk)
-                    {
-                        VehiclePhysicsEngine.ApplyImpulse(vehicle, -forward, Mathf.Clamp(0.02f + speed * 0.006f, 0.02f, 0.06f));
-                    }
-                    continue;
-                }
-
+                // Only tall obstacles reach the belly between the wheels or tracks.
+                bool giantCorpse = !underTrackLane && item is Corpse corpse && corpse.InnerPawn?.BodySize > 1.35f;
+                if (!underTrackLane && !isChunk && !giantCorpse) continue;
                 if (isChunk)
                 {
-                    chunkDragAccum += p.DriveType == VehicleDriveType.Wheeled ? 0.22f : 0.08f;
+                    float trackedDrag = underTrackLane ? 0.08f : 0.04f;
+                    chunkDragAccum += p.DriveType == VehicleDriveType.Wheeled ? 0.22f : trackedDrag;
                 }
 
-                if (body.RecentHitThingTicks.TryGetValue(item.thingIDNumber, out int lastHit) && curTick - lastHit < 12)
+                int minInterval = underTrackLane ? 12 : 20;
+                if (body.RecentHitThingTicks.TryGetValue(item.thingIDNumber, out int lastHit) && curTick - lastHit < minInterval)
                 {
                     if (wheeledBlockedByChunk)
                     {
@@ -914,15 +852,15 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                 body.RecentHitThingTicks[item.thingIDNumber] = curTick;
 
                 float vuln = GetItemCrushVulnerability(item, isChunk);
-                float dmg = Mathf.Clamp(basePressure * speedMult * modeMult * vuln, 2f, 260f);
-
-                dmg *= itemScale;
+                float pressure = basePressure * speedMult * modeMult * vuln;
+                float bellyScale = giantCorpse ? 0.30f : (wheeledBlockedByChunk ? 0.35f : 0.20f);
+                float dmg = (underTrackLane ? Mathf.Clamp(pressure, 2f, 260f)
+                    : Mathf.Clamp(pressure * bellyScale, 1f, 60f)) * itemScale;
                 if (dmg > 0f) item.TakeDamage(new DamageInfo(DamageDefOf.Crush, dmg, 0f, -1f, vehicle));
                 body.TotalDamageDealt += dmg;
 
                 if (wheeledBlockedByChunk && !item.Destroyed && item.Spawned)
                 {
-                    // Wheeled vehicles (0.55m clearance) physically collide with surviving 0.70m boulders/stone chunks!
                     blockedByChunk = true;
                     Vector2 away = pos - new Vector2(itemPos.x, itemPos.z);
                     Vector2 pushNorm = away.sqrMagnitude > 0.001f ? away.normalized : -forward;
@@ -948,14 +886,18 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                         body.TotalSelfDamageTaken += selfDmg * body.Damage.hull;
                         VehicleCollisionPhysics.TriggerImpactCameraShake(vehicle, massTon * speed * 1.4f + selfDmg, selfDmg, isSustainedPush: false);
                     }
-                    VfxPrimitives.EmitImpactDustBurst(vehicle.Map, itemPos, forward, 1.15f, VfxPalette.StoneDebris, puffCount: 3);
+                    VfxPrimitives.EmitImpactDustBurst(vehicle.Map, itemPos, forward, underTrackLane ? 1.15f : 1f,
+                        VfxPalette.StoneDebris, puffCount: underTrackLane ? 3 : 2);
                 }
                 else if (isChunk)
                 {
-                    VehiclePhysicsEngine.ApplyImpulse(vehicle, -forward, Mathf.Clamp(0.03f + speed * 0.01f, 0.03f, 0.10f));
-                    VfxPrimitives.EmitImpactDustBurst(vehicle.Map, itemPos, forward, 0.90f, VfxPalette.StoneDebris, puffCount: 2);
+                    float impulse = underTrackLane ? Mathf.Clamp(0.03f + speed * 0.01f, 0.03f, 0.10f)
+                        : Mathf.Clamp(0.02f + speed * 0.006f, 0.02f, 0.06f);
+                    VehiclePhysicsEngine.ApplyImpulse(vehicle, -forward, impulse);
+                    if (underTrackLane)
+                        VfxPrimitives.EmitImpactDustBurst(vehicle.Map, itemPos, forward, 0.90f, VfxPalette.StoneDebris, puffCount: 2);
                 }
-                else if (item.Destroyed && Rand.Chance(0.45f))
+                else if (underTrackLane && item.Destroyed && Rand.Chance(0.45f))
                 {
                     VfxPrimitives.EmitImpactDustBurst(vehicle.Map, itemPos, forward, 0.80f, VfxPalette.StoneDebris, puffCount: 2);
                 }

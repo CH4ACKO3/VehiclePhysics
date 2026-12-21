@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Reflection;
-using CH4AcKO3.ImmersionCore.Modules;
 using HarmonyLib;
 using RimWorld;
 using UnityEngine;
@@ -13,7 +12,7 @@ namespace CH4AcKO3.ImmersionCore.Vfx
     /// Radius-scaled explosion shockwaves, directional sparks, debris chips,
     /// rising dark soot clouds, and ground-hugging blast dust integrated with SmokeFieldSimulator.
     /// </summary>
-    public static class ExplosionVfxPack
+    internal static class ExplosionVfxPack
     {
         public const string ModuleId = "core.explosion_vfx";
 
@@ -45,20 +44,7 @@ namespace CH4AcKO3.ImmersionCore.Vfx
         private static int emitsThisTick;
         private static bool patched;
 
-        public static SimpleImmersionModule CreateModule() => new(
-            ModuleId,
-            "VehiclePhysics_Blast",
-            ImmersionModuleCategory.SmokeAndWeather,
-            defaultEnabled: true,
-            onClear: Reset)
-        {
-            Description = "VehiclePhysics_BlastHint"
-        };
-
-        private static bool IsActive() =>
-            !ImmersionCoreMod.Settings.safeVanillaBypass &&
-            ImmersionCoreMod.Settings.enableAtmosphereAndVfx &&
-            ImmersionModuleRegistry.IsEnabled(ModuleId);
+        private static bool IsActive() => ImmersionCoreMod.Settings.IsActive(ModuleId);
 
         public static void Reset()
         {

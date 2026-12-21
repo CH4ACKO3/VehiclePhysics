@@ -11,13 +11,25 @@ namespace CH4AcKO3.VehicleTurretStabilizer
     {
         // ==================== RIGHT-CLICK CONTINUOUS POSE DRAG ====================
 
+        // Only local VP menu actions can start a free pose. A VF replay on the
+        // server has an authoritative cell but its clickPos is the host cursor.
+        private static bool localOrientation;
+
+        private static void StartLocalOrientation(System.Action start)
+        {
+            localOrientation = true;
+            try { start(); }
+            finally { localOrientation = false; }
+        }
+
         private static void Orientation_Init_Postfix(VehicleOrientationController __instance, List<VehiclePawn> vehicles)
         {
             ActiveOrientation = __instance;
             freePoseActive = false;
             multiPoseActive = false;
             multiVehicles.Clear();
-            if (!VehiclePhysicsEngine.Enabled || vehicles == null || vehicles.Count == 0)
+            if (!VehiclePhysicsEngine.Enabled || vehicles == null || vehicles.Count == 0 ||
+                (MultiplayerOrders.HostAuthoritative && !localOrientation))
             {
                 return;
             }
@@ -456,7 +468,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             Vector2 previewOrigin = freeOrigin;
             if (fullSpeed && freeLockedTarget != null && !freeLockedTarget.Destroyed && freeLockedTarget.Spawned && freeLockedTarget.Map == vehicle.Map)
             {
-                if (!(freeLockedTarget is Pawn lp && (lp.Dead || VehicleHeadingEngine.IsFlying(lp))))
+                if (!MultiplayerOrders.HiddenHere(freeLockedTarget) && !(freeLockedTarget is Pawn lp && (lp.Dead || VehicleHeadingEngine.IsFlying(lp))))
                 {
                     activeLock = freeLockedTarget;
                     Vector3 lp3 = activeLock.DrawPos;
@@ -528,7 +540,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             Thing activeLock = null;
             if (fullSpeed && freeLockedTarget != null && !freeLockedTarget.Destroyed && freeLockedTarget.Spawned && freeLockedTarget.Map == map)
             {
-                if (!(freeLockedTarget is Pawn lp && (lp.Dead || VehicleHeadingEngine.IsFlying(lp))))
+                if (!MultiplayerOrders.HiddenHere(freeLockedTarget) && !(freeLockedTarget is Pawn lp && (lp.Dead || VehicleHeadingEngine.IsFlying(lp))))
                 {
                     activeLock = freeLockedTarget;
                     Vector3 lp3 = activeLock.DrawPos;
@@ -634,7 +646,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                     for (int i = 0; i < list.Count; i++)
                     {
                         Thing t = list[i];
-                        if (t == null || t == self || t.Destroyed || !t.Spawned) continue;
+                        if (t == null || t == self || t.Destroyed || !t.Spawned || MultiplayerOrders.HiddenHere(t)) continue;
 
                         if (t is Pawn p && !p.Dead && !VehicleHeadingEngine.IsFlying(p) && p.HostileTo(self))
                         {

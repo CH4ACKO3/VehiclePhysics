@@ -12,8 +12,6 @@ namespace CH4AcKO3.VehicleTurretStabilizer
         {
             Bootstrap.PatchMethod(harmony, AccessTools.Method(typeof(Pawn_HealthTracker), "MakeUndowned"),
                 postfix: new HarmonyMethod(typeof(VehicleCrewEffects), nameof(RefreshOnRecovery)));
-            Bootstrap.PatchMethod(harmony, AccessTools.Method(typeof(VehiclePawn), "TickHandlers"),
-                postfix: new HarmonyMethod(typeof(VehicleCrewEffects), nameof(TickCrewStuns)));
             Bootstrap.PatchMethod(harmony, AccessTools.PropertyGetter(typeof(VehiclePawn), nameof(VehiclePawn.HasEnoughOperators)),
                 postfix: new HarmonyMethod(typeof(VehicleCrewEffects), nameof(CheckDriver)));
             Bootstrap.PatchMethod(harmony, AccessTools.PropertyGetter(typeof(VehicleTurret), nameof(VehicleTurret.IsManned)),
@@ -46,10 +44,10 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             AccessTools.FieldRefAccess<StunHandler, bool>("stunFromEMP");
 
         // Unspawned crew skip StanceTrackerTick. Advance the timer without spawning map effects.
-        private static void TickCrewStuns(VehiclePawn __instance)
+        internal static void TickCrewStuns(VehiclePawn vehicle)
         {
-            var crew = __instance.AllPawnsAboard;
-            if (crew.Count == 0 || !Active(__instance)) return;
+            if (!Active(vehicle)) return;
+            var crew = vehicle.AllPawnsAboard;
             for (int i = 0; i < crew.Count; i++)
             {
                 Pawn pawn = crew[i];

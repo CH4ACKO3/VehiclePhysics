@@ -145,10 +145,15 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             var finder = system?[vehicle.VehicleDef].VehiclePathFinder;
             return finder == null ? null : new LegacyPathRequest(finder, vehicle, end, breach);
 #else
+            // VF v2 returns an empty receipt for invalid destinations. Calling GetPath on it logs an error.
+            var finder = system?.PathFinder;
+            if (finder == null || !end.InBounds(vehicle.Map)) return null;
+            if (finder is not VehiclePathFinder && (end == vehicle.Position ||
+                (!breach && !system[vehicle.VehicleDef].VehiclePathGrid.Walkable(end)))) return null;
             var ctx = PathSettings.For(vehicle);
             ctx.search = breach ? PathSettings.GridSetting.BreachWalls : PathSettings.GridSetting.None;
             ctx.rotation = vehicle.FullRotation;
-            return system?.PathFinder?.RequestPath(vehicle.Position.ToPathNode(), end.ToPathNode(), ctx);
+            return finder.RequestPath(vehicle.Position.ToPathNode(), end.ToPathNode(), ctx);
 #endif
         }
 
@@ -516,7 +521,11 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                 var end = new IntVec3(Mathf.Clamp((int)leg.DestPos.x, 1, map.Size.x - 2), 0,
                     Mathf.Clamp((int)leg.DestPos.y, 1, map.Size.z - 2));
                 var request = RequestRoute(vehicle, end, leg.AllowCollision);
-                if (request == null) yield break;
+                if (request == null)
+                {
+                    body.NoPath = true;
+                    yield break;
+                }
                 activeSearches[key] = request;
                 try
                 {

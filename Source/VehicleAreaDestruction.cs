@@ -101,6 +101,9 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             harmony.Patch(target, prefix: prefix, postfix: postfix);
         }
 
+        internal static List<Thing> QueueTargets(VehicleTurret turret) =>
+            Queues.TryGetValue(turret, out var queue) ? queue.Targets : null;
+
         public static bool HasQueuedTargets(VehicleTurret turret)
         {
             return turret != null && Queues.TryGetValue(turret, out DestructionQueue q) && q.Targets.Count > 0;
@@ -194,7 +197,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                 }
 
                 // Normal left-click: default VF single-target direct attack (overrides any previous area queue)
-                if (!MultiplayerOrders.Active) ClearQueue(turret);
+                if (!MultiplayerOrders.Networked) ClearQueue(turret);
                 return true;
             }
 
@@ -213,7 +216,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                     dragTurret = null;
                     ev.Use();
 
-                    if (MultiplayerOrders.Interface)
+                    if (MultiplayerOrders.LocalInput)
                     {
                         var v = targetTurret.vehicle;
                         MultiplayerOrders.Area(v, MultiplayerOrders.Index(targetTurret), dragStartMap, endMap);
@@ -340,6 +343,11 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             ref bool __result)
         {
             goodDest = IntVec3.Invalid;
+            if (target.HasThing && MultiplayerOrders.LostSight(turret?.vehicle, target.Thing))
+            {
+                __result = false;
+                return false;
+            }
             if (turret == null || !target.HasThing || !IsQueuedTarget(turret, target.Thing))
             {
                 return true;
@@ -372,12 +380,13 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             return false;
         }
 
-        internal static int CommitBoxSelection(VehicleTurret turret, Vector3 startMap, Vector3 endMap)
-        {
-            if (turret?.vehicle?.Map == null) return 0;
+        internal static int CommitBoxSelection(VehicleTurret turret, Vector3 startMap, Vector3 endMap) =>
+            CommitBoxSelection(turret, startMap, endMap, 0, out _);
 
-            CollectBoxCandidates(turret, startMap, endMap, ScratchBoxCandidates);
-            if (ScratchBoxCandidates.Count == 0) return 0;
+        internal static int CommitBoxSelection(VehicleTurret turret, Vector3 startMap, Vector3 endMap, int requested, out bool pending)
+        {
+            pending = !CollectBoxCandidates(turret, startMap, endMap, ScratchBoxCandidates, requested);
+            if (pending || ScratchBoxCandidates.Count == 0) return 0;
 
             DestructionQueue queue = Queues.GetOrCreateValue(turret);
             int added = 0;
@@ -403,13 +412,13 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             return added;
         }
 
-        private static void CollectBoxCandidates(VehicleTurret turret, Vector3 startMap, Vector3 endMap, List<Thing> outList)
+        private static bool CollectBoxCandidates(VehicleTurret turret, Vector3 startMap, Vector3 endMap, List<Thing> outList, int requested = 0)
         {
             outList.Clear();
             ScratchCandidateIds.Clear();
 
             Map map = turret?.vehicle?.Map;
-            if (map == null) return;
+            if (map == null) return true;
 
             int minX = Mathf.Clamp(Mathf.FloorToInt(Mathf.Min(startMap.x, endMap.x)), 0, map.Size.x - 1);
             int maxX = Mathf.Clamp(Mathf.FloorToInt(Mathf.Max(startMap.x, endMap.x)), 0, map.Size.x - 1);
@@ -453,6 +462,8 @@ namespace CH4AcKO3.VehicleTurretStabilizer
 
             VehicleMapBridge.AddInteriorTargets(self, CellRect.FromLimits(minX, minZ, maxX, maxZ), outList);
 
+            if (!MultiplayerOrders.FilterVisible(outList, requested)) return false;
+
             // Pass 2 fallback: if no pawns/buildings in box, allow clearing mature trees
             if (outList.Count == 0)
             {
@@ -481,7 +492,9 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                         }
                     }
                 }
+                if (!MultiplayerOrders.FilterVisible(outList, requested)) return false;
             }
+            return true;
         }
 
         /// <summary>
@@ -552,7 +565,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             Map map = vehicle.Map;
             for (int i = queue.Targets.Count - 1; i >= 0; i--)
             {
-                if (!IsTargetAliveAndValid(map, vehicle, queue.Targets[i]))
+                if (!IsTargetAliveAndValid(map, vehicle, queue.Targets[i], keepPending: true))
                 {
                     Bootstrap.ForgetQueuedTarget(turret, queue.Targets[i]);
                     queue.Targets.RemoveAt(i);
@@ -560,13 +573,15 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             }
         }
 
-        internal static bool IsTargetAliveAndValid(Map map, VehiclePawn self, Thing th)
+        internal static bool IsTargetAliveAndValid(Map map, VehiclePawn self, Thing th, bool keepPending = false)
         {
             if (map == null || th == null || th == self || th.Destroyed || !th.Spawned || !VehicleMapBridge.OnMap(th, map))
             {
                 return false;
             }
             if (th.Map != map && !VehicleMapBridge.IsInteriorEnemy(th, self)) return false;
+            var sight = MultiplayerOrders.Tracking(self, th);
+            if (sight == MultiplayerOrders.Visibility.Hidden || (!keepPending && sight == MultiplayerOrders.Visibility.Pending)) return false;
             if (th is Pawn p && (p.Dead || p.Downed || !p.HostileTo(self)))
             {
                 return false;
@@ -692,15 +707,14 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             for (int ti = 0; ti < turrets.Count; ti++)
             {
                 VehicleTurret t = turrets[ti];
-                if (t == null || !Queues.TryGetValue(t, out DestructionQueue q) || q.Targets.Count == 0)
+                if (t == null) continue;
+                var targets = MultiplayerOrders.Replica ? Bootstrap.RemoteTargets(t) : QueueTargets(t);
+                if (targets == null) continue;
+                for (int i = 0; i < targets.Count; i++)
                 {
-                    continue;
-                }
-
-                for (int i = 0; i < q.Targets.Count; i++)
-                {
-                    Thing th = q.Targets[i];
+                    Thing th = targets[i];
                     if (th == null || th.Destroyed || !th.Spawned || !VehicleMapBridge.OnMap(th, vehicle.Map)) continue;
+                    if (MultiplayerOrders.HiddenHere(th)) continue;
                     bool isActive = t.targetInfo.HasThing && t.targetInfo.Thing == th;
                     DrawThingOutline(th, y, isActive ? new Color(1.0f, 0.28f, 0.10f, 0.92f) : new Color(1.0f, 0.72f, 0.22f, 0.55f));
                 }

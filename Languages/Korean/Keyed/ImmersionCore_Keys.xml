@@ -2,5 +2,4 @@
 <LanguageData>
   <ImmersionCore_SafeBypassOn>안전 우회를 켰습니다. 연기와 시각 효과가 일시 정지됩니다.</ImmersionCore_SafeBypassOn>
   <ImmersionCore_SafeBypassOff>안전 우회를 껐습니다. 연기와 시각 효과가 설정에 따라 작동합니다.</ImmersionCore_SafeBypassOff>
-  <ImmersionCore_FaultsReset>오류를 초기화하고 중지된 모듈을 다시 시작했습니다.</ImmersionCore_FaultsReset>
 </LanguageData>

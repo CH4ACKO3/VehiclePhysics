@@ -28,7 +28,6 @@ namespace CH4AcKO3.VehicleTurretStabilizer
         private static readonly Dictionary<int, int> LastSkidSfxTickByVehicle = new();
         private static readonly Dictionary<int, int> LastSplashSfxTickByVehicle = new();
         private static readonly Dictionary<int, int> LastClankSfxTickByVehicle = new();
-        private static readonly Dictionary<int, int> LastFireDustTickByVehicle = new();
         private static readonly Dictionary<int, int> LastExactMuzzleFlashTickByVehicle = new();
 
         private static bool soundsResolved;
@@ -122,10 +121,6 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             VehiclePhysicsProfile p,
             int curTick)
         {
-            if (CH4AcKO3.ImmersionCore.Audio.SoundfieldApi.Enabled)
-            {
-                return;
-            }
             if (vehicle?.sustainers == null || RefActiveSustainers == null)
             {
                 return;
@@ -322,7 +317,6 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             LastSkidSfxTickByVehicle.Clear();
             LastSplashSfxTickByVehicle.Clear();
             LastClankSfxTickByVehicle.Clear();
-            LastFireDustTickByVehicle.Clear();
             LastExactMuzzleFlashTickByVehicle.Clear();
         }
     }

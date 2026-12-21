@@ -1,3 +1,4 @@
+using CH4AcKO3.ImmersionCore.Vfx;
 using RimWorld;
 using UnityEngine;
 using Vehicles;
@@ -118,8 +119,8 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                             Vector3 wp3 = new Vector3(body.Pos.x, 0f, body.Pos.y);
                             float span = Mathf.Max(p.HalfWidth, p.HalfLength) * 2f;
                             FleckMaker.WaterSplash(wp3, vehicle.Map, 3.8f, 4.0f);
-                            VehicleDustPlumeRenderer.EmitWaterRipple(vehicle.Map, body.Pos, Vector2.zero, span * 0.72f, span * 2.40f, 2.65f, 0.29f);
-                            VehicleDustPlumeRenderer.EmitWaterRipple(vehicle.Map, body.Pos, Vector2.zero, span * 0.58f, span * 1.95f, 2.35f, 0.22f, delaySec: 0.22f);
+                            VfxPrimitives.EmitWaterRipple(vehicle.Map, body.Pos, Vector2.zero, span * 0.72f, span * 2.40f, 2.65f, 0.29f);
+                            VfxPrimitives.EmitWaterRipple(vehicle.Map, body.Pos, Vector2.zero, span * 0.58f, span * 1.95f, 2.35f, 0.22f, delaySec: 0.22f);
                             VehicleVfxAndAudio.PlayWaterSplashSound(vehicle, wp3, Mathf.Abs(body.ForwardSpeed), deepPlunge: true);
                         }
                     }
@@ -375,7 +376,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                             float bowEnd = Mathf.Clamp(hullSpan * 1.38f + spd * 0.48f, 2.7f, 7.2f);
                             float bowLife = Mathf.Clamp(1.95f + spd * 0.16f, 1.95f, 2.85f);
                             float bowAlpha = Mathf.Clamp(0.16f + spd * 0.022f + (yawAbs > 24f ? 0.03f : 0f), 0.16f, 0.26f);
-                            VehicleDustPlumeRenderer.EmitWaterRipple(
+                            VfxPrimitives.EmitWaterRipple(
                                 vehicle.Map, bowPos, riverDrift + body.Velocity * 0.05f,
                                 bowStart, bowEnd, bowLife, bowAlpha);
 
@@ -383,7 +384,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                             Vector2 flankPos = body.Pos - forward * (moveSign * p.HalfLength * 0.25f) + right * (sideSign * p.HalfWidth * 0.72f);
                             float flankStart = Mathf.Clamp(p.HalfWidth * 0.78f, 0.72f, 1.85f);
                             float flankEnd = Mathf.Clamp(hullSpan * 1.12f + spd * 0.38f, 2.3f, 5.8f);
-                            VehicleDustPlumeRenderer.EmitWaterRipple(
+                            VfxPrimitives.EmitWaterRipple(
                                 vehicle.Map, flankPos, riverDrift + right * (sideSign * 0.14f),
                                 flankStart, flankEnd, bowLife * 0.94f, bowAlpha * 0.80f, delaySec: 0.08f);
 
@@ -401,7 +402,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                         // Gentle downstream wake rings when parked in a flowing river
                         body.LastSplashTick = curTick;
                         float hullSpan = Mathf.Max(p.HalfWidth, p.HalfLength) * 2f;
-                        VehicleDustPlumeRenderer.EmitWaterRipple(
+                        VfxPrimitives.EmitWaterRipple(
                             vehicle.Map, body.Pos, riverDrift * 0.88f,
                             hullSpan * 0.68f, hullSpan * 1.52f, 2.65f, 0.13f);
                     }

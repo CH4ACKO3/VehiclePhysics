@@ -1,57 +1,15 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <LanguageData>
-  <VehiclePhysics_RayAudio>2.5D 射线声学</VehiclePhysics_RayAudio>
-  <VehiclePhysics_RayHint>借鉴 Sound Physics 原理：基于 2D 网格 DDA 射线追踪墙体材质透射、门洞绕射漏声与 8 射线多反弹房室/峡谷混响估算。</VehiclePhysics_RayHint>
-  <VehiclePhysics_RayReady>就绪 · 2D 射线追踪</VehiclePhysics_RayReady>
-  <VehiclePhysics_NotInitialized>未初始化</VehiclePhysics_NotInitialized>
-  <VehiclePhysics_SteamHint>调用 Valve Steam Audio (phonon.dll) 进行 3D 几何体射线遮挡、3 频段墙体透射与参数化多普勒/混响仿真，经 Waylith MiniAudio 输出。</VehiclePhysics_SteamHint>
-  <VehiclePhysics_Unavailable>不可用 ({0})</VehiclePhysics_Unavailable>
-  <VehiclePhysics_PhononReady>就绪 · phonon 4.8.1</VehiclePhysics_PhononReady>
-  <VehiclePhysics_GeometryReady>几何就绪 · 回退输出</VehiclePhysics_GeometryReady>
-  <VehiclePhysics_MissingDll>未找到 phonon.dll</VehiclePhysics_MissingDll>
-  <VehiclePhysics_MissingSymbols>phonon.dll 导出符号不完整</VehiclePhysics_MissingSymbols>
-  <VehiclePhysics_CreateFailed>{0} 失败</VehiclePhysics_CreateFailed>
-  <VehiclePhysics_NativeAudio>Waylith MiniAudio（默认）</VehiclePhysics_NativeAudio>
-  <VehiclePhysics_NativeHint>直接调用 Waylith 1.7 原生 MiniAudio 引擎：接管全局 SetListener 高度/探针、硬件 ScheduleStart 声速延迟、原生 SetReverb/LPF/Echo 与世界声道池扩容。</VehiclePhysics_NativeHint>
-  <VehiclePhysics_NativeReady>就绪 · MiniAudio</VehiclePhysics_NativeReady>
-  <VehiclePhysics_Fallback>回退模式</VehiclePhysics_Fallback>
-  <VehiclePhysics_Echoes>弹道、枪炮远近尾音与洞穴声场</VehiclePhysics_Echoes>
-  <VehiclePhysics_Mixer>空间声场模拟与音频混合</VehiclePhysics_Mixer>
   <VehiclePhysics_Smoke>烟雾与粒子特效</VehiclePhysics_Smoke>
-  <VehiclePhysics_Listen>空间声场与 Alt+L 格子监听</VehiclePhysics_Listen>
   <VehiclePhysics_Pause>暂停烟雾与特效（Alt+Shift+V）</VehiclePhysics_Pause>
-  <VehiclePhysics_PauseHint>暂停烟雾和特效绘制，保留独立声场。</VehiclePhysics_PauseHint>
-  <VehiclePhysics_Peak>峰值</VehiclePhysics_Peak>
-  <VehiclePhysics_Pack>资源包</VehiclePhysics_Pack>
-  <VehiclePhysics_Sound>空间声场与音效</VehiclePhysics_Sound>
+  <VehiclePhysics_Sound>音效</VehiclePhysics_Sound>
   <VehiclePhysics_BulletSoundsNotice>本模组自带的声场已移除，请使用一个实现更好的社区模组&lt;color=#80CFFF&gt;[子弹声音]&lt;/color&gt;</VehiclePhysics_BulletSoundsNotice>
-  <VehiclePhysics_Occlusion>通用世界声场遮挡与距离衰减</VehiclePhysics_Occlusion>
-  <VehiclePhysics_Recorded>火炮与弹道实录音效</VehiclePhysics_Recorded>
-  <VehiclePhysics_Hud>ImmersionCore [烟雾与声场]  主:{0}ms  渲:{1}ms  异:{2}ms</VehiclePhysics_Hud>
-  <VehiclePhysics_PeakPrefix>ms (峰值</VehiclePhysics_PeakPrefix>
-  <VehiclePhysics_ErrorPrefix>[故障:</VehiclePhysics_ErrorPrefix>
   <VehiclePhysics_Ricochet>装甲跳弹与未击穿火花</VehiclePhysics_Ricochet>
   <VehiclePhysics_RicochetHint>在载具、机械族及金属护甲未击穿或跳弹时按真实入射角与车体朝向生成跳弹火星、曳光划痕与金属灼烟（支持原版与 CE）。</VehiclePhysics_RicochetHint>
   <VehiclePhysics_Impact>弹道与破片击中粒子及烟雾</VehiclePhysics_Impact>
   <VehiclePhysics_ImpactHint>按石质/钢铁/木质/泥土/沙地/泥泞/水面/冰雪/血肉差分生成高速飞溅粒子与随风扩散烟尘（含 CE 弹药与破片去重）。</VehiclePhysics_ImpactHint>
   <VehiclePhysics_Blast>爆炸冲击波与翻涌烟云</VehiclePhysics_Blast>
   <VehiclePhysics_BlastHint>为手雷、迫击炮、高爆炮弹与殉爆生成折射冲击波、瞬时火光碎屑以及可随风漂移的爆炸烟云（支持原版与 CE）。</VehiclePhysics_BlastHint>
-  <VehiclePhysics_Cloud>2.5D 粒子云团（默认）</VehiclePhysics_Cloud>
-  <VehiclePhysics_CloudHint>使用多线程双缓冲粒子图元渲染排烟、扬尘与蒸汽云团，兼容所有硬件且开销极低。</VehiclePhysics_CloudHint>
-  <VehiclePhysics_Light>原版风格 · 低开销</VehiclePhysics_Light>
-  <VehiclePhysics_Volume>体积光学烟场</VehiclePhysics_Volume>
-  <VehiclePhysics_VolumeHint>128x128 滑窗双层流场 + Beer-Lambert 光学深度 + Hoskins FBM 连续烟雾着色，平滑无贴图接缝。</VehiclePhysics_VolumeHint>
-  <VehiclePhysics_Continuous>连续烟场</VehiclePhysics_Continuous>
-  <VehiclePhysics_Fluid>2D 流体涡街</VehiclePhysics_Fluid>
-  <VehiclePhysics_FluidHint>不可压缩 Navier-Stokes 稳定流体 + 涡量约束 + 6轮 Jacobi 压力投影，车辆穿烟呈现真实 Kármán 涡街与门洞绕流。</VehiclePhysics_FluidHint>
-  <VehiclePhysics_Solver>流体求解器</VehiclePhysics_Solver>
-  <VehiclePhysics_Ready>着色器编译就绪</VehiclePhysics_Ready>
-  <VehiclePhysics_Waiting>等待 ImmersionCore_SmokeField ShaderDef</VehiclePhysics_Waiting>
-  <VehiclePhysics_Grid>128x128 滑窗流场 | {0}</VehiclePhysics_Grid>
-  <VehiclePhysics_Particles>多线程粒子物理模拟 (Worker)</VehiclePhysics_Particles>
-  <VehiclePhysics_PackUpdate>资源包更新</VehiclePhysics_PackUpdate>
-  <VehiclePhysics_Script>FxScript 声明式效果编排</VehiclePhysics_Script>
-  <VehiclePhysics_Draw>粒子/光斑网格提交</VehiclePhysics_Draw>
   <VehiclePhysics_PhysicsTab>驾驶</VehiclePhysics_PhysicsTab>
   <VehiclePhysics_ControlsTab>炮塔与控制</VehiclePhysics_ControlsTab>
   <VehiclePhysics_VehiclesTab>载具配置</VehiclePhysics_VehiclesTab>
@@ -161,7 +119,6 @@
   <VehiclePhysics_Nearest>就近选择朝向</VehiclePhysics_Nearest>
   <VehiclePhysics_Directional>多向贴图</VehiclePhysics_Directional>
   <VehiclePhysics_Affine>侧面伪 3D</VehiclePhysics_Affine>
-  <VehiclePhysics_VehicleAudio>载具引擎、炮击与炮弹呼啸声场</VehiclePhysics_VehicleAudio>
   <VehiclePhysics_AreaCount>区域摧毁: {0} 个目标</VehiclePhysics_AreaCount>
   <VehiclePhysics_AreaHint>Shift + 拖拽框选：加入区域摧毁队列</VehiclePhysics_AreaHint>
   <VehiclePhysics_Collision>碰撞碾压</VehiclePhysics_Collision>

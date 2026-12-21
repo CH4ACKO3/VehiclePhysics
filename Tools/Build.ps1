@@ -25,7 +25,18 @@ if ($LASTEXITCODE) { throw 'Publisher build failed' }
 New-Item "$dest/1.6/Assemblies","$dest/1.7/Assemblies","$dest/1.7/Defs" -ItemType Directory -Force | Out-Null
 Copy-Item Source/bin/Release/net48/VehicleTurretStabilizer.dll "$dest/1.6/Assemblies"
 Copy-Item Source/bin/Release/net10.0/VehicleTurretStabilizer.dll "$dest/1.7/Assemblies"
-Copy-Item About,Defs,FxPacks,Languages,LoadFolders.xml,Sounds,Textures $dest -Recurse
+Copy-Item About,Defs,Languages,LoadFolders.xml,Textures $dest -Recurse
+# Only the in-game mod list needs a thumbnail. Steam uses Workshop/Preview.gif.
+$preview = "$dest/About/Preview.png"
+$source = [Drawing.Image]::FromFile((Resolve-Path About/Preview.png).Path)
+try {
+    if ($source.Width -gt 768) {
+        $height = [int]($source.Height * 768 / $source.Width)
+        $thumb = [Drawing.Bitmap]::new($source, 768, $height)
+        try { $thumb.Save([IO.Path]::GetFullPath($preview, $PWD.Path), [Drawing.Imaging.ImageFormat]::Png) }
+        finally { $thumb.Dispose() }
+    }
+} finally { $source.Dispose() }
 Move-Item -LiteralPath "$dest/Defs/ShaderDefs" -Destination "$dest/1.7/Defs"
 Copy-Item Shaders "$dest/1.7" -Recurse
 Copy-Item Workshop artifacts -Recurse
