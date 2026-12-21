@@ -335,12 +335,25 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             if (Local(input)) DrivePreview.Confirm(v, sentTick, body.LastTickSimulated);
         }
 
+        // Harmony on RimWorld 1.6 cannot generate the MP invoker for eleven arguments.
+        [Flags]
+        private enum MoveFlags : byte
+        {
+            Facing = 1, Pivot = 2, Ram = 4, FullSpeed = 8, Reverse = 16, Append = 32
+        }
+
         internal static bool Submit(VehiclePawn v, VehicleNavLeg leg, bool append)
         {
             if (!Active) return VehiclePhysicsEngine.OrderMoveLeg(v, leg, append);
             if (!Interface || RejectOccupied(v)) return false;
-            Move(v, leg.DestPos.x, leg.DestPos.y, leg.DestHeadingDeg, leg.HasDestHeading, leg.PivotInPlace,
-                leg.AllowCollision, leg.FullSpeedArrival, leg.ForceReverse, append, leg.TargetThing);
+            MoveFlags flags = 0;
+            if (leg.HasDestHeading) flags |= MoveFlags.Facing;
+            if (leg.PivotInPlace) flags |= MoveFlags.Pivot;
+            if (leg.AllowCollision) flags |= MoveFlags.Ram;
+            if (leg.FullSpeedArrival) flags |= MoveFlags.FullSpeed;
+            if (leg.ForceReverse) flags |= MoveFlags.Reverse;
+            if (append) flags |= MoveFlags.Append;
+            Move(v, leg.DestPos, leg.DestHeadingDeg, flags, leg.TargetThing);
             return true;
         }
 
@@ -348,15 +361,16 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             (VehiclePhysicsEngine.GetBody(v).Driver is not { } input || input.Player == sender);
 
         [MethodImpl(MethodImplOptions.NoInlining)]
-        internal static void Move(VehiclePawn v, float x, float z, float yaw, bool facing, bool pivot,
-            bool ram, bool full, bool reverse, bool append, Thing target)
+        private static void Move(VehiclePawn v, Vector2 dest, float yaw, MoveFlags flags, Thing target)
         {
-            if (!CanOrderMove(v) || !float.IsFinite(x) || !float.IsFinite(z) || !float.IsFinite(yaw) ||
+            if (!CanOrderMove(v) || !float.IsFinite(dest.x) || !float.IsFinite(dest.y) || !float.IsFinite(yaw) ||
                 (target != null && target.Map != v.Map)) return;
             VehiclePhysicsEngine.OrderMoveLeg(v, new VehicleNavLeg {
-                DestPos = new Vector2(x, z), DestHeadingDeg = yaw, HasDestHeading = facing, PivotInPlace = pivot,
-                AllowCollision = ram, FullSpeedArrival = full, ForceReverse = reverse, TargetThing = target
-            }, append);
+                DestPos = dest, DestHeadingDeg = yaw, HasDestHeading = (flags & MoveFlags.Facing) != 0,
+                PivotInPlace = (flags & MoveFlags.Pivot) != 0, AllowCollision = (flags & MoveFlags.Ram) != 0,
+                FullSpeedArrival = (flags & MoveFlags.FullSpeed) != 0, ForceReverse = (flags & MoveFlags.Reverse) != 0,
+                TargetThing = target
+            }, (flags & MoveFlags.Append) != 0);
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
