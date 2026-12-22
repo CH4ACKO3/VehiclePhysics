@@ -270,7 +270,9 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                             }
                         }
                     }
-                    if (canMove)
+                    // VF's multi-select action captures a scratch list that is cleared before confirmation.
+                    if (canMove && (!VehicleMapBridge.CrossesFloor(vp, mCell) ||
+                        FloatMenuOptionProvider_OrderVehicle.VehicleCanGoto(vp, mCell).Accepted))
                     {
                         readyVehicles.Add(vp);
                     }
@@ -316,7 +318,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                 !vehicle.Spawned ||
                 !vehicle.Drafted ||
                 !vehicle.CanMoveFinal ||
-                !VehiclePhysicsEngine.SupportsPhysics(vehicle))
+                !VehiclePhysicsEngine.CanDriveTo(vehicle, context.ClickedCell))
             {
                 return true;
             }
@@ -391,7 +393,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             if (!VehiclePhysicsEngine.Enabled ||
                 vehicle == null ||
                 !vehicle.Spawned ||
-                !VehiclePhysicsEngine.SupportsPhysics(vehicle))
+                !VehiclePhysicsEngine.CanDriveTo(vehicle, gotoLoc))
             {
                 return true;
             }

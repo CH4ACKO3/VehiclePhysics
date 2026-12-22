@@ -275,7 +275,8 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             float halfL,
             float pawnRadius,
             out IntVec3 destCell,
-            out Vector2 destPos)
+            out Vector2 destPos,
+            Pawn yielding = null)
         {
             destCell = startCell;
             destPos = startPos;
@@ -292,7 +293,9 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                     Mathf.Clamp(Mathf.FloorToInt(probe.y), 1, map.Size.z - 2));
                 if (c != prevCell)
                 {
-                    if (IsCellStepBlocked(map, prevCell, c))
+                    if (IsCellStepBlocked(map, prevCell, c, yielding) ||
+                        (yielding != null && (!c.WalkableBy(map, yielding) || c.IsForbidden(yielding) ||
+                         c.GetFirstPawn(map) != null || PawnUtility.KnownDangerAt(c, map, yielding))))
                     {
                         return false;
                     }
@@ -305,7 +308,9 @@ namespace CH4AcKO3.VehicleTurretStabilizer
 
                 Vector2 cCenter = new Vector2(c.x + 0.5f, c.z + 0.5f);
                 Vector2 cRel = cCenter - hullCenter;
-                if (Mathf.Abs(Vector2.Dot(cRel, right)) >= halfW + pawnRadius ||
+                // A yielding pawn must clear the lane, not just the front bumper.
+                if (yielding != null ? Vector2.Dot(cRel, dir) > halfW + pawnRadius :
+                    Mathf.Abs(Vector2.Dot(cRel, right)) >= halfW + pawnRadius ||
                     Mathf.Abs(Vector2.Dot(cRel, forward)) >= halfL + pawnRadius)
                 {
                     destCell = c;
@@ -633,18 +638,23 @@ namespace CH4AcKO3.VehicleTurretStabilizer
         /// Checks whether stepping from cell `from` to adjacent cell `to` is blocked by an impassable tile,
         /// closed door, or a diagonal L-corner pinch between two impassable walls.
         /// </summary>
-        private static bool IsCellStepBlocked(Map map, IntVec3 from, IntVec3 to)
+        private static bool IsCellStepBlocked(Map map, IntVec3 from, IntVec3 to, Pawn yielding = null)
         {
             if (IsImpassableCell(map, to)) return true;
             int dx = to.x - from.x;
             int dz = to.z - from.z;
             if (dx != 0 && dz != 0)
             {
-                if (IsImpassableCell(map, new IntVec3(to.x, 0, from.z)) &&
-                    IsImpassableCell(map, new IntVec3(from.x, 0, to.z)))
+                var a = new IntVec3(to.x, 0, from.z);
+                var b = new IntVec3(from.x, 0, to.z);
+                if (yielding != null)
                 {
-                    return true;
+                    var pathing = map.pathing.For(yielding);
+                    return PathUtility.BlocksDiagonalMovement(a.x, a.z, pathing, false) ||
+                           PathUtility.BlocksDiagonalMovement(b.x, b.z, pathing, false) ||
+                           IsImpassableCell(map, a) || IsImpassableCell(map, b);
                 }
+                return IsImpassableCell(map, a) && IsImpassableCell(map, b);
             }
             return false;
         }

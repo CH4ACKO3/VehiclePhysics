@@ -16,6 +16,12 @@ namespace CH4AcKO3.VehicleTurretStabilizer
         private static readonly Func<Map, bool, HashSet<Map>> OtherMaps;
         private static readonly Func<IntVec3, Thing, Map, bool, Func<IntVec3, bool>, bool> Sight;
         private static readonly Func<Map, VehiclePawn> Parent;
+        private static readonly Func<Map, IntVec3, IntVec3, bool> SameBand;
+
+        // AASB ramps connect distant bands of one map through VF's path nodes.
+        internal static bool HasBands => SameBand != null;
+        internal static bool CrossesFloor(VehiclePawn vehicle, IntVec3 cell) =>
+            SameBand != null && vehicle.Map != null && !SameBand(vehicle.Map, vehicle.Position, cell);
 
         private static Func<IntVec3, Map, List<Thing>> ThingsAcrossMaps;
         private static Func<Thing, Bounds> BoundsFor;
@@ -170,6 +176,9 @@ namespace CH4AcKO3.VehicleTurretStabilizer
 
         static VehicleMapBridge()
         {
+            if (AccessTools.TypeByName("AsAboveSoBelow.ABBands") is Type bands)
+                SameBand = Bind<Func<Map, IntVec3, IntVec3, bool>>(bands, "SameBand");
+
             var utility = AccessTools.TypeByName("VehicleMapFramework.VehicleMapUtility");
             if (utility == null) return;
             var sight = AccessTools.TypeByName("VehicleMapFramework.GenSightOnVehicle");

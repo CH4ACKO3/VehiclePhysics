@@ -104,6 +104,11 @@ namespace CH4AcKO3.VehicleTurretStabilizer
         internal static void TakeOverVfPath(VehiclePawn vehicle, VehiclePhysicsBody body)
         {
             if (body.MoveOwner != VehicleMoveOwner.VanillaVf) return;
+            if (body.RampTrip)
+            {
+                vehicle.jobs.jobQueue.RemoveAll(vehicle, job => job.playerForced && job.def == JobDefOf.Goto);
+                body.RampTrip = false;
+            }
             StopVfPathSilently(vehicle.vehiclePather);
             if (body.HasContinuousPose) return;
             Vector3 tc = vehicle.TrueCenter();
@@ -146,6 +151,15 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             {
                 Messages.Message(string.Format("VehiclePhysics_Stuck".TranslateSimple(), vehicle.LabelShort), vehicle, MessageTypeDefOf.RejectInput, false);
                 return false;
+            }
+            if (appendQueue && body.RampTrip && body.MoveOwner == VehicleMoveOwner.VanillaVf &&
+                vehicle.CurJobDef == JobDefOf.Goto)
+            {
+                // A native ramp path has no active physics leg. Let its Goto finish first.
+                var job = JobMaker.MakeJob(JobDefOf.Goto, leg.Cell);
+                job.playerForced = true;
+                vehicle.jobs.jobQueue.EnqueueLast(job, JobTag.Misc);
+                return true;
             }
             DirectDriving.ReleaseForOrder(vehicle);
             TakeOverVfPath(vehicle, body);
@@ -287,6 +301,14 @@ namespace CH4AcKO3.VehicleTurretStabilizer
 
         internal static bool ActivateLeg(VehiclePawn vehicle, VehiclePhysicsBody body, VehicleNavLeg leg)
         {
+            if (VehicleMapBridge.CrossesFloor(vehicle, leg.Cell))
+            {
+                var route = new List<VehicleNavLeg>(body.QueuedLegs.Count + 1) { leg };
+                route.AddRange(body.QueuedLegs);
+                bool resume = body.FromVfGotoJob && vehicle.CurJobDef == JobDefOf.Goto;
+                OrderBrakeStop(vehicle);
+                return ResumeVfRoute(vehicle, route, resume);
+            }
             RefreshProfileIfNeeded(vehicle, body);
             Map map = vehicle.Map;
             float finalHeading = leg.HasDestHeading ? leg.DestHeadingDeg : body.HeadingDeg;
@@ -585,7 +607,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                     bool turn = body.Profile.DriveType == VehicleDriveType.Wheeled && !gearChangeCusp &&
                                 !body.CurrentLeg.FullSpeedArrival && !nextLeg.FullSpeedArrival && !nextLeg.ForceReverse &&
                                 Vector2.Dot(cuspFwd, (nextLeg.DestPos - body.CurrentLeg.DestPos).normalized) < 0.866f;
-                    if (ActivateLeg(vehicle, body, nextLeg))
+                    if (ActivateLeg(vehicle, body, nextLeg) && body.HasActiveOrder)
                         body.EnteringQueuedTurn = turn;
                 }
                 return;

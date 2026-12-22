@@ -222,24 +222,25 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             return Input.GetKey(KeyCode.LeftAlt) || Input.GetKey(KeyCode.RightAlt);
         }
 
-        private static void ConsumeOrderModifiers(VehiclePawn vehicle)
+        internal static void ConsumeOrderModifiers(VehiclePawn vehicle)
         {
             VehiclePhysicsBody body = VehiclePhysicsEngine.GetBody(vehicle);
             body.ToggleCollisionMode = body.ToggleFullSpeedMode = false;
         }
 
+        internal static bool QueueHeld => SmoothVehicleMod.Settings.swapShiftAndCtrlModifiers ? IsCtrlHeld() : IsShiftHeld();
+
         private static void ReadActiveModifiers(VehiclePawn vehicle, out bool allowCollision, out bool fullSpeed, out bool appendQueue, out bool forceReverse)
         {
             bool swap = SmoothVehicleMod.Settings.swapShiftAndCtrlModifiers;
             bool collisionKey = swap ? IsShiftHeld() : IsCtrlHeld();
-            bool queueKey = swap ? IsCtrlHeld() : IsShiftHeld();
             bool fullSpeedKey = IsAltHeld();
 
             VehiclePhysicsBody body = VehiclePhysicsEngine.GetBody(vehicle);
             fullSpeed = fullSpeedKey || body.ToggleFullSpeedMode;
             allowCollision = collisionKey || body.ToggleCollisionMode || fullSpeed;
             forceReverse = body.ToggleReverseMode;
-            appendQueue = queueKey;
+            appendQueue = QueueHeld;
         }
 
         // ==================== TURRET GIZMO RIGHT-CLICK "AIM ONLY" (仅瞄准) ====================

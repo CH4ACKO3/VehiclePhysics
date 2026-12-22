@@ -61,6 +61,33 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             return contacts.Blocked;
         }
 
+        // VF advances in whole cells on a ramp route. Check the new footprint before it commits the step.
+        internal static bool ClearRampStep(VehiclePawn vehicle, VehiclePhysicsBody body, IntVec3 next, int tick)
+        {
+            var map = vehicle.Map;
+            var current = vehicle.OccupiedRect();
+            var footprint = GenAdj.OccupiedRect(next, vehicle.Rotation, vehicle.def.size);
+            foreach (var cell in footprint)
+            {
+                if (current.Contains(cell) || !cell.InBounds(map)) continue;
+                var things = map.thingGrid.ThingsListAtFast(cell);
+                for (int i = things.Count - 1; i >= 0; i--)
+                {
+                    if (things[i] is not Pawn pawn || pawn is VehiclePawn || pawn.Dead || body.Damage.PawnScale(vehicle, pawn) > 0f)
+                        continue;
+                    float heading = vehicle.Rotation.AsAngle;
+                    VehicleOBBCollision.ComputeObbAxes(heading, out var right, out var forward);
+                    var center = new Vector2((footprint.minX + footprint.maxX + 1) * 0.5f, (footprint.minZ + footprint.maxZ + 1) * 0.5f);
+                    var start = new Vector2(cell.x + 0.5f, cell.z + 0.5f);
+                    var contacts = new EntityContacts(vehicle, body, VehiclePhysicsEngine.GetCachedProfile(vehicle),
+                        center, heading, right, forward, tick, 0f);
+                    var side = Vector2.Dot(start - center, right) >= 0f ? right : -right;
+                    if (!contacts.TryYield(pawn, start, side, EstimatePawnBodyRadius(pawn))) return false;
+                }
+            }
+            return true;
+        }
+
         private ref struct EntityContacts(VehiclePawn vehicle, VehiclePhysicsBody body, VehiclePhysicsProfile p,
             Vector2 pos, float headingDeg, Vector2 right, Vector2 forward, int curTick, float speed)
         {
@@ -200,9 +227,11 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                 float localZ = Vector2.Dot(rel, forward);
                 float pawnRadius = EstimatePawnBodyRadius(target);
 
-                // Exact OBB + pawnRadius contact check (catches giant Centipedes right at bumper edge, skips far bystanders)
+                // Give pedestrians room to step aside before VF occupies the next row of cells.
+                float frontGap = Mathf.Abs(localZ) - p.HalfLength - pawnRadius;
+                bool approaching = protectedTarget && speed >= 0.20f && Vector2.Dot(rel, travelDir) > 0f;
                 if (Mathf.Abs(localX) > p.HalfWidth + pawnRadius + 0.12f ||
-                    Mathf.Abs(localZ) > p.HalfLength + pawnRadius + 0.16f)
+                    frontGap > (approaching ? 0.75f : 0.16f))
                 {
                     return;
                 }
@@ -227,15 +256,31 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                                           (alongTravel < -p.HalfLength * 0.22f && approachDot < 0.05f);
                 bool isFlankContact = penXNow < penZNow;
 
-                float bodySize = Mathf.Max(0.15f, target.BodySize);
-                bool isKnockedDown = IsTemporarilyKnockedDown(target, curTick) || IsCeKnockedDown(target);
+                // Parked vehicles also run contact checks. Only yield to an approaching hull.
+                if (protectedTarget)
+                {
+                    if (separatingFromPawn || nextPen <= prevPen) return;
+                    if (TryYield(target, tPos, sideDir, pawnRadius))
+                    {
+                        body.ForwardSpeed *= 0.92f;
+                    }
+                    else if (frontGap <= 0.16f)
+                    {
+                        Protected = Blocked = true;
+                        ReboundNormal = -travelDir;
+                        ReboundSpeed = 0.08f;
+                    }
+                    return;
+                }
 
                 // Check debounce BEFORE expensive GetStatValue (Mass / MoveSpeed / ArmorRating_Blunt) queries!
+                float bodySize = Mathf.Max(0.15f, target.BodySize);
+                bool isKnockedDown = IsTemporarilyKnockedDown(target, curTick) || IsCeKnockedDown(target);
                 bool inDebounce = body.RecentHitThingTicks.TryGetValue(target.thingIDNumber, out int lastTick) && curTick - lastTick < 8;
                 if (inDebounce)
                 {
                     bool quickProne = target.Downed || isKnockedDown;
-                    if (!protectedTarget && quickProne && Mathf.Abs(localX) <= p.HalfWidth + 0.15f && Mathf.Abs(localZ) <= p.HalfLength + 0.15f)
+                    if (quickProne && Mathf.Abs(localX) <= p.HalfWidth + 0.15f && Mathf.Abs(localZ) <= p.HalfLength + 0.15f)
                     {
                         PinPronePawnUnderHull(target, instigator, curTick);
                     }
@@ -248,9 +293,8 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                         ClampPawnVisualOutsideObb(target, pos, right, forward, p.HalfWidth, p.HalfLength, pawnRadius, sepDir);
                         if (bodySize >= 2.0f && nextPen > 0.15f)
                         {
-                            Protected |= protectedTarget;
                             Blocked = true;
-                            if (!protectedTarget) Hostile = true;
+                            Hostile = true;
                         }
                     }
                     return;
@@ -292,7 +336,6 @@ namespace CH4AcKO3.VehicleTurretStabilizer
 
                 bool frontPinGeometry = Mathf.Abs(localX) <= p.HalfWidth + 0.18f && Vector2.Dot(rel, travelDir) >= -p.HalfLength * 0.15f;
                 if (frontPinGeometry &&
-                    !protectedTarget &&
                     HasSolidBarrierBehind(vehicle.Map, tPos, travelDir, isHeavyEntity ? 1.55f : 1.20f, out Building backingWall) &&
                     (allowCollision || closingSpeed >= 1.2f))
                 {
@@ -317,7 +360,6 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                 {
                     Target = target,
                     PawnScale = pawnScale,
-                    ProtectedTarget = protectedTarget,
                     WorldPosition = tPos3,
                     Position = tPos,
                     LocalX = localX,
@@ -341,8 +383,6 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                     return;
                 else if (isHeavyEntity)
                     ResolveHeavyPawn(impact);
-                else if (protectedTarget)
-                    TrySidestep(impact);
                 else if (closingSpeed < 2.8f)
                     ResolveLowSpeedShove(impact);
                 else
@@ -353,7 +393,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             {
                 internal Pawn Target;
                 internal float PawnScale, LocalX, LocalZ, PawnRadius, BodySize, PawnMassKg, ClosingSpeed, MassRatioToPawn, MassRatioToVehicle, KineticEnergy, Mobility, PawnArmor;
-                internal bool ProtectedTarget, IsFlankContact;
+                internal bool IsFlankContact;
                 internal Vector3 WorldPosition;
                 internal Vector2 Position, SideDir, AwayFromVehicle;
             }
@@ -364,18 +404,6 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                 bool underFootprint = Mathf.Abs(impact.LocalX) <= p.HalfWidth + 0.22f && Mathf.Abs(impact.LocalZ) <= p.HalfLength + 0.22f;
                 if (!underFootprint)
                 {
-                    return;
-                }
-
-                // never crush downed/injured friendlies!
-                if (impact.ProtectedTarget)
-                {
-                    if (speed >= 0.20f)
-                    {
-                        TryPushPawnClearOfHull(vehicle.Map, impact.Target, pos, right, forward, p.HalfWidth, p.HalfLength, impact.PawnRadius, impact.SideDir, 0.25f, out _, vehicle);
-                        EnqueueKnockback(impact.Target, vehicle, impact.SideDir, 1.3f, 6.5f, heavyLaunch: false);
-                        body.EntityShoveCount++;
-                    }
                     return;
                 }
 
@@ -441,15 +469,6 @@ namespace CH4AcKO3.VehicleTurretStabilizer
 
             private void ResolveHeavyPawn(in PawnImpact impact)
             {
-                if (impact.ProtectedTarget)
-                {
-                    Protected = true;
-                    Blocked = true;
-                    ReboundNormal = -impact.AwayFromVehicle;
-                    ReboundSpeed = 0.10f;
-                    return;
-                }
-
                 // True 2-body momentum exchange for heavy mechanoids & giants (zero fixed knockback floor!):
                 // Heavy armored frames have high ground friction & bracing (a_fric ~ 22..40 c/s^2),
                 // so a full-speed MBT shoves a Centipede ~1.5..2.8 cells instead of punting it 12 cells across the map!
@@ -525,28 +544,38 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                 }
             }
 
-            private void TrySidestep(in PawnImpact impact)
+            internal bool TryYield(Pawn pawn, Vector2 start, Vector2 side, float radius)
             {
-                Vector2 shoveDir = HasClearSidestepCell(vehicle.Map, impact.Position, impact.SideDir)
-                    ? (impact.SideDir * 0.90f + travelDir * 0.10f).normalized
-                    : (HasClearSidestepCell(vehicle.Map, impact.Position, -impact.SideDir)
-                        ? (-impact.SideDir * 0.90f + travelDir * 0.10f).normalized
-                        : impact.AwayFromVehicle);
-                bool cleared = TryPushPawnClearOfHull(vehicle.Map, impact.Target, pos, right, forward, p.HalfWidth, p.HalfLength, impact.PawnRadius, shoveDir, 0.35f, out _, vehicle);
-                if (cleared)
-                {
-                    float shoveDist = Mathf.Clamp(1.3f + speed * 0.20f, 1.2f, 2.4f);
-                    EnqueueKnockback(impact.Target, vehicle, shoveDir, shoveDist, Mathf.Clamp(speed * 1.3f + 5.0f, 7.5f, 14f), heavyLaunch: false);
-                    body.EntityShoveCount++;
-                    body.ForwardSpeed *= 0.92f;
-                }
-                else
-                {
-                    Protected = true;
-                    Blocked = true;
-                    ReboundNormal = -travelDir;
-                    ReboundSpeed = 0.08f;
-                }
+                if (pawn.Downed || pawn.BodySize >= 2f || !CanYield(pawn) ||
+                    IsTemporarilyKnockedDown(pawn, curTick) || IsCeKnockedDown(pawn) ||
+                    (body.RecentHitThingTicks.TryGetValue(pawn.thingIDNumber, out int last) && curTick - last < 8))
+                    return false;
+                GetCachedPawnStats(pawn, Mathf.Max(0.15f, pawn.BodySize), curTick, out float mass, out float movement, out _);
+                if (movement <= 0.02f || mass >= 180f ||
+                    (!StepAside(pawn, start, side, radius) && !StepAside(pawn, start, -side, radius)))
+                    return false;
+                body.RecentHitThingTicks[pawn.thingIDNumber] = curTick;
+                body.EntityShoveCount++;
+                return true;
+            }
+
+            private static bool CanYield(Pawn pawn) =>
+                pawn.pather != null && pawn.stances?.FullBodyBusy == false && pawn.GetPosture() == PawnPosture.Standing &&
+                    (pawn.pather.Moving || pawn.CurJobDef == JobDefOf.Wait_Wander ||
+                     (pawn.CurJobDef == JobDefOf.Wait && !pawn.CurJob.playerForced));
+
+            private bool StepAside(Pawn pawn, Vector2 start, Vector2 side, float radius)
+            {
+                if (!TryWalkRayClearOfObb(vehicle.Map, pawn.Position, start, side, 3f,
+                        pos, right, forward, p.HalfWidth, p.HalfLength, radius + 0.12f,
+                        out IntVec3 cell, out _, pawn))
+                    return false;
+
+                // Repath to the same destination without ending the job or releasing its reservations.
+                pawn.Position = cell;
+                pawn.pather.ResetToCurrentPosition();
+                ClampPawnVisualOutsideObb(pawn, pos, right, forward, p.HalfWidth, p.HalfLength, radius, side);
+                return true;
             }
 
             private void ResolveLowSpeedShove(in PawnImpact impact)

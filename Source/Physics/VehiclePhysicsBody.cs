@@ -35,6 +35,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
     public struct VehicleNavLeg
     {
         public Vector2 DestPos;
+        internal readonly IntVec3 Cell => new(Mathf.FloorToInt(DestPos.x), 0, Mathf.FloorToInt(DestPos.y));
         public bool HasDestHeading;
         internal bool PivotInPlace;
         internal bool ManeuverPoint;
@@ -79,6 +80,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
 
         // Active navigation & multi-leg waypoint queue
         public bool HasActiveOrder;
+        public bool RampTrip;
         public CollisionDamage Damage => HasActiveOrder && (CurrentLeg.AllowCollision || CurrentLeg.FullSpeedArrival)
             ? SmoothVehicleMod.Settings.ram : SmoothVehicleMod.Settings.normal;
         public VehicleNavLeg CurrentLeg;
@@ -183,6 +185,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             DropPlan();
             MoveOwner = VehicleMoveOwner.None;
             HasActiveOrder = false;
+            RampTrip = false;
             CurrentLeg.AllowCollision = false;
             CurrentLeg.FullSpeedArrival = false;
             CurrentLeg.TargetThing = null;

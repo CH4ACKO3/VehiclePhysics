@@ -306,37 +306,36 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             }
         }
 
-        private static void ResumeVfRoute(VehiclePawn vehicle, List<VehicleNavLeg> route, bool resumeGoto)
+        private static bool ResumeVfRoute(VehiclePawn vehicle, List<VehicleNavLeg> route, bool resumeGoto)
         {
-            static IntVec3 Cell(VehicleNavLeg leg) => new(Mathf.FloorToInt(leg.DestPos.x), 0, Mathf.FloorToInt(leg.DestPos.y));
-
             var pather = vehicle.vehiclePather;
             var first = route[0];
             var rotation = first.HasDestHeading ? Rot8.FromAngle(first.DestHeadingDeg) : Rot8.Invalid;
             if (!vehicle.Drafted || !vehicle.CanMoveFinal)
             {
                 if (resumeGoto) pather.PatherFailed();
-                return;
+                return false;
             }
             if (resumeGoto)
             {
                 // The current Goto is already waiting for VF's arrival or failure notification.
                 pather.SetEndRotation(rotation);
-                pather.StartPath(Cell(first), PathEndMode.OnCell);
+                pather.StartPath(first.Cell, PathEndMode.OnCell);
             }
             else
             {
-                if (vehicle.jobs.curDriver is not JobDriver_IdleVehicle ||
-                    !vehicle.jobs.TryTakeOrderedJob(JobMaker.MakeJob(JobDefOf.Goto, Cell(first)))) return;
+                if ((vehicle.jobs.curDriver != null && vehicle.jobs.curDriver is not JobDriver_IdleVehicle) ||
+                    !vehicle.jobs.TryTakeOrderedJob(JobMaker.MakeJob(JobDefOf.Goto, first.Cell))) return false;
                 if (pather.Moving) pather.SetEndRotation(rotation);
             }
-            if (!pather.Moving && vehicle.Position != Cell(first)) return;
+            if (!pather.Moving && vehicle.Position != first.Cell) return false;
             for (int i = route.Count - 1; i > 0; i--)
             {
-                var job = JobMaker.MakeJob(JobDefOf.Goto, Cell(route[i]));
+                var job = JobMaker.MakeJob(JobDefOf.Goto, route[i].Cell);
                 job.playerForced = true;
                 vehicle.jobs.jobQueue.EnqueueFirst(job, JobTag.Misc);
             }
+            return true;
         }
 
         public static void ApplyPatches(Harmony harmony)
@@ -357,8 +356,16 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                 prefix: new HarmonyMethod(typeof(VehiclePhysicsEngine), nameof(BeginOrder)),
                 finalizer: new HarmonyMethod(typeof(VehiclePhysicsEngine), nameof(EndOrder)));
 #else
+            if (VehicleMapBridge.HasBands)
+            {
+                Patch(harmony, AccessTools.Method(typeof(VehiclePathFollower), "TryEnterNextPathCell"),
+                    prefix: new HarmonyMethod(typeof(VehiclePhysicsEngine), nameof(CheckRampStep)));
+                Patch(harmony, AccessTools.Method(typeof(VehicleDamager), nameof(VehicleDamager.Notify_DangerousVehiclePath)),
+                    prefix: new HarmonyMethod(typeof(VehiclePhysicsEngine), nameof(AllowRampWarning)));
+            }
             harmony.Patch(AccessTools.Method(typeof(VehiclePathFollower), nameof(VehiclePathFollower.TryOrderMoveTo)),
                 prefix: new HarmonyMethod(typeof(VehiclePhysicsEngine), nameof(BeginOrder)),
+                postfix: VehicleMapBridge.HasBands ? new HarmonyMethod(typeof(VehiclePhysicsEngine), nameof(ConsumeRampOrder)) : null,
                 finalizer: new HarmonyMethod(typeof(VehiclePhysicsEngine), nameof(EndOrder)));
 #endif
             Patch(harmony, AccessTools.Method(typeof(VehiclePathFollower), nameof(VehiclePathFollower.StartPath),
@@ -433,6 +440,9 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                 body.SpeedLimit = Mathf.Clamp(body.SpeedLimit, 0.1f, 1f);
             }
         }
+
+        internal static bool CanDriveTo(VehiclePawn vehicle, IntVec3 cell) =>
+            SupportsPhysics(vehicle) && !VehicleMapBridge.CrossesFloor(vehicle, cell);
 
         public static bool SupportsPhysics(VehiclePawn vehicle)
         {

@@ -22,7 +22,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             finally { localOrientation = false; }
         }
 
-        private static void Orientation_Init_Postfix(VehicleOrientationController __instance, List<VehiclePawn> vehicles)
+        private static void Orientation_Init_Postfix(VehicleOrientationController __instance, List<VehiclePawn> vehicles, IntVec3 cell)
         {
             ActiveOrientation = __instance;
             freePoseActive = false;
@@ -37,7 +37,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             if (vehicles.Count == 1)
             {
                 VehiclePawn vehicle = vehicles[0];
-                if (vehicle == null || !vehicle.Spawned || !VehiclePhysicsEngine.SupportsPhysics(vehicle))
+                if (vehicle == null || !vehicle.Spawned || !VehiclePhysicsEngine.CanDriveTo(vehicle, cell))
                 {
                     return;
                 }
@@ -60,6 +60,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                 return;
             }
 
+            bool crossesFloor = false;
             for (int i = 0; i < vehicles.Count; i++)
             {
                 VehiclePawn vp = vehicles[i];
@@ -67,9 +68,11 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                 {
                     return;
                 }
+                crossesFloor |= VehicleMapBridge.CrossesFloor(vp, cell);
             }
 
-            Vector3 mClickPos = RefOrientationClickPos(__instance);
+            // Use the destination resolved on the selected floor, not a projected cursor on another band.
+            Vector3 mClickPos = crossesFloor ? cell.ToVector3Shifted() : RefOrientationClickPos(__instance);
             multiPoseActive = true;
             multiVehicles.AddRange(vehicles);
             multiStartPos = new Vector2(mClickPos.x, mClickPos.z);

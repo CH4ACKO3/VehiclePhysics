@@ -28,6 +28,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                 return true;
             }
             IntVec3 cell = dest.Cell;
+            if (VehicleMapBridge.CrossesFloor(vehicle, cell)) return true;
             // Home-map caravan departures use a travel duty without exitMapOnArrival.
             var duty = vehicle.mindState?.duty;
             if (duty?.def == DutyDefOf_Vehicles.TravelOrWaitVehicle && duty.focus.Cell == cell && vehicle.CurJob?.playerForced != true)
@@ -64,13 +65,28 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             __state = pendingOrder;
             pendingOrder = (__instance, data.destination, data.endRotation);
             VehiclePawn vehicle = __instance.vehicle;
+            IntVec3 cell = data.destination;
+            if (!data.exitMapOnArrival && VehicleMapBridge.CrossesFloor(vehicle, cell) && SupportsPhysics(vehicle))
+            {
+                if (VehicleOrderUI.QueueHeld && Bodies.TryGetValue(vehicle, out var moving) &&
+                    (moving.HasActiveOrder || moving.RampTrip))
+                {
+                    __result = MultiplayerOrders.Submit(vehicle, new VehicleNavLeg
+                    {
+                        DestPos = new Vector2(cell.x + 0.5f, cell.z + 0.5f),
+                        HasDestHeading = data.endRotation.IsValid,
+                        DestHeadingDeg = data.endRotation.IsValid ? data.endRotation.AsAngle : 0f
+                    }, true);
+                    return false;
+                }
+                return true;
+            }
             if (vehicle.CurJobDef != JobDefOf.Goto || !Bodies.TryGetValue(vehicle, out var body) ||
                 body.MoveOwner != VehicleMoveOwner.Physics || !body.FromVfGotoJob || !body.HasActiveOrder ||
                 !KeyBindingDefOf.QueueOrder.IsDownEvent || !SupportsPhysics(vehicle))
                 return true;
 
             // VF drains its queue only while following a native path.
-            IntVec3 cell = data.destination;
             if (data.exitMapOnArrival || ShouldDeferToVanillaVf(vehicle, cell, PathEndMode.OnCell))
                 return true;
 
@@ -88,6 +104,38 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             return false;
         }
 
+        private static void ConsumeRampOrder(VehiclePathFollower __instance, in PathOrderData data, bool __result)
+        {
+            if (__result && VehicleMapBridge.CrossesFloor(__instance.vehicle, data.destination) && SupportsPhysics(__instance.vehicle))
+                VehicleOrderUI.ConsumeOrderModifiers(__instance.vehicle);
+        }
+
+        private static bool RampContacts(VehiclePawn vehicle, out VehiclePhysicsBody body) =>
+            Bodies.TryGetValue(vehicle, out body) && body.RampTrip && body.MoveOwner == VehicleMoveOwner.VanillaVf &&
+            SmoothVehicleMod.Settings.EntityCollisionActive && VehicleMod.settings.main.runOverPawns && !MultiplayerOrders.Replica;
+
+        private static bool AllowRampWarning(Pawn pawn, VehiclePawn vehicle) =>
+            !RampContacts(vehicle, out var body) || pawn is VehiclePawn || body.Damage.PawnScale(vehicle, pawn) > 0f;
+
+        private static bool CheckRampStep(VehiclePathFollower __instance)
+        {
+            var vehicle = __instance.vehicle;
+            if (__instance.Waiting || __instance.RequestStatus == VehiclePathFollower.PathRequestStatus.Calculating ||
+                __instance.curPath == null || !RampContacts(vehicle, out var body) ||
+                !vehicle.Position.AdjacentTo8Way(__instance.nextCell)) return true;
+
+            int tick = Find.TickManager.TicksGame;
+            if (tick < body.YieldUntil) return false;
+            if (VehicleEntityCollision.ClearRampStep(vehicle, body, __instance.nextCell, tick))
+            {
+                body.TrafficDeadline = 0;
+                return true;
+            }
+            if (body.TrafficDeadline == 0) body.TrafficDeadline = tick + 480;
+            body.YieldUntil = tick + 8;
+            if (tick >= body.TrafficDeadline) __instance.PatherFailed();
+            return false;
+        }
 #endif
         private static void EndOrder((VehiclePathFollower, IntVec3, Rot8) __state) => pendingOrder = __state;
 
@@ -104,6 +152,8 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             DirectDriving.ReleaseForOrder(vehicle);
             if (!SupportsPhysics(vehicle) || !vehicle.Spawned || !vehicle.Drafted || !vehicle.CanMoveFinal || ShouldDeferToVanillaVf(vehicle, dest, peMode))
             {
+                bool ramp = vehicle.Spawned && dest.IsValid && VehicleMapBridge.CrossesFloor(vehicle, dest.Cell) && SupportsPhysics(vehicle);
+                if (ramp) EnsureInitialized(vehicle);
                 if (Bodies.TryGetValue(vehicle, out VehiclePhysicsBody existing))
                 {
                     if (existing.HasActiveOrder || existing.IsActiveOrCoasting)
@@ -121,6 +171,8 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                         existing.SuspensionOffset = Vector2.zero;
                         existing.SuspensionVel = Vector2.zero;
                     }
+                    existing.RampTrip = ramp;
+                    existing.YieldUntil = existing.TrafficDeadline = 0;
                     existing.MoveOwner = VehicleMoveOwner.VanillaVf;
                     NotifyMoving(vehicle, existing, false);
                     existing.HasContinuousPose = false;
@@ -210,6 +262,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                 }
 
                 body.MoveOwner = VehicleMoveOwner.None;
+                body.RampTrip = false;
                 body.HasContinuousPose = true;
             }
             else if (body.MoveOwner == VehicleMoveOwner.None && !body.IsActiveOrCoasting && IsVanillaVfMoving(__instance))
@@ -339,6 +392,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                         body.HasContinuousPose = true;
                     }
                     body.MoveOwner = VehicleMoveOwner.None;
+                    body.RampTrip = false;
                     return;
                 }
                 if (!internalStopDeadGuard && (!vehicle.Spawned || !vehicle.Drafted || !vehicle.CanMoveFinal || body.FromVfGotoJob))
