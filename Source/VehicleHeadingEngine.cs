@@ -24,6 +24,9 @@ namespace CH4AcKO3.VehicleTurretStabilizer
         public float HeadingVelocity;
         public int LastUpdatedFrame = -1;
         public int LastUpdatedTick = -1;
+        public int InterpolationTick = -1;
+        public float RemainingFraction;
+        public Vector2 DrawOffset;
 
         // Immutable per-frame snapshot read lock-free by ParallelPreRender worker threads
         public HullRenderMode ActiveMode = HullRenderMode.Fixed;
@@ -39,13 +42,15 @@ namespace CH4AcKO3.VehicleTurretStabilizer
 
     /// <summary>
     /// Smooth continuous 360-degree heading engine for VehiclePawn.
-    /// Runs once per frame on the main thread (via GameComponentUpdate) before ParallelPreRender
+    /// Runs once per frame on the main thread before ParallelPreRender
     /// so all worker-thread renderers read lock-free immutable snapshots.
     /// </summary>
     internal static class VehicleHeadingEngine
     {
         private static readonly ConditionalWeakTable<VehiclePawn, HullHeadingState> States = new();
         private static readonly float[] CardinalAngles = { 0f, 90f, 180f, 270f };
+        private static readonly AccessTools.FieldRef<TickManager, float> TickRemainder =
+            AccessTools.FieldRefAccess<TickManager, float>("realTimeToTickThrough");
 
         private static Func<Pawn, bool> vtolAirborne;
         private static Type hoverCompType;
@@ -223,6 +228,18 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             return desired;
         }
 
+        // VF passes this draw location to the hull, turrets, overlays and riders together.
+        // Leave DrawPos untouched: VF also uses it for shot origins during simulation.
+        internal static void PrepareDraw(VehiclePawn __instance, DrawPhase phase, ref Vector3 drawLoc)
+        {
+            if (MultiplayerOrders.Networked || !__instance.Spawned) return;
+            if (phase == DrawPhase.EnsureInitialized || (phase == DrawPhase.Draw && DebugViewSettings.singleThreadedDrawing))
+                StepVehicleMainThread(__instance);
+            var offset = GetState(__instance).DrawOffset;
+            drawLoc.x += offset.x;
+            drawLoc.z += offset.y;
+        }
+
         public static void StepVehicleMainThread(VehiclePawn vehicle, float? resumeYaw = null)
         {
             if (vehicle == null || !vehicle.Spawned || vehicle.Destroyed)
@@ -237,6 +254,30 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                 return;
             }
             state.LastUpdatedFrame = frame;
+            state.DrawOffset = Vector2.zero;
+
+            // TickManager runs until the time balance is non-positive. Its deficit
+            // is the fraction of the most recent tick still ahead of render time.
+            float yawOffset = 0f;
+            var ticks = Find.TickManager;
+            bool hasPose = VehiclePhysicsEngine.TryGetContinuousBody(vehicle, out var body);
+            if (hasPose && !MultiplayerOrders.Networked && ticks != null &&
+                body.LastTickSimulated == ticks.TicksGame && vehicle.stances?.stunner?.Stunned != true)
+            {
+                // Freeze the displayed pose on pause. A speed change must not rewind the same tick.
+                bool sameTick = state.InterpolationTick == ticks.TicksGame;
+                float back = ticks.Paused
+                    ? (sameTick ? state.RemainingFraction : 0f)
+                    : Mathf.Clamp(-TickRemainder(ticks) * 60f * ticks.TickRateMultiplier, 0f,
+                        sameTick ? state.RemainingFraction : 1f);
+                state.InterpolationTick = ticks.TicksGame;
+                state.RemainingFraction = back;
+                // VF can cache its base position before the last physics step of this frame.
+                Vector3 cached = vehicle.DrawTracker.tweener.TweenedPos;
+                state.DrawOffset = Vector2.Lerp(body.Pos, body.PrevPos, back) + body.SuspensionOffset
+                    - new Vector2(cached.x, cached.z);
+                yawOffset = Mathf.DeltaAngle(body.HeadingDeg, body.PrevHeadingDeg) * back;
+            }
 
             HullRenderMode mode = ResolveRenderMode(vehicle, out DirectionalSpritePack pack);
             state.ActiveMode = mode;
@@ -270,17 +311,17 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                 }
             }
 
-            // When the continuous 2D physics engine controls this vehicle, lock visual heading 1:1 to physical OBB heading
-            if (VehiclePhysicsEngine.TryGetContinuousPose(vehicle, out Vector2 physPos, out float physHeading, out _))
+            if (hasPose)
             {
                 state.Initialized = true;
-                state.LastPos = new Vector3(physPos.x, 0f, physPos.y);
+                state.LastPos = new Vector3(body.Pos.x, 0f, body.Pos.y);
+                float physHeading = body.HeadingDeg;
                 state.TargetHeading = physHeading;
                 state.VisualHeading = DrivePreview.Vehicle == vehicle && MultiplayerOrders.LocalInput
                     ? ClampAngle360(physHeading + DrivePreview.YawOffset) : physHeading;
                 state.HeadingVelocity = 0f;
                 state.LastUpdatedTick = Find.TickManager?.TicksGame ?? 0;
-                PublishSnapshot(state, mode, pack);
+                PublishSnapshot(state, mode, pack, yawOffset);
                 if (!MultiplayerOrders.Networked) Bootstrap.SyncTurretsToContinuousHullMainThread(vehicle);
                 return;
             }
@@ -414,9 +455,9 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             return toNext.sqrMagnitude > 0.01f ? toNext.normalized : Vector3.zero;
         }
 
-        private static void PublishSnapshot(HullHeadingState state, HullRenderMode mode, DirectionalSpritePack pack)
+        private static void PublishSnapshot(HullHeadingState state, HullRenderMode mode, DirectionalSpritePack pack, float yawOffset = 0f)
         {
-            float vh = state.VisualHeading;
+            float vh = ClampAngle360(state.VisualHeading + yawOffset);
             state.VisualHeadingSnapshot = vh;
             float hyst = SmoothVehicleMod.Settings.seamHysteresisDeg;
 

@@ -46,6 +46,9 @@ namespace CH4AcKO3.VehicleTurretStabilizer
 
         public static void ApplyPatches(Harmony harmony)
         {
+            harmony.Patch(AccessTools.DeclaredMethod(typeof(VehiclePawn), nameof(VehiclePawn.DynamicDrawPhaseAt)),
+                prefix: new HarmonyMethod(typeof(VehicleHeadingEngine), nameof(VehicleHeadingEngine.PrepareDraw)));
+
             var mParallel = AccessTools.Method(typeof(VehicleRenderer), "ParallelGetPreRenderResults",
                 new[] { typeof(TransformData).MakeByRefType(), typeof(bool) });
             if (mParallel != null)
@@ -408,7 +411,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             Graphics.DrawMesh(mesh, m, mat, 0);
         }
 
-        private static bool TryGetSmoothRootOffset(VehicleTurret turret, out Vector2 smoothOffset)
+        private static bool TryGetSmoothRootOffset(VehicleTurret turret, out Vector2 smoothOffset, bool render = true)
         {
             smoothOffset = Vector2.zero;
             // TurretLocation also runs during simulation, independently of the last rendered frame.
@@ -423,7 +426,8 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             {
                 return false;
             }
-            smoothOffset = ComputeSmoothTurretOffset(turret, state, mode, state.VisualHeadingSnapshot);
+            smoothOffset = ComputeSmoothTurretOffset(turret, state, mode,
+                render ? state.VisualHeadingSnapshot : state.VisualHeading);
             return true;
         }
 
@@ -455,7 +459,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             Rot8 rot,
             ref Vector3 __result)
         {
-            if (!TryGetSmoothRootOffset(__instance, out Vector2 offset))
+            if (!TryGetSmoothRootOffset(__instance, out Vector2 offset, render: false))
             {
                 return true;
             }

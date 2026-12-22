@@ -248,11 +248,6 @@ namespace CH4AcKO3.VehicleTurretStabilizer
 
                 Map mMap = rawSelected[0].Map;
                 IntVec3 mCell = context.ClickedCell;
-                if (mMap != null && mCell.InBounds(mMap) && mMap.exitMapGrid != null && mMap.exitMapGrid.IsExitCell(mCell))
-                {
-                    return true;
-                }
-
                 List<VehiclePawn> readyVehicles = new List<VehiclePawn>(rawSelected.Count);
                 for (int i = 0; i < rawSelected.Count; i++)
                 {

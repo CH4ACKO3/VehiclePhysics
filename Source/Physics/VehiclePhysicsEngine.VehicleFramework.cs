@@ -1,4 +1,5 @@
 using RimWorld;
+using RimWorld.Planet;
 using SmashTools;
 using UnityEngine;
 using Vehicles;
@@ -9,6 +10,33 @@ namespace CH4AcKO3.VehicleTurretStabilizer
 {
     public static partial class VehiclePhysicsEngine
     {
+        private static System.Action<JobDriver_Goto> TryExitMap;
+
+        // VF orders an exit for the whole vehicle, but Goto only tests its center cell.
+        private static bool ExitOnArrival(VehiclePathFollower __instance, VehiclePawn ___vehicle)
+        {
+            var vehicle = ___vehicle;
+            if (vehicle.CurJob?.exitMapOnArrival != true || vehicle.jobs.curDriver is not JobDriver_Goto driver ||
+                !vehicle.Spawned || vehicle.Faction != Faction.OfPlayer || MultiplayerOrders.Replica ||
+                !SupportsPhysics(vehicle))
+                return true;
+
+            var map = vehicle.Map;
+            if (vehicle.Position.OnEdge(map) || map.exitMapGrid.IsExitCell(vehicle.Position) ||
+                !CaravanExitMapUtility.CanExitMapAndJoinOrCreateCaravanNow(vehicle))
+                return true;
+
+            var endRot = RefPatherEndRot(__instance);
+            Rot4 rotation = endRot.IsValid ? (Rot4)endRot : vehicle.Rotation;
+            foreach (var cell in vehicle.VehicleRect(vehicle.Position, rotation))
+            {
+                if (!cell.InBounds(map) || !map.exitMapGrid.IsExitCell(cell)) continue;
+                TryExitMap(driver);
+                return vehicle.Spawned;
+            }
+            return true;
+        }
+
         // VehicleRaid Framework wraps Goto to set the final heading of an assault move.
         private static bool IsMoveJob(JobDef job) =>
             job == JobDefOf.Goto || job?.defName == "VRF_VanillaAssaultGoto";

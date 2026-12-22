@@ -22,14 +22,15 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             finally { localOrientation = false; }
         }
 
-        private static void Orientation_Init_Postfix(VehicleOrientationController __instance, List<VehiclePawn> vehicles, IntVec3 cell)
+        private static void Orientation_Init_Postfix(VehicleOrientationController __instance, List<VehiclePawn> vehicles, IntVec3 cell, IntVec3 clickCell)
         {
             ActiveOrientation = __instance;
             freePoseActive = false;
             multiPoseActive = false;
             multiVehicles.Clear();
             if (!VehiclePhysicsEngine.Enabled || vehicles == null || vehicles.Count == 0 ||
-                (MultiplayerOrders.HostAuthoritative && !localOrientation))
+                (MultiplayerOrders.HostAuthoritative && !localOrientation) ||
+                (vehicles[0]?.Map is Map map && clickCell.InBounds(map) && map.exitMapGrid.IsExitCell(clickCell)))
             {
                 return;
             }

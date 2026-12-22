@@ -349,6 +349,12 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             if (mArrived != null)
             {
                 DelegatePatherArrived = AccessTools.MethodDelegate<Action<VehiclePathFollower>>(mArrived);
+                var tryExit = AccessTools.Method(typeof(JobDriver_Goto), "TryExitMap", Type.EmptyTypes);
+                if (tryExit != null)
+                {
+                    TryExitMap = AccessTools.MethodDelegate<Action<JobDriver_Goto>>(tryExit);
+                    Patch(harmony, mArrived, prefix: new HarmonyMethod(typeof(VehiclePhysicsEngine), nameof(ExitOnArrival)));
+                }
             }
 
 #if NETFRAMEWORK
@@ -462,25 +468,21 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             return Bodies.GetOrCreateValue(vehicle);
         }
 
+        internal static bool TryGetContinuousBody(VehiclePawn vehicle, out VehiclePhysicsBody body)
+        {
+            body = null;
+            EnsureEnabledEpochSynced();
+            return SupportsPhysics(vehicle) && vehicle.Spawned && Bodies.TryGetValue(vehicle, out body) &&
+                body.Initialized && body.HasContinuousPose && body.MoveOwner != VehicleMoveOwner.VanillaVf &&
+                body.LastMap == vehicle.Map && body.EnabledEpoch == physicsEnabledEpoch;
+        }
+
         public static bool TryGetContinuousPose(VehiclePawn vehicle, out Vector2 pos, out float headingDeg, out Vector2 suspensionOffset)
         {
             pos = Vector2.zero;
             headingDeg = 0f;
             suspensionOffset = Vector2.zero;
-            EnsureEnabledEpochSynced();
-            if (!SupportsPhysics(vehicle) || !vehicle.Spawned)
-            {
-                return false;
-            }
-            if (!Bodies.TryGetValue(vehicle, out VehiclePhysicsBody body) ||
-                !body.Initialized ||
-                !body.HasContinuousPose ||
-                body.MoveOwner == VehicleMoveOwner.VanillaVf ||
-                body.LastMap != vehicle.Map ||
-                body.EnabledEpoch != physicsEnabledEpoch)
-            {
-                return false;
-            }
+            if (!TryGetContinuousBody(vehicle, out var body)) return false;
             pos = body.Pos;
             headingDeg = body.HeadingDeg;
             suspensionOffset = body.SuspensionOffset;
@@ -491,20 +493,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
         {
             pos = Vector2.zero;
             velocity = Vector2.zero;
-            EnsureEnabledEpochSynced();
-            if (!SupportsPhysics(vehicle) || !vehicle.Spawned)
-            {
-                return false;
-            }
-            if (!Bodies.TryGetValue(vehicle, out VehiclePhysicsBody body) ||
-                !body.Initialized ||
-                !body.HasContinuousPose ||
-                body.MoveOwner == VehicleMoveOwner.VanillaVf ||
-                body.LastMap != vehicle.Map ||
-                body.EnabledEpoch != physicsEnabledEpoch)
-            {
-                return false;
-            }
+            if (!TryGetContinuousBody(vehicle, out var body)) return false;
             pos = body.Pos;
             velocity = body.Velocity;
             return true;
