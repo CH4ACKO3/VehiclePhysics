@@ -129,6 +129,13 @@
   <VehiclePhysics_DirectDrivingHint>{0}/{1} para avanzar o retroceder, {2}/{3} para girar, {4} para frenar. {5} para salir. Los vehículos de orugas pueden girar sobre sí mismos.</VehiclePhysics_DirectDrivingHint>
   <VehiclePhysics_SpeedLimit>Velocidad límite</VehiclePhysics_SpeedLimit>
   <VehiclePhysics_SpeedLimitHint>Arrastra para fijar el porcentaje de velocidad máxima hacia delante y marcha atrás.</VehiclePhysics_SpeedLimitHint>
+  <VehiclePhysics_DefaultSpeed>Velocidad global predeterminada</VehiclePhysics_DefaultSpeed>
+  <VehiclePhysics_ResetSpeed>Restaurar la velocidad predeterminada</VehiclePhysics_ResetSpeed>
+  <VehiclePhysics_IgnoreSpeedZones>Suspender los límites de zona si hay enemigos en el mapa</VehiclePhysics_IgnoreSpeedZones>
+  <VehiclePhysics_IgnoreSpeedZonesHint>Mientras haya amenazas activas en este mapa, se conserva la velocidad del vehículo o la predeterminada.</VehiclePhysics_IgnoreSpeedZonesHint>
+  <VehiclePhysics_SpeedZone>Zona de velocidad limitada</VehiclePhysics_SpeedZone>
+  <VehiclePhysics_SpeedZoneHint>Elige un porcentaje de la velocidad máxima y arrastra para dibujar la zona. Cuando entre el centro del vehículo, se aplicará el límite más bajo.</VehiclePhysics_SpeedZoneHint>
+  <VehiclePhysics_ClearSpeedZone>Borrar zona de velocidad limitada</VehiclePhysics_ClearSpeedZone>
   <VehiclePhysics_Full>Velocidad máxima</VehiclePhysics_Full>
   <VehiclePhysics_FullHint>Solo para la próxima orden. Pasa de largo a toda velocidad y se detiene por inercia. Permite colisiones. Alt + clic derecho para una orden.</VehiclePhysics_FullHint>
   <VehiclePhysics_Reverse>Marcha atrás</VehiclePhysics_Reverse>

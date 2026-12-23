@@ -23,6 +23,9 @@ namespace CH4AcKO3.VehicleTurretStabilizer
     internal static class DirectDriving
     {
         private static VehiclePawn driver;
+        private static readonly System.Action<CameraDriver> ApplyCameraPosition =
+            AccessTools.MethodDelegate<System.Action<CameraDriver>>(AccessTools.Method(typeof(CameraDriver), "ApplyPositionToGameObject"));
+        private static int lastFollowFrame = -1;
         private static bool perspective;
         private static int lastInputFrame;
         private static (int vehicle, int forward, int turn) heldAtOrder;
@@ -122,6 +125,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             if (driver != null) Stop();
             if (!MultiplayerOrders.Networked && !StartMotion(v)) return false;
             driver = v;
+            lastFollowFrame = -1;
             perspective = fromPerspective;
             Send(begin: true);
             return true;
@@ -192,13 +196,26 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             ev.Use();
         }
 
+        // CameraDriver.Update can run before this frame's ticks and hull interpolation.
+        internal static void FollowDrawPosition(VehiclePawn vehicle, Vector3 position)
+        {
+            if (driver != vehicle || perspective || vehicle.Map != Find.CurrentMap ||
+                Find.WindowStack.WindowsPreventCameraMotion) return;
+            lastFollowFrame = Time.frameCount;
+            var camera = Find.CameraDriver;
+            camera.JumpToCurrentMapLoc(position);
+            ApplyCameraPosition(camera);
+            Current.SubcameraDriver.UpdatePositions(Find.Camera);
+        }
+
         private static void Follow(CameraDriver __instance, ref Vector2 ___desiredDolly, ref Vector3 ___velocity)
         {
             if (driver == null || perspective || !driver.Spawned || driver.Map != Find.CurrentMap ||
                 Find.WindowStack.WindowsPreventCameraMotion) return;
             ___desiredDolly = Vector2.zero;
             ___velocity = Vector3.zero;
-            __instance.JumpToCurrentMapLoc(driver.DrawPos);
+            // Reacquire off-screen vehicles. Multiplayer uses its own predicted DrawPos.
+            if (Time.frameCount - lastFollowFrame > 1) __instance.JumpToCurrentMapLoc(driver.DrawPos);
         }
 
         internal static void Update()

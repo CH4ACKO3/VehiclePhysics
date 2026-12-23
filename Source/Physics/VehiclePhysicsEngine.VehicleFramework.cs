@@ -508,6 +508,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             body.Initialized = false;
             body.HasContinuousPose = false;
             body.LastMap = null;
+            body.Zones = null;
             body.ResetTransientNavigationState(clearBlockedAndHistory: true);
         }
 

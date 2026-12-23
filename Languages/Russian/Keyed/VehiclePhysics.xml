@@ -129,6 +129,13 @@
   <VehiclePhysics_DirectDrivingHint>{0}/{1} — вперёд и назад, {2}/{3} — поворот, {4} — тормоз, {5} — выход. Гусеничные машины могут разворачиваться на месте.</VehiclePhysics_DirectDrivingHint>
   <VehiclePhysics_SpeedLimit>Лимит скорости</VehiclePhysics_SpeedLimit>
   <VehiclePhysics_SpeedLimitHint>Задайте процент от максимальной скорости переднего и заднего хода.</VehiclePhysics_SpeedLimitHint>
+  <VehiclePhysics_DefaultSpeed>Скорость по умолчанию</VehiclePhysics_DefaultSpeed>
+  <VehiclePhysics_ResetSpeed>Вернуть скорость по умолчанию</VehiclePhysics_ResetSpeed>
+  <VehiclePhysics_IgnoreSpeedZones>Отменять ограничения зон при наличии врагов на карте</VehiclePhysics_IgnoreSpeedZones>
+  <VehiclePhysics_IgnoreSpeedZonesHint>При активной угрозе на этой карте сохраняется заданная для машины скорость или скорость по умолчанию.</VehiclePhysics_IgnoreSpeedZonesHint>
+  <VehiclePhysics_SpeedZone>Ограничение скорости</VehiclePhysics_SpeedZone>
+  <VehiclePhysics_SpeedZoneHint>Выберите процент от максимальной скорости и обведите зону. Когда центр машины окажется внутри, начнёт действовать меньший из двух лимитов.</VehiclePhysics_SpeedZoneHint>
+  <VehiclePhysics_ClearSpeedZone>Стереть зону ограничения скорости</VehiclePhysics_ClearSpeedZone>
   <VehiclePhysics_Full>Полный ход</VehiclePhysics_Full>
   <VehiclePhysics_FullHint>Только для следующего приказа. Проехать точку на полном ходу и остановиться накатом. Столкновения разрешены. Alt + ПКМ для одного приказа.</VehiclePhysics_FullHint>
   <VehiclePhysics_Reverse>Задний ход</VehiclePhysics_Reverse>

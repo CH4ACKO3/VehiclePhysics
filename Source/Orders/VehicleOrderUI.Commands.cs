@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Linq;
 using RimWorld;
 using SmashTools;
+using UnityEngine;
 using Vehicles;
 using Verse;
 using Verse.Sound;
@@ -19,6 +20,19 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             protected override bool IsDraggable => !Disabled;
             protected override FloatRange DragRange => new FloatRange(0.1f, 1f);
             private bool released;
+            protected override void DrawHeader(Rect headerRect, ref bool mouseOverElement)
+            {
+                if (!Disabled && body.SpeedOverride > 0f)
+                {
+                    var reset = new Rect(headerRect.xMax - 20f, headerRect.y, 20f, 20f);
+                    headerRect.xMax = reset.xMin - 2f;
+                    mouseOverElement = Mouse.IsOver(reset);
+                    TooltipHandler.TipRegion(reset, "VehiclePhysics_ResetSpeed".TranslateSimple());
+                    if (Widgets.ButtonImage(reset, TexButton.CurveResetTex)) MultiplayerOrders.Speed(vehicle, 0f);
+                }
+                base.DrawHeader(headerRect, ref mouseOverElement);
+            }
+
             protected override float ValuePercent => body.DraggingSpeedLimit ? body.SpeedPreview : body.SpeedLimit;
             protected override bool DraggingBar
             {
@@ -38,7 +52,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                 {
                     if (DraggingBar) body.SpeedPreview = value;
                     if (!released && (!DraggingBar || MultiplayerOrders.Networked)) return;
-                    if (value != body.SpeedLimit) MultiplayerOrders.Speed(vehicle, value);
+                    if (value != body.SpeedOverride) MultiplayerOrders.Speed(vehicle, value);
                 }
             }
         }

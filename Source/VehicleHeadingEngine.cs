@@ -238,6 +238,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             var offset = GetState(__instance).DrawOffset;
             drawLoc.x += offset.x;
             drawLoc.z += offset.y;
+            if (phase == DrawPhase.Draw) DirectDriving.FollowDrawPosition(__instance, drawLoc);
         }
 
         public static void StepVehicleMainThread(VehiclePawn vehicle, float? resumeYaw = null)

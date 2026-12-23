@@ -215,6 +215,8 @@ namespace CH4AcKO3.VehicleTurretStabilizer
         public bool TerrainGripActive => enableTerrainEffects && enableTerrainGripPhysics;
         public bool enableTerrainGripPhysics = true;
         public float groundFriction = 1f;
+        public float defaultSpeed = 1f;
+        public bool ignoreSpeedZonesDuringThreat;
         public bool enablePlantTreePhysics = true;
         public bool enableEntityCollisionPhysics = true;
         public bool enableWindDustAndExhaust = true;
@@ -275,6 +277,9 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             Scribe_Values.Look(ref enableTerrainGripPhysics, "enableTerrainGripPhysics", true);
             Scribe_Values.Look(ref groundFriction, "groundFriction", 1f);
             groundFriction = Mathf.Clamp(groundFriction, 0.5f, 3f);
+            Scribe_Values.Look(ref defaultSpeed, "defaultSpeed", 1f);
+            defaultSpeed = Mathf.Clamp(defaultSpeed, 0.1f, 1f);
+            Scribe_Values.Look(ref ignoreSpeedZonesDuringThreat, "ignoreSpeedZonesDuringThreat");
             Scribe_Values.Look(ref enablePlantTreePhysics, "enablePlantTreePhysics", true);
             Scribe_Values.Look(ref enableEntityCollisionPhysics, "enableEntityCollisionPhysics", true);
             if (legacyHardcore) SetHardcore(true);
@@ -455,6 +460,10 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             {
                 VehiclePhysicsEngine.OnPhysicsEnabledChanged(Settings.PhysicsActive);
             }
+            listing.Label("VehiclePhysics_DefaultSpeed".TranslateSimple() + "  " + Settings.defaultSpeed.ToStringPercent());
+            Settings.defaultSpeed = Mathf.Round(listing.Slider(Settings.defaultSpeed, 0.1f, 1f) * 20f) / 20f;
+            listing.CheckboxLabeled("VehiclePhysics_IgnoreSpeedZones".TranslateSimple(), ref Settings.ignoreSpeedZonesDuringThreat,
+                "VehiclePhysics_IgnoreSpeedZonesHint".TranslateSimple());
             listing.CheckboxLabeled(
                 "VehiclePhysics_Drift".TranslateSimple(),
                 ref Settings.enableArrivalHandbrakeDrift,

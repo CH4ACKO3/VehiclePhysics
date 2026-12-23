@@ -16,6 +16,8 @@ namespace CH4AcKO3.VehicleTurretStabilizer
         // One tick's proposed pose. Keep the profile and terrain snapshots local to this step.
         private ref partial struct MotionStep
         {
+            private const float OverdriveSpeed = 1.18f;
+            private const float ReverseTolerance = 1.05f;
             private readonly VehiclePawn vehicle;
             private readonly VehiclePhysicsBody body;
 #if NETFRAMEWORK
@@ -56,7 +58,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                 if (!SmoothVehicleMod.Settings.enableTerrainEffects) body.LastFoliageDrag = 0f;
                 float friction = SmoothVehicleMod.Settings.groundFriction;
                 float totalDragMult = terrainSample.RollingDragMult + body.LastFoliageDrag;
-                float engineTopSpeed = (controls.Overdrive ? p.MaxSpeed * 1.18f : p.MaxSpeed) * terrainSample.MaxSpeedMult;
+                float engineTopSpeed = (controls.Overdrive ? p.MaxSpeed * OverdriveSpeed : p.MaxSpeed) * terrainSample.MaxSpeedMult;
 
                 ApplyWaterFlow();
                 AdvanceMotion(friction, totalDragMult, engineTopSpeed);
@@ -235,12 +237,17 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             {
                 float maxRevSpd = p.MaxReverseSpeed * terrainSample.MaxSpeedMult;
                 float thrustScale = controls.Overdrive ? 1.28f : 1f;
-                if (body.SpeedLimit < 1f && !passiveCoasting)
+                float top = p.MaxSpeed * terrainSample.MaxSpeedMult;
+                float braking = p.MaxBrakeDecel * terrainSample.BrakeGrip;
+                float unrestricted = body.ForwardSpeed < 0f ? ReverseTolerance : controls.Overdrive ? OverdriveSpeed : 1f;
+                float speedLimit = passiveCoasting ? unrestricted : SpeedZones.DrivingLimit(vehicle, body, body.Pos,
+                    forward, body.ForwardSpeed < 0f ? maxRevSpd : top, braking, unrestricted);
+                if (speedLimit < unrestricted)
                 {
                     // Ease down to a lower setting without cancelling momentum in one tick.
-                    float decel = p.MaxBrakeDecel * terrainSample.BrakeGrip * FixedDt;
-                    maxSpd = Mathf.Min(maxSpd, Mathf.Max(p.MaxSpeed * terrainSample.MaxSpeedMult * body.SpeedLimit, body.ForwardSpeed - decel));
-                    maxRevSpd = Mathf.Min(maxRevSpd, Mathf.Max(maxRevSpd * body.SpeedLimit, -body.ForwardSpeed - decel));
+                    float decel = braking * FixedDt;
+                    maxSpd = Mathf.Min(maxSpd, Mathf.Max(top * speedLimit, body.ForwardSpeed - decel));
+                    maxRevSpd = Mathf.Min(maxRevSpd, Mathf.Max(maxRevSpd * Mathf.Min(1f, speedLimit), -body.ForwardSpeed - decel));
                 }
                 float accelCmd = 0f;
                 if (controls.Brake > 0.01f)
@@ -312,7 +319,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
 
                 body.ForwardSpeed += accelCmd * FixedDt;
                 float clampMaxFwd = passiveCoasting ? Mathf.Max(maxSpd, 10f) : maxSpd;
-                float clampMaxRev = passiveCoasting ? Mathf.Max(maxRevSpd, 10f) : maxRevSpd * (body.SpeedLimit < 1f ? 1f : 1.05f);
+                float clampMaxRev = passiveCoasting ? Mathf.Max(maxRevSpd, 10f) : maxRevSpd * (speedLimit < unrestricted ? 1f : ReverseTolerance);
                 body.ForwardSpeed = Mathf.Clamp(body.ForwardSpeed, -clampMaxRev, clampMaxFwd);
                 body.Reversing = body.ForwardSpeed < -0.15f;
             }

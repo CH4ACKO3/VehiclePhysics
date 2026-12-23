@@ -129,6 +129,13 @@
   <VehiclePhysics_DirectDrivingHint>{0}/{1} pour avancer ou reculer, {2}/{3} pour tourner, {4} pour freiner. {5} pour quitter. Les chenillés peuvent pivoter sur place.</VehiclePhysics_DirectDrivingHint>
   <VehiclePhysics_SpeedLimit>Vitesse limite</VehiclePhysics_SpeedLimit>
   <VehiclePhysics_SpeedLimitHint>Faites glisser pour limiter la vitesse en marche avant et arrière en pourcentage du maximum.</VehiclePhysics_SpeedLimitHint>
+  <VehiclePhysics_DefaultSpeed>Vitesse par défaut</VehiclePhysics_DefaultSpeed>
+  <VehiclePhysics_ResetSpeed>Rétablir la vitesse par défaut</VehiclePhysics_ResetSpeed>
+  <VehiclePhysics_IgnoreSpeedZones>Suspendre les limitations de zone en présence d’ennemis</VehiclePhysics_IgnoreSpeedZones>
+  <VehiclePhysics_IgnoreSpeedZonesHint>En cas de menace active sur cette carte, la vitesse propre au véhicule ou la vitesse par défaut reste en vigueur.</VehiclePhysics_IgnoreSpeedZonesHint>
+  <VehiclePhysics_SpeedZone>Zone de vitesse limitée</VehiclePhysics_SpeedZone>
+  <VehiclePhysics_SpeedZoneHint>Choisissez un pourcentage de la vitesse maximale et tracez la zone. La limite la plus basse s’applique dès que le centre du véhicule entre dans la zone.</VehiclePhysics_SpeedZoneHint>
+  <VehiclePhysics_ClearSpeedZone>Effacer la zone de vitesse limitée</VehiclePhysics_ClearSpeedZone>
   <VehiclePhysics_Full>Pleine vitesse</VehiclePhysics_Full>
   <VehiclePhysics_FullHint>Prochain ordre uniquement. Dépasser la destination à pleine vitesse et finir en roue libre. Collisions autorisées. Alt + clic droit pour un ordre.</VehiclePhysics_FullHint>
   <VehiclePhysics_Reverse>Marche arrière</VehiclePhysics_Reverse>

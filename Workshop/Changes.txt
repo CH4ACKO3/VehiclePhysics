@@ -1,1 +1,1 @@
-v1.3.2 Vehicle movement and turns now render at your frame rate in single-player. Fixed vehicles stopping at map exits when the hull reached the exit before the center.
+v1.3.3 Paint speed zones in 20% steps and set a global default speed or a separate limit for each vehicle. Vehicles slow down before entering a zone. You can suspend zone limits during enemy attacks. Smoothed camera movement while driving.

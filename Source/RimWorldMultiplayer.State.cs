@@ -39,8 +39,11 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                     if (!connected) return;
                     foreach (var map in Find.Maps)
                         foreach (var v in VehiclePhysicsEngine.VehiclesOn(map))
-                            if (VehiclePhysicsEngine.TryGetBody(v, out var body) && body.Driver != null)
-                                VehiclePhysicsEngine.OrderBrakeStop(v);
+                            if (VehiclePhysicsEngine.TryGetBody(v, out var body))
+                            {
+                                body.RemoteDefault = body.RemoteLimit = 0f;
+                                if (body.Driver != null) VehiclePhysicsEngine.OrderBrakeStop(v);
+                            }
                     DirectDriving.Clear();
                     Reset();
                     return;
@@ -74,6 +77,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                                 if (VehiclePhysicsEngine.TryGetBody(v, out var b) && b.NextRelay > 0 && b.NextRelay < now)
                                 {
                                     b.NextRelay = 0;
+                                    b.RemoteDefault = b.RemoteLimit = 0f;
                                     b.RemoteQueue = b.RemoteRouteTruncated = false;
                                     b.HasContinuousPose = false;
                                     b.Driver = null;
@@ -93,6 +97,11 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                 RefreshSight();
                 foreach (var map in Find.Maps)
                 {
+                    if (sendComponent != null && map.GetComponent<SpeedZones>() is { PendingSync: true } zones)
+                    {
+                        zones.PendingSync = false;
+                        sendComponent(zones);
+                    }
                     foreach (var v in VehiclePhysicsEngine.VehiclesOn(map))
                     {
                         if (!v.Spawned || v.Faction?.IsPlayer != true) continue;
@@ -143,7 +152,8 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                 var turrets = v.CompVehicleTurrets?.Turrets;
                 int count = Math.Min(255, turrets?.Count ?? 0);
                 w.Write((byte)count);
-                int budget = StateBytes - (int)snapshot.Length - count * TurretBytes;
+                bool includeSpeed = orders && b != null;
+                int budget = StateBytes - (int)snapshot.Length - count * TurretBytes - (includeSpeed ? sizeof(float) + sizeof(bool) : 0);
                 for (int i = 0; i < count; i++)
                 {
                     var t = turrets[i];
@@ -163,6 +173,12 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                         w.Write(target.Map == v.Map ? v.Map.cellIndices.CellToIndex(target.Position) : -1);
                     }
                     budget -= n * TargetBytes;
+                }
+                // Keep the v4 hull layout. Older clients can ignore this optional trailer.
+                if (includeSpeed)
+                {
+                    w.Write(b.SpeedOverride > 0f);
+                    w.Write(SpeedZones.Limit(v, b, b.Pos));
                 }
                 return Convert.ToBase64String(snapshot.GetBuffer(), 0, (int)snapshot.Length);
             }
@@ -245,6 +261,16 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                     if (aim) Bootstrap.RemoteAim(turret, point);
                     else Bootstrap.ClearManualAimOnly(turret);
                 }
+                b.RemoteDefault = b.RemoteLimit = 0f;
+                if (r.BaseStream.Length - r.BaseStream.Position == sizeof(float) + sizeof(bool))
+                {
+                    if (!r.ReadBoolean())
+                    {
+                        b.RemoteDefault = b.SpeedOverride;
+                        b.SpeedOverride = 0f;
+                    }
+                    b.RemoteLimit = r.ReadSingle();
+                }
             }
 
             private static void ReadHull(BinaryReader r, VehiclePawn v, VehiclePhysicsBody b)
@@ -262,7 +288,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                 b.Velocity = new Vector2(r.ReadSingle(), r.ReadSingle());
                 b.ForwardSpeed = r.ReadSingle(); b.LateralSpeed = r.ReadSingle();
                 b.YawRateDeg = r.ReadSingle(); b.SteerAngleDeg = r.ReadSingle();
-                b.SpeedLimit = r.ReadSingle();
+                b.SpeedOverride = r.ReadSingle();
                 b.BoggedInDeepWater = r.ReadBoolean();
                 if (owner < 0) b.Driver = null;
                 else

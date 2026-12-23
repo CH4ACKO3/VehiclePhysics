@@ -78,7 +78,9 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             sim.SteerAngleDeg = body.SteerAngleDeg;
             sim.YawRateDeg = body.YawRateDeg;
             sim.Profile = body.Profile;
-            sim.SpeedLimit = body.SpeedLimit;
+            sim.SpeedOverride = body.SpeedOverride;
+            sim.Zones = body.Zones;
+            sim.RemoteLimit = body.RemoteLimit;
             sim.CachedStationaryTerrain = body.CachedStationaryTerrain;
             sim.LastFoliageDrag = body.LastFoliageDrag;
             sim.RecoilThrottleDipTicks = body.RecoilThrottleDipTicks;
@@ -103,6 +105,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                     out controls.Throttle, out controls.Brake, out controls.Steering, out controls.YawRate);
                 VehiclePhysicsEngine.PreviewMotion(v, sim, tick + i + 1, controls);
             }
+            sim.Zones = null;
 
             // Limit the visible correction, especially after a collision or delayed packet.
             // Scale the whole displacement at speed so the first braking input remains visible.

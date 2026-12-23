@@ -129,6 +129,13 @@
   <VehiclePhysics_DirectDrivingHint>{0}/{1} para avançar ou dar ré, {2}/{3} para virar, {4} para frear. {5} para sair. Veículos de esteiras podem girar no lugar.</VehiclePhysics_DirectDrivingHint>
   <VehiclePhysics_SpeedLimit>Velocidade limite</VehiclePhysics_SpeedLimit>
   <VehiclePhysics_SpeedLimitHint>Arraste para definir a porcentagem da velocidade máxima em marcha à frente e em ré.</VehiclePhysics_SpeedLimitHint>
+  <VehiclePhysics_DefaultSpeed>Velocidade padrão global</VehiclePhysics_DefaultSpeed>
+  <VehiclePhysics_ResetSpeed>Restaurar a velocidade padrão global</VehiclePhysics_ResetSpeed>
+  <VehiclePhysics_IgnoreSpeedZones>Suspender limites de zona quando houver inimigos no mapa</VehiclePhysics_IgnoreSpeedZones>
+  <VehiclePhysics_IgnoreSpeedZonesHint>Enquanto houver ameaças ativas neste mapa, vale a velocidade individual do veículo ou a padrão global.</VehiclePhysics_IgnoreSpeedZonesHint>
+  <VehiclePhysics_SpeedZone>Zona de velocidade</VehiclePhysics_SpeedZone>
+  <VehiclePhysics_SpeedZoneHint>Escolha uma porcentagem da velocidade máxima e arraste para desenhar a zona. O menor limite vale quando o centro do veículo entra na zona.</VehiclePhysics_SpeedZoneHint>
+  <VehiclePhysics_ClearSpeedZone>Apagar zona de velocidade</VehiclePhysics_ClearSpeedZone>
   <VehiclePhysics_Full>Velocidade máxima</VehiclePhysics_Full>
   <VehiclePhysics_FullHint>Apenas na próxima ordem. Passa pelo destino em velocidade máxima e para por inércia. Permite colisões. Alt + clique direito para uma ordem.</VehiclePhysics_FullHint>
   <VehiclePhysics_Reverse>Marcha à ré</VehiclePhysics_Reverse>

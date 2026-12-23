@@ -129,6 +129,13 @@
   <VehiclePhysics_DirectDrivingHint>{0}/{1} 전진 및 후진, {2}/{3} 방향 전환, {4} 제동, {5} 종료. 궤도 차량은 제자리에서 회전할 수 있습니다.</VehiclePhysics_DirectDrivingHint>
   <VehiclePhysics_SpeedLimit>속도 제한</VehiclePhysics_SpeedLimit>
   <VehiclePhysics_SpeedLimitHint>드래그하여 전진 및 후진 최고 속도의 비율을 설정합니다.</VehiclePhysics_SpeedLimitHint>
+  <VehiclePhysics_DefaultSpeed>전체 기본 속도</VehiclePhysics_DefaultSpeed>
+  <VehiclePhysics_ResetSpeed>전체 기본 속도로 복원</VehiclePhysics_ResetSpeed>
+  <VehiclePhysics_IgnoreSpeedZones>지도에 적이 있을 때 구역 속도 제한 해제</VehiclePhysics_IgnoreSpeedZones>
+  <VehiclePhysics_IgnoreSpeedZonesHint>이 지도에 위협이 있는 동안 구역 제한만 해제합니다. 개별 차량 설정 또는 전체 기본 속도는 유지됩니다.</VehiclePhysics_IgnoreSpeedZonesHint>
+  <VehiclePhysics_SpeedZone>속도 제한 구역</VehiclePhysics_SpeedZone>
+  <VehiclePhysics_SpeedZoneHint>최고 속도의 비율을 선택하고 드래그하세요. 차량 중심이 구역에 진입하면 더 낮은 제한이 적용됩니다.</VehiclePhysics_SpeedZoneHint>
+  <VehiclePhysics_ClearSpeedZone>속도 제한 구역 지우기</VehiclePhysics_ClearSpeedZone>
   <VehiclePhysics_Full>전속력</VehiclePhysics_Full>
   <VehiclePhysics_FullHint>다음 명령에만 적용됩니다. 목적지를 전속력으로 지나 관성으로 멈춥니다. 충돌도 허용합니다. Alt + 우클릭으로 한 번만 적용합니다.</VehiclePhysics_FullHint>
   <VehiclePhysics_Reverse>후진</VehiclePhysics_Reverse>

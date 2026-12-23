@@ -129,6 +129,13 @@
   <VehiclePhysics_DirectDrivingHint>{0}/{1} 前进或倒车，{2}/{3} 转向，{4}刹车，{5} 退出。履带车可原地转向。</VehiclePhysics_DirectDrivingHint>
   <VehiclePhysics_SpeedLimit>限速</VehiclePhysics_SpeedLimit>
   <VehiclePhysics_SpeedLimitHint>拖动设置前进和倒车的最高速度百分比。</VehiclePhysics_SpeedLimitHint>
+  <VehiclePhysics_DefaultSpeed>全局默认车速</VehiclePhysics_DefaultSpeed>
+  <VehiclePhysics_ResetSpeed>恢复全局默认车速</VehiclePhysics_ResetSpeed>
+  <VehiclePhysics_IgnoreSpeedZones>地图上有敌人时取消限速</VehiclePhysics_IgnoreSpeedZones>
+  <VehiclePhysics_IgnoreSpeedZonesHint>本地图有活动威胁时暂停区域限速，保留单车或全局车速。</VehiclePhysics_IgnoreSpeedZonesHint>
+  <VehiclePhysics_SpeedZone>限速区</VehiclePhysics_SpeedZone>
+  <VehiclePhysics_SpeedZoneHint>选择最高车速百分比，拖动画出限速区。车体中心进入后按较低的上限行驶。</VehiclePhysics_SpeedZoneHint>
+  <VehiclePhysics_ClearSpeedZone>清除限速区</VehiclePhysics_ClearSpeedZone>
   <VehiclePhysics_Full>全速模式</VehiclePhysics_Full>
   <VehiclePhysics_FullHint>仅下一条指令。 开启后到达目标点时不提前减速，以全油门冲过目标点后惯性滑停，并自动包含碰撞碾压（按住 Alt + 右键可临时生效）。</VehiclePhysics_FullHint>
   <VehiclePhysics_Reverse>倒车移动</VehiclePhysics_Reverse>

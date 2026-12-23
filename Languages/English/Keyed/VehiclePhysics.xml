@@ -129,6 +129,13 @@
   <VehiclePhysics_DirectDrivingHint>{0}/{1} to drive forward or reverse, {2}/{3} to steer, {4} to brake. {5} exits. Tracked vehicles can turn in place.</VehiclePhysics_DirectDrivingHint>
   <VehiclePhysics_SpeedLimit>Speed limit</VehiclePhysics_SpeedLimit>
   <VehiclePhysics_SpeedLimitHint>Drag to set a percentage of the top speed in each direction.</VehiclePhysics_SpeedLimitHint>
+  <VehiclePhysics_DefaultSpeed>Global default speed</VehiclePhysics_DefaultSpeed>
+  <VehiclePhysics_ResetSpeed>Use global default speed</VehiclePhysics_ResetSpeed>
+  <VehiclePhysics_IgnoreSpeedZones>Suspend speed zones when enemies are present</VehiclePhysics_IgnoreSpeedZones>
+  <VehiclePhysics_IgnoreSpeedZonesHint>Active threats on this map suspend zone limits. Each vehicle keeps its own speed setting or the global default.</VehiclePhysics_IgnoreSpeedZonesHint>
+  <VehiclePhysics_SpeedZone>Speed zone</VehiclePhysics_SpeedZone>
+  <VehiclePhysics_SpeedZoneHint>Choose a percentage of top speed and drag to paint. The lower limit applies when the center of a vehicle enters the zone.</VehiclePhysics_SpeedZoneHint>
+  <VehiclePhysics_ClearSpeedZone>Erase speed zone</VehiclePhysics_ClearSpeedZone>
   <VehiclePhysics_Full>Full speed</VehiclePhysics_Full>
   <VehiclePhysics_FullHint>Next order only. Pass the destination at full speed and coast to a stop. Includes collisions. Alt + right-click for one order.</VehiclePhysics_FullHint>
   <VehiclePhysics_Reverse>Reverse</VehiclePhysics_Reverse>

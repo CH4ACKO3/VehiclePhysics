@@ -1,0 +1,8 @@
+<Patch>
+  <Operation Class="PatchOperationAdd">
+    <xpath>Defs/DesignationCategoryDef[defName="Zone"]/specialDesignatorClasses</xpath>
+    <value>
+      <li>CH4AcKO3.VehicleTurretStabilizer.Designator_SpeedZone</li>
+    </value>
+  </Operation>
+</Patch>

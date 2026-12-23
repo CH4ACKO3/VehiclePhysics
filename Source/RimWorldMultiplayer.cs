@@ -45,6 +45,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             private static Func<int, IDisposable> messages;
             private static Func<string, string, bool> send;
             private static Func<int, string, string, bool> publish;
+            private static Func<object, bool> sendComponent;
             private static Func<MethodInfo, string> localMethod;
             private static readonly HashSet<MethodInfo> registered = new();
             internal static bool Active => sessionActive?.Invoke() == true;
@@ -72,6 +73,13 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                     messages = Bind<Func<int, IDisposable>>("PersonalMessages");
                     send = Bind<Func<string, string, bool>>("SendInput");
                     publish = Bind<Func<int, string, string, bool>>("SendToPlayer");
+                    try
+                    {
+                        sendComponent = Bind<Func<object, bool>>("SendNow");
+                        Check(Bind<Func<Type, Action<object>, Action<object>, string>>("RegisterApplyCallbacks")(
+                            typeof(SpeedZones), null, component => ((SpeedZones)component).InvalidateOverlay()));
+                    }
+                    catch (Exception ex) { Log.Warning("[Vehicle Physics] Immediate speed zone sync unavailable: " + ex.Message); }
                     // A guest must keep its own selected driver and drag state even
                     // when the generic static-field synchronizer snapshots the host.
                     var local = Bind<Func<Type, string, string>>("RegisterLocalStaticField");

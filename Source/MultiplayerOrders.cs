@@ -432,7 +432,8 @@ namespace CH4AcKO3.VehicleTurretStabilizer
         internal static void Speed(VehiclePawn v, float value)
         {
             if (Relay.Sending) { Relay.Send(v, Relay.Op.Speed, w => w.Write(value)); return; }
-            if (CanOrderMove(v) && float.IsFinite(value)) VehiclePhysicsEngine.GetBody(v).SpeedLimit = Mathf.Clamp(value, 0.1f, 1f);
+            if (CanOrderMove(v) && float.IsFinite(value))
+                VehiclePhysicsEngine.GetBody(v).SpeedOverride = value == 0f ? 0f : Mathf.Clamp(value, 0.1f, 1f);
         }
 
         private static void BeginEffects(out bool __state)

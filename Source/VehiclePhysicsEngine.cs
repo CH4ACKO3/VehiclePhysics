@@ -442,8 +442,9 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             {
                 var body = GetBody(__instance);
                 CrewDraftState.Expose(__instance, body);
-                Scribe_Values.Look(ref body.SpeedLimit, "vehiclePhysicsSpeedLimit", 1f);
-                body.SpeedLimit = Mathf.Clamp(body.SpeedLimit, 0.1f, 1f);
+                // An absent value follows the global default. Explicit 100% must survive a reload.
+                Scribe_Values.Look(ref body.SpeedOverride, "vehiclePhysicsSpeedLimit");
+                if (body.SpeedOverride != 0f) body.SpeedOverride = Mathf.Clamp(body.SpeedOverride, 0.1f, 1f);
             }
         }
 
@@ -861,7 +862,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             float invMass = MassUtility.InventoryMass(vehicle);
             float cargoCap = vehicle.GetStatValue(VehicleStatDefOf.CargoCapacity);
             float cargoRatio = cargoCap > 0.1f ? invMass / cargoCap : 0f;
-            float effTop = prof.MaxSpeed * terrainMult * (body?.SpeedLimit ?? 1f);
+            float effTop = prof.MaxSpeed * terrainMult * SpeedZones.Limit(vehicle, body, samplePos);
             string slowReason = cargoRatio > 0.85f ? " " + "VehiclePhysics_Overload".TranslateSimple() : terrainSlowLabel;
             string line = string.Format("VehiclePhysics_Status".TranslateSimple(), pwrPct, stateLabel, fuelPart, fwdSpeed.ToString("F1"), effTop.ToString("F1"), invMass.ToString("F0"), cargoCap.ToString("F0"), slowReason);
 

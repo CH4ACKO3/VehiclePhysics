@@ -129,6 +129,13 @@
   <VehiclePhysics_DirectDrivingHint>{0}/{1} で前進・後退、{2}/{3} で旋回、{4}でブレーキ、{5} で終了。履帯車両はその場で旋回できます。</VehiclePhysics_DirectDrivingHint>
   <VehiclePhysics_SpeedLimit>速度制限</VehiclePhysics_SpeedLimit>
   <VehiclePhysics_SpeedLimitHint>ドラッグして前進・後退それぞれの最高速度に対する割合を設定します。</VehiclePhysics_SpeedLimitHint>
+  <VehiclePhysics_DefaultSpeed>全車両の初期速度</VehiclePhysics_DefaultSpeed>
+  <VehiclePhysics_ResetSpeed>全車両の初期速度に戻す</VehiclePhysics_ResetSpeed>
+  <VehiclePhysics_IgnoreSpeedZones>マップに敵がいる間は速度制限を解除</VehiclePhysics_IgnoreSpeedZones>
+  <VehiclePhysics_IgnoreSpeedZonesHint>このマップに脅威がある間、区域の速度制限を無効にします。個別または全体の設定は維持されます。</VehiclePhysics_IgnoreSpeedZonesHint>
+  <VehiclePhysics_SpeedZone>速度制限区域</VehiclePhysics_SpeedZone>
+  <VehiclePhysics_SpeedZoneHint>最高速度の割合を選んでドラッグします。車体の中心が区域に入ると低い方の上限が適用されます。</VehiclePhysics_SpeedZoneHint>
+  <VehiclePhysics_ClearSpeedZone>速度制限区域を消す</VehiclePhysics_ClearSpeedZone>
   <VehiclePhysics_Full>全速走行</VehiclePhysics_Full>
   <VehiclePhysics_FullHint>次の指示のみ。 目的地を全速で通過し惰性で停止します。衝突も許可します。Alt＋右クリックで今回のみ。</VehiclePhysics_FullHint>
   <VehiclePhysics_Reverse>後退</VehiclePhysics_Reverse>

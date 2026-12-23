@@ -74,7 +74,11 @@ namespace CH4AcKO3.VehicleTurretStabilizer
         public bool ToggleCollisionMode;
         public bool ToggleFullSpeedMode;
         public bool ToggleReverseMode;
-        public float SpeedLimit = 1f;
+        public float SpeedOverride;
+        internal SpeedZones Zones;
+        public float RemoteLimit;
+        public float SpeedLimit => SpeedOverride > 0f ? SpeedOverride :
+            RemoteDefault > 0f ? RemoteDefault : SmoothVehicleMod.Settings.defaultSpeed;
         public bool DraggingSpeedLimit;
         public float SpeedPreview;
 
@@ -165,9 +169,11 @@ namespace CH4AcKO3.VehicleTurretStabilizer
         public readonly Dictionary<int, int> RecentHitThingTicks = new(24);
         internal MultiplayerOrders.Input Driver;
 #if NETFRAMEWORK
+        private float RemoteDefault => 0f;
         internal bool RemoteQueue => false;
         internal bool RemoteRouteTruncated => false;
 #else
+        internal float RemoteDefault;
         internal bool RemoteQueue, RemoteRouteTruncated;
         internal float NextRelay;
 #endif
