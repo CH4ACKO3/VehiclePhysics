@@ -25,7 +25,7 @@ if ($LASTEXITCODE) { throw 'Publisher build failed' }
 New-Item "$dest/1.6/Assemblies","$dest/1.7/Assemblies","$dest/1.7/Defs" -ItemType Directory -Force | Out-Null
 Copy-Item Source/bin/Release/net48/VehicleTurretStabilizer.dll "$dest/1.6/Assemblies"
 Copy-Item Source/bin/Release/net10.0/VehicleTurretStabilizer.dll "$dest/1.7/Assemblies"
-Copy-Item About,Defs,Languages,LoadFolders.xml,Patches,Textures $dest -Recurse
+Copy-Item About,Defs,Languages,LICENSE,LoadFolders.xml,Patches,Textures $dest -Recurse
 # Only the in-game mod list needs a thumbnail. Steam uses Workshop/Preview.gif.
 $preview = "$dest/About/Preview.png"
 $source = [Drawing.Image]::FromFile((Resolve-Path About/Preview.png).Path)

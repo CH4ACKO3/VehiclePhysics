@@ -7,3 +7,7 @@
 Vehicles turn smoothly, slide on loose ground and leave tracks behind. They can break through walls and knock down trees.
 
 [下载 / Downloads](https://github.com/CH4ACKO3/VehiclePhysics/releases)
+
+本项目采用 [MIT 许可证](LICENSE)。演示中出现的 RimWorld 和其他模组的素材仍适用各自的许可。
+
+Vehicle Physics is licensed under the [MIT License](LICENSE). RimWorld and other mods’ assets shown in the demos remain under their respective licenses.
