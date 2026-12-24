@@ -61,6 +61,9 @@ namespace CH4AcKO3.VehicleTurretStabilizer
         /// <summary>Optional physics drive type override (Tracked or Wheeled).</summary>
         public VehicleDriveType driveTypeOverride = VehicleDriveType.Unsupported;
 
+        /// <summary>Leave tyre or track marks on the ground. Water wakes are independent.</summary>
+        public bool leavesMarks = true;
+
         /// <summary>Optional acceleration override in cells/s^2 (0 = auto from VF stats).</summary>
         public float accelerationOverride = 0f;
 

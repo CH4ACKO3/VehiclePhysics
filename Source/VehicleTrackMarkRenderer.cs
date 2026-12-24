@@ -259,6 +259,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             }
             body.TrackStampDistAccum = 0f;
 
+            bool leavesMarks = vehicle.VehicleDef.GetModExtension<SmoothVehicleExtension>()?.leavesMarks ?? true;
             bool isDrifting = Mathf.Abs(body.LateralSpeed) > 0.72f;
             float omegaRad = body.YawRateDeg * Mathf.Deg2Rad;
 
@@ -268,7 +269,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                 float trackHalfL = Mathf.Max(0.45f, p.HalfLength * 0.74f);
                 int subSteps = Mathf.Clamp(Mathf.CeilToInt(stepDist / 0.30f), 1, 2);
 
-                for (int s = 1; s <= subSteps; s++)
+                for (int s = 1; leavesMarks && s <= subSteps; s++)
                 {
                     float t = s / (float)subSteps;
                     Vector2 subPos = Vector2.Lerp(body.PrevPos, body.Pos, t);
@@ -303,7 +304,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             float wheelLongOff = p.HalfLength * 0.66f;
             int wSubSteps = Mathf.Clamp(Mathf.CeilToInt(stepDist / 0.24f), 1, 2);
 
-            for (int s = 1; s <= wSubSteps; s++)
+            for (int s = 1; leavesMarks && s <= wSubSteps; s++)
             {
                 float t = s / (float)wSubSteps;
                 Vector2 subPos = Vector2.Lerp(body.PrevPos, body.Pos, t);
