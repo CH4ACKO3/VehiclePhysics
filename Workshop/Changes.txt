@@ -1,1 +1,1 @@
-v1.3.3 Paint speed zones in 20% steps and set a global default speed or a separate limit for each vehicle. Vehicles slow down before entering a zone. You can suspend zone limits during enemy attacks. Smoothed camera movement while driving.
+v1.3.4 Vehicles can drive under RimThunder assembly gantries, use VMF ramps in both directions and continue to their destination after crossing a RimExodus map border. Vehicle definitions can now disable tyre and track marks.
