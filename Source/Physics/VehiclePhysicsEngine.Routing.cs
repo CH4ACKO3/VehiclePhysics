@@ -48,7 +48,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                             outIds.Add(pl.thingIDNumber);
                         }
                         else if (t is Building b && b.def.useHitPoints && b.def.destroyable &&
-                                 !VehicleOBBCollision.IsBridgeDeck(b) &&
+                                 VehicleOBBCollision.IsPhysicalObstacle(b) &&
                                  (b.def.passability == Traversability.Impassable || b.def.fillPercent > 0.35f))
                         {
                             outIds.Add(b.thingIDNumber);

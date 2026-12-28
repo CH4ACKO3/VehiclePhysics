@@ -70,7 +70,10 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             !b.def.defName.EndsWith("Raised", System.StringComparison.Ordinal);
 
         internal static bool IsPhysicalObstacle(Building b) =>
-            !IsBridgeDeck(b) && (b.def.passability != Traversability.Standable || b is Building_Turret || b.def.fillPercent > 0.15f);
+            !IsBridgeDeck(b) &&
+            // RimThunder's gantry hangs above the vehicle. Its supporting walls are separate buildings.
+            !(b.def.passability == Traversability.PassThroughOnly && b.def.defName == "RT_AssemblyCrane") &&
+            (b.def.passability != Traversability.Standable || b is Building_Turret || b.def.fillPercent > 0.15f);
 
         /// <summary>
         /// Exact 2D Separating Axis Theorem (SAT) OBB-vs-OBB intersection test between two rotated rectangles.
