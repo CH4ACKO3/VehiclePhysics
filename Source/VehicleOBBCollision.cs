@@ -53,11 +53,15 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             rl = center - rx - fz;
         }
 
-        internal static bool BlocksDrive(Thing t, VehicleDriveType drive)
+        internal static bool BlocksVehicle(Building b, VehicleDef vehicle) =>
+            b.def.passability == Traversability.Impassable ||
+            (vehicle.properties.customThingCosts.TryGetValue(b.def, out int cost) && cost >= VehiclePathGrid.ImpassableCost);
+
+        internal static bool BlocksDrive(Thing t, VehicleDriveType drive, VehicleDef vehicle)
         {
             if (t is Building b && b is not Building_Door)
-                return IsPhysicalObstacle(b) &&
-                    VehicleCollisionPhysics.IsWallLikeHeight(VehicleCollisionPhysics.GetPhysicalHeightMeters(b), drive);
+                return IsPhysicalObstacle(b) && (BlocksVehicle(b, vehicle) ||
+                    VehicleCollisionPhysics.IsWallLikeHeight(VehicleCollisionPhysics.GetPhysicalHeightMeters(b), drive));
             return drive == VehicleDriveType.Wheeled && t.def.category == ThingCategory.Item &&
                 VehicleEnvironmentPhysics.IsStoneOrSlagChunk(t) &&
                 VehicleCollisionPhysics.IsWallLikeHeight(VehicleCollisionPhysics.GetPhysicalHeightMeters(t), drive);
@@ -279,7 +283,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                             lastSatSkippedVehId = other.thingIDNumber;
                         }
                         if (drive != VehicleDriveType.Unsupported && t != null && !t.Destroyed && t.def != null &&
-                            BlocksDrive(t, drive) &&
+                            BlocksDrive(t, drive, self.VehicleDef) &&
                             (overrideCrushIds == null || !overrideCrushIds.Contains(t.thingIDNumber)))
                         {
                             res.Kind = ObbHitKind.IndestructibleWall;
@@ -407,7 +411,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                         {
                             Thing t = things[i];
                             if (t != null && !t.Destroyed && t.def != null &&
-                                BlocksDrive(t, drive) &&
+                                BlocksDrive(t, drive, self.VehicleDef) &&
                                 (overrideCrushIds == null || !overrideCrushIds.Contains(t.thingIDNumber)))
                             {
                                 cellBlocked = true;
@@ -492,15 +496,15 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             float halfW,
             float halfL,
             float clearanceMargin = 0.48f,
-            System.Collections.Generic.HashSet<int> overrideCrushIds = null)
+            System.Collections.Generic.HashSet<int> overrideCrushIds = null, float? departureHeading = null)
         {
             int blockedStep = 0;
-            return IsCorridorClear(map, self, from, to, halfW, halfL, clearanceMargin, overrideCrushIds, ref blockedStep);
+            return IsCorridorClear(map, self, from, to, halfW, halfL, clearanceMargin, overrideCrushIds, ref blockedStep, departureHeading);
         }
 
         internal static bool IsCorridorClear(Map map, VehiclePawn self, Vector2 from, Vector2 to,
             float halfW, float halfL, float clearanceMargin, System.Collections.Generic.HashSet<int> overrideCrushIds,
-            ref int blockedStep)
+            ref int blockedStep, float? departureHeading = null)
         {
             Vector2 delta = to - from;
             float dist = delta.magnitude;
@@ -524,6 +528,13 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                 float l = nearEndpoint ? halfL + Mathf.Min(clearanceMargin * 0.65f, 0.10f) : testL;
                 Vector2 p = Vector2.Lerp(from, to, frac);
                 ObbCollisionResult hit = CheckPose(map, self, p, heading, w, l, false, overrideCrushIds);
+                // Relax only the planner's padding while leaving a wall. The first sample still faces the parked heading.
+                if (departureHeading.HasValue && hit.HitThing is Building)
+                {
+                    float facing = i == 1 && Vector2.Dot(delta, hit.PushNormal) > 0f ? departureHeading.Value : heading;
+                    hit = CheckPose(map, self, p, facing, halfW, halfL, false, overrideCrushIds);
+                }
+                else if (!nearEndpoint && hit.Kind == ObbHitKind.Clear) departureHeading = null;
                 // A deck can fit the hull exactly, leaving no space for the planner's side margin.
                 if (clearanceMargin > 0f && hit.Kind == ObbHitKind.ImpassableTerrain)
                 {

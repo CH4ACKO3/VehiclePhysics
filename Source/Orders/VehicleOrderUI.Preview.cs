@@ -66,7 +66,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             VehiclePhysicsEngine.ComputeLegAnchor(vehicle, body, appendQueue, out Vector2 startAnchor, out float startHead);
 
             bool willReverse = forceReverse || VehiclePhysicsEngine.ShouldAutoReverse(
-                profile.DriveType, startAnchor, startHead, center, hasExplicitHeading, headingDeg, fullSpeed);
+                profile.DriveType, startAnchor, startHead, center, hasExplicitHeading, headingDeg, fullSpeed, allowCollision ? null : vehicle);
 
             SimpleColor lineColor = isClear ? ResolveLegColor(allowCollision, fullSpeed, willReverse) : SimpleColor.Red;
 

@@ -498,7 +498,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             outcome.TargetDestroyed = destroyed;
 
             bool impassableBuilding = target is Building b &&
-                                      (b.def.passability == Traversability.Impassable ||
+                                      (VehicleOBBCollision.BlocksVehicle(b, vehicle.VehicleDef) ||
                                        (b is Building_Door d && !d.Open && !d.CanPhysicallyPass(vehicle)));
             bool tallNonWall = (target is Building || (target is Pawn pawn && pawn.BodySize >= 1.5f)) &&
                                IsWallLikeHeight(targetHeight, profile.DriveType);

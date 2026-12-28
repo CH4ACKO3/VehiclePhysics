@@ -157,9 +157,10 @@ namespace CH4AcKO3.VehicleTurretStabilizer
         }
 
         // Two adjacent hulls may have room to pull apart but not to pivot in place.
-        internal static bool TryClearTurn(VehiclePawn vehicle, VehiclePhysicsBody body, Vector2 other, int tick)
+        internal static bool TryClearTurn(VehiclePawn vehicle, VehiclePhysicsBody body, Vector2 other, int tick, bool wall = false)
         {
-            if (body.RetriedApproach || body.BackoffTicks != 0 || body.CurrentLeg.TargetThing != null ||
+            if (body.RetriedApproach && (!wall || (body.Pos - body.TrafficOrigin).sqrMagnitude >= 16f)) return false;
+            if (body.BackoffTicks != 0 || body.CurrentLeg.TargetThing != null ||
                 body.Profile.DriveType != VehicleDriveType.Tracked || body.AligningFinalHeading) return false;
             VehicleOBBCollision.ComputeObbAxes(body.HeadingDeg, out _, out var forward);
             bool pull = Vector2.Dot(body.Pos - other, forward) > 0f;

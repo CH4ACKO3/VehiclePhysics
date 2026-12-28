@@ -21,7 +21,11 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             Vector2 destPos,
             bool hasDestHeading,
             float destHeadingDeg,
-            bool fullSpeedArrival)
+            bool fullSpeedArrival) =>
+            ShouldAutoReverse(driveType, startPos, startHeadingDeg, destPos, hasDestHeading, destHeadingDeg, fullSpeedArrival, null);
+
+        internal static bool ShouldAutoReverse(VehicleDriveType driveType, Vector2 startPos, float startHeadingDeg,
+            Vector2 destPos, bool hasDestHeading, float destHeadingDeg, bool fullSpeedArrival, VehiclePawn vehicle)
         {
             if (fullSpeedArrival)
             {
@@ -58,6 +62,18 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                 return true;
             }
 
+            // A bike in a narrow lane can back out even when neither U-turn fits.
+            if (driveType == VehicleDriveType.Wheeled && relAngle > 170f && vehicle?.Map != null &&
+                VehicleStatConverter.IsTwoWheeler(vehicle.VehicleDef))
+            {
+                var p = GetCachedProfile(vehicle);
+                VehicleOBBCollision.ComputeObbAxes(startHeadingDeg, out var right, out _);
+                Vector2 offset = right * p.MinTurnRadius;
+                return VehicleOBBCollision.CheckPose(vehicle.Map, vehicle, startPos + offset, startHeadingDeg,
+                           p.HalfWidth + p.MinTurnRadius, p.HalfLength, ignoreVehicles: true).Kind != ObbHitKind.Clear &&
+                       VehicleOBBCollision.CheckPose(vehicle.Map, vehicle, startPos - offset, startHeadingDeg,
+                           p.HalfWidth + p.MinTurnRadius, p.HalfLength, ignoreVehicles: true).Kind != ObbHitKind.Clear;
+            }
             return false;
         }
 
@@ -206,7 +222,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             }
 
             if (!leg.ForceReverse &&
-                ShouldAutoReverse(body.Profile.DriveType, anchorPos, anchorHead, leg.DestPos, leg.HasDestHeading, leg.DestHeadingDeg, leg.FullSpeedArrival))
+                ShouldAutoReverse(body.Profile.DriveType, anchorPos, anchorHead, leg.DestPos, leg.HasDestHeading, leg.DestHeadingDeg, leg.FullSpeedArrival, leg.AllowCollision ? null : vehicle))
             {
                 leg.ForceReverse = true;
             }

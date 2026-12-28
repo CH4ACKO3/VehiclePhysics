@@ -204,7 +204,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                             Vector2 obstacle = new Vector2(contact.HitCell.x + 0.5f, contact.HitCell.z + 0.5f);
                             if (contact.HitThing is VehiclePawn other && TryGetContinuousPose(other, out var center, out _, out _))
                                 obstacle = center;
-                            if (VehicleTraffic.TryClearTurn(vehicle, body, obstacle, curTick)) return false;
+                            if (VehicleTraffic.TryClearTurn(vehicle, body, obstacle, curTick, contact.HitThing is Building)) return false;
                         }
                         if (p.DriveType == VehicleDriveType.Wheeled && !body.WaitingForRoute && body.BackoffTicks == 0 &&
                             !body.CurrentLeg.ForceReverse && body.CurrentLeg.TargetThing == null && controls.Throttle > 0f &&
@@ -473,7 +473,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                     continue;
                 }
                 bool isImpassableBld = target is Building ib &&
-                                       (ib.def.passability == Traversability.Impassable || ib is Building_Door);
+                                       (VehicleOBBCollision.BlocksVehicle(ib, vehicle.VehicleDef) || ib is Building_Door);
                 if (isImpassableBld && !allowAllDestructibles && (overrideCrushIds == null || !overrideCrushIds.Contains(target.thingIDNumber)))
                 {
                     continue;
@@ -499,7 +499,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                 {
                     // Still check if a recently hit surviving wall or tall non-wall obstacle physically blocks the hull
                     if (target is Building tb &&
-                        (tb.def.passability == Traversability.Impassable ||
+                        (VehicleOBBCollision.BlocksVehicle(tb, vehicle.VehicleDef) ||
                          VehicleCollisionPhysics.IsWallLikeHeight(VehicleCollisionPhysics.GetPhysicalHeightMeters(tb), p.DriveType)))
                     {
                         if (!allowAllDestructibles && target.def != null && target.def.destroyable)
@@ -515,7 +515,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
 
                 float curSpdAbs = Mathf.Abs(body.ForwardSpeed);
                 bool isWallOrTall = target is Building bld &&
-                                    (bld.def.passability == Traversability.Impassable ||
+                                    (VehicleOBBCollision.BlocksVehicle(bld, vehicle.VehicleDef) ||
                                      VehicleCollisionPhysics.IsWallLikeHeight(VehicleCollisionPhysics.GetPhysicalHeightMeters(bld), p.DriveType));
 
                 // Low-speed sustained horsepower pushing (STRICTLY requires active engine thrust!) vs kinetic impact

@@ -1,1 +1,1 @@
-v1.3.4 Vehicles can drive under RimThunder assembly gantries, use VMF ramps in both directions and continue to their destination after crossing a RimExodus map border. Vehicle definitions can now disable tyre and track marks.
+v1.3.5 Vehicles can pull away from walls and route around tank traps. Motorcycles back out of narrow lanes. Aerial Framework controls movement in flight.

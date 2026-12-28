@@ -115,7 +115,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                                 {
                                     Thing thing = cellThings[ti];
                                     if (thing == vehicle || thing.Destroyed || overrideIds?.Contains(thing.thingIDNumber) == true) continue;
-                                    if (thing is VehiclePawn ov ? !VehicleHeadingEngine.IsFlying(ov) : VehicleOBBCollision.BlocksDrive(thing, drive))
+                                    if (thing is VehiclePawn ov ? !VehicleHeadingEngine.IsFlying(ov) : VehicleOBBCollision.BlocksDrive(thing, drive, vehicle.VehicleDef))
                                     {
                                         solid = true;
                                         break;

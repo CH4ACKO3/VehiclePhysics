@@ -186,7 +186,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                 {
                     if (existing.HasActiveOrder || existing.IsActiveOrCoasting)
                     {
-                        if (vehicle.Spawned && existing.LastMap == vehicle.Map && !VehicleHeadingEngine.IsVtolAirborne(vehicle))
+                        if (vehicle.Spawned && existing.LastMap == vehicle.Map && !VehicleHeadingEngine.InExternalFlight(vehicle))
                         {
                             SyncDiscreteVehicleState(vehicle, existing);
                         }
@@ -258,7 +258,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             if (!SupportsPhysics(vehicle) || !vehicle.Spawned)
             {
                 // Discard the takeoff pose once. The first ground tick reads the actual landing cell.
-                if (VehicleHeadingEngine.IsVtolAirborne(vehicle) &&
+                if (VehicleHeadingEngine.InExternalFlight(vehicle) &&
                     Bodies.TryGetValue(vehicle, out var airborne) && airborne.Initialized)
                 {
                     EndPhysicsMotion(vehicle);

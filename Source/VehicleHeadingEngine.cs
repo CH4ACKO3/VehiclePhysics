@@ -17,6 +17,8 @@ namespace CH4AcKO3.VehicleTurretStabilizer
         public bool Initialized;
         public bool HoverChecked;
         public ThingComp HoverComp;
+        public bool AerialChecked;
+        public ThingComp AerialComp;
 
         public Vector3 LastPos;
         public float TargetHeading;
@@ -53,6 +55,8 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             AccessTools.FieldRefAccess<TickManager, float>("realTimeToTickThrough");
 
         private static Func<Pawn, bool> vtolAirborne;
+        private static Type aerialType;
+        private static Func<ThingComp, bool> aerialFlying;
         private static Type hoverCompType;
         private static Func<object, bool> hoverIsAirborneGetter;
         private static bool hoverLookupDone;
@@ -70,6 +74,15 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                 vtolAirborne = Expression.Lambda<Func<Pawn, bool>>(
                     Expression.AndAlso(Expression.TypeIs(pawn, vtol),
                         Expression.Call(Expression.Convert(pawn, vtol), airborne)), pawn).Compile();
+            }
+
+            aerialType = AccessTools.TypeByName("AerialFramework.CompAerialState");
+            var flying = aerialType?.GetProperty("IsFlying", BindingFlags.Public | BindingFlags.Instance)?.GetMethod;
+            if (flying?.ReturnType == typeof(bool) && flying.GetParameters().Length == 0)
+            {
+                var comp = Expression.Parameter(typeof(ThingComp));
+                aerialFlying = Expression.Lambda<Func<ThingComp, bool>>(
+                    Expression.Call(Expression.Convert(comp, aerialType), flying), comp).Compile();
             }
 
             hoverCompType = AccessTools.TypeByName("VehicleRaid.CompVehicleHover");
@@ -156,11 +169,23 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             return States.GetOrCreateValue(vehicle);
         }
 
-        internal static bool IsVtolAirborne(Pawn pawn) => vtolAirborne?.Invoke(pawn) == true;
-        internal static bool IsFlying(Pawn pawn) => pawn.Flying || IsVtolAirborne(pawn);
+        internal static bool InExternalFlight(Pawn pawn)
+        {
+            if (vtolAirborne?.Invoke(pawn) == true) return true;
+            if (aerialFlying == null || pawn is not VehiclePawn vehicle) return false;
+            var state = GetState(vehicle);
+            if (!Volatile.Read(ref state.AerialChecked))
+            {
+                state.AerialComp = vehicle.GetComp(aerialType);
+                Volatile.Write(ref state.AerialChecked, true);
+            }
+            return state.AerialComp != null && aerialFlying(state.AerialComp);
+        }
+
+        internal static bool IsFlying(Pawn pawn) => pawn.Flying || InExternalFlight(pawn);
 
         internal static bool UsesExternalPose(VehiclePawn vehicle) =>
-            IsVtolAirborne(vehicle) || DrivingCompatibility.FpsOwns(vehicle) || IsAirborneHover(vehicle);
+            InExternalFlight(vehicle) || DrivingCompatibility.FpsOwns(vehicle) || IsAirborneHover(vehicle);
 
         public static bool IsAirborneHover(VehiclePawn vehicle)
         {

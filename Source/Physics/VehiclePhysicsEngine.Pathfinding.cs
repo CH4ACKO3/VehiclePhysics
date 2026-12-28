@@ -255,6 +255,14 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             float hw = body.Profile.HalfWidth;
             float hl = body.Profile.HalfLength;
 
+            // Keep the real hull clearance when driving alongside or away from a wall.
+            Vector2 direction = (destPos - startPos).normalized;
+            VehicleOBBCollision.ComputeObbAxes(body.HeadingDeg, out var side, out _);
+            var clearance = VehicleOBBCollision.CheckPose(map, vehicle, startPos, body.HeadingDeg, hw + 0.48f, hl);
+            float? departureHeading = clearance.HitThing is Building &&
+                Vector2.Dot(side, direction) * Vector2.Dot(side, clearance.PushNormal) >= -0.01f
+                ? body.HeadingDeg : null;
+
             bool parking = isFinalLeg && leg.HasDestHeading && !leg.AllowCollision && !leg.ForceReverse &&
                 !leg.FullSpeedArrival && leg.TargetThing == null && !SmoothVehicleMod.Settings.enableArrivalHandbrakeDrift &&
                 (destPos - startPos).sqrMagnitude > 64f;
@@ -264,7 +272,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                 VehicleOBBCollision.CheckPose(map, vehicle, destPos, 0f, pivot, pivot).Kind != ObbHitKind.Clear);
             if (!leg.AllowCollision && (destPos - startPos).sqrMagnitude > 64f * 64f)
             {
-                BeginSearch(body, PlanRoute(vehicle, body, leg, isFinalLeg, approach, null));
+                BeginSearch(body, PlanRoute(vehicle, body, leg, isFinalLeg, approach, null, departureHeading));
                 return false;
             }
             if (approach &&
@@ -278,7 +286,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             HashSet<int> overrideIds = body.OverrideCrushThingIds.Count > 0 ? body.OverrideCrushThingIds : null;
             bool directClear = leg.AllowCollision
                 ? IsCorridorFreeOfImpassableTerrain(map, startPos, destPos)
-                : VehicleOBBCollision.IsCorridorClear(map, vehicle, startPos, destPos, hw, hl, 0.48f, overrideIds);
+                : VehicleOBBCollision.IsCorridorClear(map, vehicle, startPos, destPos, hw, hl, 0.48f, overrideIds, departureHeading);
 
             if (!directClear && leg.ForceReverse && !leg.AllowCollision)
             {
@@ -421,7 +429,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
 
         // False yields control until the next tick. True publishes a complete, checked route.
         private static IEnumerable<bool> PlanRoute(VehiclePawn vehicle, VehiclePhysicsBody body,
-            VehicleNavLeg leg, bool final, bool approach, Vector2? obstacle)
+            VehicleNavLeg leg, bool final, bool approach, Vector2? obstacle, float? departureHeading = null)
         {
             Map map = vehicle.Map;
             var origin = body.Pos;
@@ -437,7 +445,8 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                 {
                     var endPoint = Vector2.MoveTowards(start, leg.DestPos, 40f);
                     if (!VehicleOBBCollision.IsCorridorClear(map, vehicle, start, endPoint, hw, hl, 0.48f,
-                        body.OverrideCrushThingIds)) break;
+                        body.OverrideCrushThingIds, departureHeading)) break;
+                    departureHeading = null;
                     start = endPoint;
                     if ((leg.DestPos - start).sqrMagnitude <= 0.01f)
                     {
