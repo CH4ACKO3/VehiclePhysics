@@ -47,7 +47,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             {
                 return true;
             }
-            if (peMode != PathEndMode.OnCell || vehicle.CurJob?.exitMapOnArrival == true)
+            if (peMode != PathEndMode.OnCell || vehicle.CurJob?.exitMapOnArrival == true || VehicleMapBridge.IsTransfer(vehicle))
             {
                 return true;
             }

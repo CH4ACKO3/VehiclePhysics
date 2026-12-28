@@ -254,7 +254,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                 }
                 for (int i = 0; i < rawSelected.Count; i++)
                 {
-                    if (!VehiclePhysicsEngine.SupportsPhysics(rawSelected[i]))
+                    if (!VehiclePhysicsEngine.SupportsPhysics(rawSelected[i]) || rawSelected[i].Map != context.map)
                     {
                         return true;
                     }
@@ -327,6 +327,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                 !vehicle.Spawned ||
                 !vehicle.Drafted ||
                 !vehicle.CanMoveFinal ||
+                vehicle.Map != context.map ||
                 !VehiclePhysicsEngine.CanDriveTo(vehicle, context.ClickedCell))
             {
                 return true;
@@ -530,7 +531,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             }
 
             IntVec3 cell = context.ClickedCell;
-            if (map != null && cell.InBounds(map) && map.exitMapGrid != null && map.exitMapGrid.IsExitCell(cell))
+            if (map != context.map || (map != null && cell.InBounds(map) && map.exitMapGrid != null && map.exitMapGrid.IsExitCell(cell)))
             {
                 return true;
             }

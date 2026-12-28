@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using HarmonyLib;
 using RimWorld;
+using SmashTools;
 using UnityEngine;
 using Vehicles;
 using Verse;
@@ -17,6 +18,47 @@ namespace CH4AcKO3.VehicleTurretStabilizer
         private static readonly Func<IntVec3, Thing, Map, bool, Func<IntVec3, bool>, bool> Sight;
         private static readonly Func<Map, VehiclePawn> Parent;
         private static readonly Func<Map, IntVec3, IntVec3, bool> SameBand;
+        private static readonly Func<Thing, Map> TargetMap;
+        private delegate bool TryGetDestination(Pawn pawn, out Map map, out IntVec3 cell);
+        private static readonly TryGetDestination ExodusTarget;
+
+        // VF needs to issue the original order for ramps and seamless map transfers.
+        internal static bool CrossesMap(VehiclePawn vehicle) =>
+            InteriorDestination(vehicle) != null ||
+            (ExodusTarget != null && ExodusTarget(vehicle, out var map, out _) && map != vehicle.Map);
+
+        internal static Map InteriorDestination(VehiclePawn vehicle) =>
+            TargetMap?.Invoke(vehicle) is Map target && target != vehicle.Map &&
+            (Parent?.Invoke(target) != null || Parent?.Invoke(vehicle.Map) != null) ? target : null;
+
+#if !NETFRAMEWORK
+        internal static Rot8 DestinationRotation(Map map, Rot8 rotation) =>
+            rotation.IsValid && Parent(map) is VehiclePawn carrier
+                ? new Rot8(Rot8.FromIntClockwise((rotation.AsIntClockwise - carrier.FullRotation.AsIntClockwise + 8) % 8))
+                : rotation;
+#endif
+
+        // RimExodus gives only the first Goto a transit tag. The continuation starts
+        // synchronously on the other map while VF is still finishing the transfer.
+        [ThreadStatic] private static Pawn resuming;
+        internal static bool IsTransfer(VehiclePawn vehicle) =>
+            vehicle == resuming || vehicle.CurJob?.dutyTag is "RimExodus.Transit" or "RimExodus.AiTransit";
+
+        internal static void PatchTransfers(Harmony harmony)
+        {
+            if (ExodusTarget != null &&
+                AccessTools.Method("RimExodus.SeamlessTransferGrants:ContinueBridgeMove") is { } resume)
+                harmony.Patch(resume, prefix: new HarmonyMethod(typeof(VehicleMapBridge), nameof(BeginTransfer)),
+                    finalizer: new HarmonyMethod(typeof(VehicleMapBridge), nameof(EndTransfer)));
+        }
+
+        private static void BeginTransfer(Pawn __0, out Pawn __state)
+        {
+            __state = resuming;
+            resuming = __0;
+        }
+
+        private static void EndTransfer(Pawn __state) => resuming = __state;
 
         // AASB ramps connect distant bands of one map through VF's path nodes.
         internal static bool HasBands => SameBand != null;
@@ -178,6 +220,10 @@ namespace CH4AcKO3.VehicleTurretStabilizer
         {
             if (AccessTools.TypeByName("AsAboveSoBelow.ABBands") is Type bands)
                 SameBand = Bind<Func<Map, IntVec3, IntVec3, bool>>(bands, "SameBand");
+            if (AccessTools.TypeByName("VehicleMapFramework.TargetMapUtility") is Type targets)
+                TargetMap = Bind<Func<Thing, Map>>(targets, "get_TargetMap");
+            if (AccessTools.TypeByName("RimExodus.SeamlessCommandTargets") is Type commands)
+                ExodusTarget = Bind<TryGetDestination>(commands, "TryGet");
 
             var utility = AccessTools.TypeByName("VehicleMapFramework.VehicleMapUtility");
             if (utility == null) return;

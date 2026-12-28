@@ -65,7 +65,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             for (int i = 0; i < vehicles.Count; i++)
             {
                 VehiclePawn vp = vehicles[i];
-                if (vp == null || !vp.Spawned || !VehiclePhysicsEngine.SupportsPhysics(vp))
+                if (vp == null || !vp.Spawned || !VehiclePhysicsEngine.SupportsPhysics(vp) || VehicleMapBridge.CrossesMap(vp))
                 {
                     return;
                 }

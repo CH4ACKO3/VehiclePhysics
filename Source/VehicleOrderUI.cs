@@ -84,6 +84,11 @@ namespace CH4AcKO3.VehicleTurretStabilizer
         public static void ApplyPatches(Harmony harmony)
         {
             DirectDriving.ApplyPatches(harmony);
+#if !NETFRAMEWORK
+            if (VehicleMapBridge.Active)
+                Patch(harmony, AccessTools.Method(typeof(VehicleOrientationController), "CanFitAt"),
+                    prefix: new HarmonyMethod(typeof(VehicleOrderUI), nameof(CanFitAcrossRamp)));
+#endif
             Patch(harmony, AccessTools.Method(typeof(VehicleOrientationController), "Init",
                     new[] { typeof(List<VehiclePawn>), typeof(IntVec3), typeof(IntVec3) }),
                 postfix: new HarmonyMethod(typeof(VehicleOrderUI), nameof(Orientation_Init_Postfix)));
@@ -163,6 +168,18 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             Patch(harmony, AccessTools.Method(typeof(CompVehicleTurrets), "DevModeReloadTurret", new[] { typeof(VehicleTurret) }),
                 prefix: new HarmonyMethod(typeof(VehicleOrderUI), nameof(CompVehicleTurrets_DevModeReloadTurret_Prefix)));
         }
+
+#if !NETFRAMEWORK
+        // VF 1.7 checks the source map even when the destination is on the other side of a VMF ramp.
+        private static bool CanFitAcrossRamp(VehiclePawn vehicle, IntVec3 cell, Rot8 rot, ref bool __result)
+        {
+            if (VehicleMapBridge.InteriorDestination(vehicle) is not Map map || !VehiclePhysicsEngine.SupportsPhysics(vehicle))
+                return true;
+            __result = cell.InBounds(map) && !vehicle.LocationRestrictedBySize(map, cell, VehicleMapBridge.DestinationRotation(map, rot)) &&
+                map.GetDetachedMapComponent<VehiclePositionManager>().ClaimedBy(cell) == null;
+            return false;
+        }
+#endif
 
         private static void Patch(Harmony harmony, System.Reflection.MethodBase target, HarmonyMethod prefix = null, HarmonyMethod postfix = null)
         {

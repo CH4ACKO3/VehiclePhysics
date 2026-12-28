@@ -374,6 +374,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                 postfix: VehicleMapBridge.HasBands ? new HarmonyMethod(typeof(VehiclePhysicsEngine), nameof(ConsumeRampOrder)) : null,
                 finalizer: new HarmonyMethod(typeof(VehiclePhysicsEngine), nameof(EndOrder)));
 #endif
+            VehicleMapBridge.PatchTransfers(harmony);
             Patch(harmony, AccessTools.Method(typeof(VehiclePathFollower), nameof(VehiclePathFollower.StartPath),
                     new[] { typeof(LocalTargetInfo), typeof(PathEndMode), typeof(bool) }),
                 prefix: new HarmonyMethod(typeof(VehiclePhysicsEngine), nameof(StartPath_Prefix)));
@@ -449,7 +450,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
         }
 
         internal static bool CanDriveTo(VehiclePawn vehicle, IntVec3 cell) =>
-            SupportsPhysics(vehicle) && !VehicleMapBridge.CrossesFloor(vehicle, cell);
+            SupportsPhysics(vehicle) && !VehicleMapBridge.CrossesFloor(vehicle, cell) && !VehicleMapBridge.CrossesMap(vehicle);
 
         public static bool SupportsPhysics(VehiclePawn vehicle)
         {
