@@ -515,6 +515,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             float heading = Mathf.Atan2(delta.x, delta.y) * Mathf.Rad2Deg;
             int steps = Mathf.Max(2, Mathf.CeilToInt(dist / 0.75f));
             float testW = halfW + clearanceMargin;
+            float tightW = halfW + Mathf.Min(clearanceMargin, 0.14f);
             float testL = halfL + clearanceMargin * 0.65f;
             // Adjacent path candidates often hit the same wall. Swap the probe order, never skip a sample.
             int first = blockedStep > 1 && blockedStep <= steps ? blockedStep : 1;
@@ -524,7 +525,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                 float frac = i / (float)steps;
                 // Slightly relax margin right at the start/end endpoints if the vehicle is parked near a wall
                 bool nearEndpoint = i == 1 || i == steps;
-                float w = nearEndpoint ? halfW + Mathf.Min(clearanceMargin, 0.14f) : testW;
+                float w = nearEndpoint ? tightW : testW;
                 float l = nearEndpoint ? halfL + Mathf.Min(clearanceMargin * 0.65f, 0.10f) : testL;
                 Vector2 p = Vector2.Lerp(from, to, frac);
                 ObbCollisionResult hit = CheckPose(map, self, p, heading, w, l, false, overrideCrushIds);
@@ -534,6 +535,9 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                     float facing = i == 1 && Vector2.Dot(delta, hit.PushNormal) > 0f ? departureHeading.Value : heading;
                     hit = CheckPose(map, self, p, facing, halfW, halfL, false, overrideCrushIds);
                 }
+                // Along walls, retry with endpoint side clearance but keep the full length margin.
+                else if (w > tightW && hit.Kind == ObbHitKind.IndestructibleWall && hit.HitThing is Building)
+                    hit = CheckPose(map, self, p, heading, tightW, l, false, overrideCrushIds);
                 else if (!nearEndpoint && hit.Kind == ObbHitKind.Clear) departureHeading = null;
                 // A deck can fit the hull exactly, leaving no space for the planner's side margin.
                 if (clearanceMargin > 0f && hit.Kind == ObbHitKind.ImpassableTerrain)

@@ -333,12 +333,12 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             if (!leg.PivotInPlace && !leg.AllowCollision && !body.FromVfGotoJob)
             {
                 ObbCollisionResult destHit = VehicleOBBCollision.CheckPose(
-                    map, vehicle, leg.DestPos, finalHeading, body.Profile.HalfWidth * 0.92f, body.Profile.HalfLength * 0.92f, false);
+                    map, vehicle, leg.DestPos, finalHeading, body.Profile.HalfWidth, body.Profile.HalfLength, false);
                 if (destHit.Kind != ObbHitKind.Clear)
                 {
                     Vector2 nudged = leg.DestPos + destHit.PushNormal * 0.65f;
                     ObbCollisionResult retry = VehicleOBBCollision.CheckPose(
-                        map, vehicle, nudged, finalHeading, body.Profile.HalfWidth * 0.92f, body.Profile.HalfLength * 0.92f, false);
+                        map, vehicle, nudged, finalHeading, body.Profile.HalfWidth, body.Profile.HalfLength, false);
                     if (retry.Kind == ObbHitKind.Clear)
                     {
                         leg.DestPos = nudged;

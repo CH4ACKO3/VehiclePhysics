@@ -1,0 +1,7 @@
+<LanguageData>
+  <SmoothVehicle_ImpactShock.label>撞击震荡</SmoothVehicle_ImpactShock.label>
+  <SmoothVehicle_ImpactShock.description>因载具剧烈撞击或急剧减速产生的惯性冲击反应。轻微震荡只会导致短暂头晕失神，重度冲击则可能引发眩晕与脑震荡。</SmoothVehicle_ImpactShock.description>
+  <SmoothVehicle_ImpactShock.stages.0.label>轻微震荡</SmoothVehicle_ImpactShock.stages.0.label>
+  <SmoothVehicle_ImpactShock.stages.1.label>剧烈晕眩</SmoothVehicle_ImpactShock.stages.1.label>
+  <SmoothVehicle_ImpactShock.stages.2.label>重度冲击脑震荡</SmoothVehicle_ImpactShock.stages.2.label>
+</LanguageData>

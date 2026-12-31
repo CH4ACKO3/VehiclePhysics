@@ -2,8 +2,8 @@
 <Defs>
   <HediffDef>
     <defName>SmoothVehicle_ImpactShock</defName>
-    <label>撞击震荡</label>
-    <description>因载具剧烈撞击或急剧减速产生的惯性冲击反应。轻微震荡只会导致短暂头晕失神，重度冲击则可能引发眩晕与脑震荡。</description>
+    <label>impact shock</label>
+    <description>A sudden stop or collision has shaken this crew member. Mild impacts cause brief disorientation. Severe impacts can cause dizziness or a concussion.</description>
     <hediffClass>HediffWithComps</hediffClass>
     <defaultLabelColor>(0.92, 0.74, 0.36)</defaultLabelColor>
     <isBad>true</isBad>
@@ -17,7 +17,7 @@
     <stages>
       <li>
         <minSeverity>0.01</minSeverity>
-        <label>轻微震荡</label>
+        <label>mild disorientation</label>
         <capMods>
           <li>
             <capacity>Consciousness</capacity>
@@ -35,7 +35,7 @@
       </li>
       <li>
         <minSeverity>0.40</minSeverity>
-        <label>剧烈晕眩</label>
+        <label>severe dizziness</label>
         <painOffset>0.06</painOffset>
         <capMods>
           <li>
@@ -58,7 +58,7 @@
       </li>
       <li>
         <minSeverity>0.72</minSeverity>
-        <label>重度冲击脑震荡</label>
+        <label>severe concussion</label>
         <painOffset>0.14</painOffset>
         <vomitMtbDays>0.18</vomitMtbDays>
         <capMods>

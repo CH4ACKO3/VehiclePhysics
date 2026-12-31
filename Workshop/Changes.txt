@@ -1,1 +1,1 @@
-v1.3.5 Vehicles can pull away from walls and route around tank traps. Motorcycles back out of narrow lanes. Aerial Framework controls movement in flight.
+v1.3.6 Fixed vehicles getting stuck on narrow roads when driving close to walls. Impact shock and its severity stages now display in English when playing in English.
