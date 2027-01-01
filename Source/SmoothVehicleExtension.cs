@@ -58,6 +58,9 @@ namespace CH4AcKO3.VehicleTurretStabilizer
         /// </summary>
         public List<Vector2> angleTurretOffsets;
 
+        /// <summary>Leave movement to Vehicle Framework, including custom terrain costs.</summary>
+        public bool disablePhysics;
+
         /// <summary>Optional physics drive type override (Tracked or Wheeled).</summary>
         public VehicleDriveType driveTypeOverride = VehicleDriveType.Unsupported;
 

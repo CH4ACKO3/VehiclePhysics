@@ -235,6 +235,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             SmoothVehicleExtension ext = def.GetModExtension<SmoothVehicleExtension>();
             if (ext != null)
             {
+                if (ext.disablePhysics) return VehicleDriveType.Unsupported;
                 if (ext.driveTypeOverride != VehicleDriveType.Unsupported)
                 {
                     return ext.driveTypeOverride;
@@ -389,7 +390,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             float wheelbase = isTwoWheeler ? Mathf.Max(1.0f, sizeZ * 0.55f) : Mathf.Max(1.6f, sizeZ * 0.60f);
             float steerHealthMult = Mathf.Lerp(0.62f, 1.0f, avgMobHealth) * Mathf.Lerp(0.80f, 1.0f, suspHealth);
             float maxSteerDeg = driveType == VehicleDriveType.Wheeled
-                ? (isTwoWheeler ? 44f : Mathf.Clamp(38f - (sizeZ - 4f) * 2.2f, 26f, 40f)) * steerHealthMult
+                ? (isTwoWheeler ? 53f : Mathf.Clamp(38f - (sizeZ - 4f) * 2.2f, 26f, 40f)) * steerHealthMult
                 : 0f;
             float minTurnRadius = driveType == VehicleDriveType.Wheeled
                 ? wheelbase / Mathf.Tan(Mathf.Max(12f, maxSteerDeg) * Mathf.Deg2Rad)

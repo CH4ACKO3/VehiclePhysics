@@ -63,16 +63,17 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             }
 
             // A bike in a narrow lane can back out even when neither U-turn fits.
-            if (driveType == VehicleDriveType.Wheeled && relAngle > 170f && vehicle?.Map != null &&
+            if (driveType == VehicleDriveType.Wheeled && relAngle > 145f && vehicle?.Map != null &&
                 VehicleStatConverter.IsTwoWheeler(vehicle.VehicleDef))
             {
                 var p = GetCachedProfile(vehicle);
                 VehicleOBBCollision.ComputeObbAxes(startHeadingDeg, out var right, out _);
+                float clearance = Mathf.Sqrt(p.HalfWidth * p.HalfWidth + p.HalfLength * p.HalfLength);
                 Vector2 offset = right * p.MinTurnRadius;
                 return VehicleOBBCollision.CheckPose(vehicle.Map, vehicle, startPos + offset, startHeadingDeg,
-                           p.HalfWidth + p.MinTurnRadius, p.HalfLength, ignoreVehicles: true).Kind != ObbHitKind.Clear &&
+                           clearance + p.MinTurnRadius, p.HalfLength, ignoreVehicles: true).Kind != ObbHitKind.Clear &&
                        VehicleOBBCollision.CheckPose(vehicle.Map, vehicle, startPos - offset, startHeadingDeg,
-                           p.HalfWidth + p.MinTurnRadius, p.HalfLength, ignoreVehicles: true).Kind != ObbHitKind.Clear;
+                           clearance + p.MinTurnRadius, p.HalfLength, ignoreVehicles: true).Kind != ObbHitKind.Clear;
             }
             return false;
         }

@@ -1,1 +1,1 @@
-v1.3.6 Fixed vehicles getting stuck on narrow roads when driving close to walls. Impact shock and its severity stages now display in English when playing in English.
+v1.3.7 Motorcycles turn more tightly and reverse out of narrow lanes when there is no room to turn. Mod authors can set disablePhysics to true in SmoothVehicleExtension to let Vehicle Framework handle movement for individual vehicles, including hovercraft.
