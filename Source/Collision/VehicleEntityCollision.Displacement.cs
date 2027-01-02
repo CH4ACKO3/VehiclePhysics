@@ -276,7 +276,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
             float pawnRadius,
             out IntVec3 destCell,
             out Vector2 destPos,
-            Pawn yielding = null)
+            Pawn yielding = null, VehiclePawn overlap = null)
         {
             destCell = startCell;
             destPos = startPos;
@@ -295,9 +295,14 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                 {
                     if (IsCellStepBlocked(map, prevCell, c, yielding) ||
                         (yielding != null && (!c.WalkableBy(map, yielding) || c.IsForbidden(yielding) ||
-                         c.GetFirstPawn(map) != null || PawnUtility.KnownDangerAt(c, map, yielding))))
+                         PawnUtility.KnownDangerAt(c, map, yielding))))
                     {
                         return false;
+                    }
+                    if (yielding != null)
+                    {
+                        foreach (var thing in map.thingGrid.ThingsListAtFast(c))
+                            if (thing is Pawn && thing != overlap) return false;
                     }
                     prevCell = c;
                 }
@@ -309,7 +314,7 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                 Vector2 cCenter = new Vector2(c.x + 0.5f, c.z + 0.5f);
                 Vector2 cRel = cCenter - hullCenter;
                 // A yielding pawn must clear the lane, not just the front bumper.
-                if (yielding != null ? Vector2.Dot(cRel, dir) > halfW + pawnRadius :
+                if (yielding != null ? Vector2.Dot(cRel, dir) > halfW + pawnRadius && c.GetFirstPawn(map) == null :
                     Mathf.Abs(Vector2.Dot(cRel, right)) >= halfW + pawnRadius ||
                     Mathf.Abs(Vector2.Dot(cRel, forward)) >= halfL + pawnRadius)
                 {

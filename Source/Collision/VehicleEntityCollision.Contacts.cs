@@ -559,19 +559,31 @@ namespace CH4AcKO3.VehicleTurretStabilizer
                 return true;
             }
 
-            private static bool CanYield(Pawn pawn) =>
-                pawn.pather != null && pawn.stances?.FullBodyBusy == false && pawn.GetPosture() == PawnPosture.Standing &&
-                    (pawn.pather.Moving || pawn.CurJobDef == JobDefOf.Wait_Wander ||
-                     (pawn.CurJobDef == JobDefOf.Wait && !pawn.CurJob.playerForced));
+            private bool CanYield(Pawn pawn)
+            {
+                if (pawn.pather == null || pawn.stances?.FullBodyBusy != false) return false;
+                if (pawn.GetPosture() == PawnPosture.Standing)
+                    return pawn.pather.Moving || pawn.CurJobDef == JobDefOf.Wait_Wander ||
+                           (pawn.CurJobDef == JobDefOf.Wait && !pawn.CurJob.playerForced);
+
+                return pawn.RaceProps.Animal && pawn.Faction == null && pawn.HostFaction == null &&
+                       pawn.CurJobDef == JobDefOf.LayDown && !pawn.CurJob.targetA.HasThing &&
+                       !pawn.CurJob.playerForced && !pawn.CurJob.forceSleep && !pawn.Awake() &&
+                       !pawn.HostileTo(vehicle) && !HealthAIUtility.ShouldSeekMedicalRest(pawn);
+            }
 
             private bool StepAside(Pawn pawn, Vector2 start, Vector2 side, float radius)
             {
+                // VF may already register the bumper on the pawn's row when restarting.
+                var overlap = vehicle.OccupiedRect().Contains(pawn.Position) ? vehicle : null;
                 if (!TryWalkRayClearOfObb(vehicle.Map, pawn.Position, start, side, 3f,
                         pos, right, forward, p.HalfWidth, p.HalfLength, radius + 0.12f,
-                        out IntVec3 cell, out _, pawn))
+                        out IntVec3 cell, out _, pawn, overlap))
                     return false;
 
-                // Repath to the same destination without ending the job or releasing its reservations.
+                // Release the old sleeping spot only after finding a safe exit.
+                if (pawn.GetPosture() != PawnPosture.Standing)
+                    RestUtility.WakeUp(pawn, startNewJob: false);
                 pawn.Position = cell;
                 pawn.pather.ResetToCurrentPosition();
                 ClampPawnVisualOutsideObb(pawn, pos, right, forward, p.HalfWidth, p.HalfLength, radius, side);

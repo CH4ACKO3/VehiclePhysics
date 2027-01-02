@@ -1,1 +1,1 @@
-v1.3.7 Motorcycles turn more tightly and reverse out of narrow lanes when there is no room to turn. Mod authors can set disablePhysics to true in SmoothVehicleExtension to let Vehicle Framework handle movement for individual vehicles, including hovercraft.
+v1.3.8 Sleeping wild animals can wake up and step aside safely when neutral collision damage is off. Vehicles can also get moving again when a pawn is already at the bumper.
